@@ -15,3 +15,9 @@ add_executable(rtostwin_public_headers test_public_headers.cpp fakes/fake_port.c
 target_link_libraries(rtostwin_public_headers PRIVATE RTOSTwin::rtostwin)
 target_compile_options(rtostwin_public_headers PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_public_headers COMMAND rtostwin_public_headers)
+
+add_executable(rtostwin_lock test_lock.c ${PROJECT_SOURCE_DIR}/sdk/ports/cortex_m/lock.c)
+target_include_directories(rtostwin_lock PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${CMAKE_CURRENT_SOURCE_DIR}/fakes)
+target_compile_definitions(rtostwin_lock PRIVATE RTOSTWIN_CMSIS_HEADER="cmsis_intrinsics.h")
+target_compile_options(rtostwin_lock PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_lock COMMAND rtostwin_lock)

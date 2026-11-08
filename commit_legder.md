@@ -326,9 +326,9 @@ Commit: `b6be60872690`
 
 **References:** [Portable ABI contract](docs/architecture/portable-api.md); [PRD sections 7.1-7.3](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
 
-## 24. — fix(decoder): bound v1 frame lengths before buffering
+## 24. fix(decoder): bound v1 frame lengths before buffering
 
-Commit: `pending: — fix(decoder): bound v1 frame lengths before buffering`
+Commit: `cdae3a77f68c`
 
 **Intent and problem:** reject impossible headers before growing payload storage and recover sync scanning.
 
@@ -340,9 +340,9 @@ Commit: `pending: — fix(decoder): bound v1 frame lengths before buffering`
 
 **References:** protocol/v1/wire_format.h framing constants; docs/protocol/v1.md sections 2–5; existing raw golden decoder fixtures. graphify update . completed (generated graph remains unstaged).
 
-## 25. — fix(bridge): validate delta payloads before atomic apply
+## 25. fix(bridge): validate delta payloads before atomic apply
 
-Commit: `pending: — fix(bridge): validate delta payloads before atomic apply`
+Commit: `4e19fdc8bdeb`
 
 **Intent and problem:** make malformed deltas incapable of partially changing telemetry.
 
@@ -354,9 +354,9 @@ Commit: `pending: — fix(bridge): validate delta payloads before atomic apply`
 
 **References:** docs/protocol/v1.md section 5.1/5.2, protocol/v1/wire_format.h tags, current state_manager parser.
 
-## 26. — fix(bridge): require keyframe recovery after discontinuities
+## 26. fix(bridge): require keyframe recovery after discontinuities
 
-Commit: `pending: — fix(bridge): require keyframe recovery after discontinuities`
+Commit: `a7ee9eff3e2c`
 
 **Intent and problem:** prevent sparse deltas reconstructing current state across lost/replayed packets.
 
@@ -368,9 +368,9 @@ Commit: `pending: — fix(bridge): require keyframe recovery after discontinuiti
 
 **References:** docs/protocol/v1.md sequence and keyframe/delta topology contract; task brief identity/recovery rulings; device_registry.remove lifecycle.
 
-## 27. — fix(bridge): derive task shares from contiguous runtime intervals
+## 27. fix(bridge): derive task shares from contiguous runtime intervals
 
-Commit: `pending: — fix(bridge): derive task shares from contiguous runtime intervals`
+Commit: `1a0a6d50409b`
 
 **Intent and problem:** replace misleading lifetime CPU fractions with coherent interval runtime shares.
 
@@ -382,9 +382,9 @@ Commit: `pending: — fix(bridge): derive task shares from contiguous runtime in
 
 **References:** docs/protocol/v1.md uint32 runtime/timestamp fields and topology/keyframe rule; integration ruling on absent counter frequency/identity.
 
-## 28. — fix(metrics): retire stale labels and export interval runtime shares
+## 28. fix(metrics): retire stale labels and export interval runtime shares
 
-Commit: `pending: — fix(metrics): retire stale labels and export interval runtime shares`
+Commit: `a3559d82583f`
 
 **Intent and problem:** stop exposing removed/untrusted tasks or lifetime runtime fractions as current metrics.
 
@@ -396,9 +396,9 @@ Commit: `pending: — fix(metrics): retire stale labels and export interval runt
 
 **References:** existing exporter metric contract; docs/protocol/v1.md runtime and task field semantics; installed opentelemetry SDK MetricReader/MeterProvider and prometheus_client Gauge APIs; no external guidance was needed.
 
-## 29. — fix(bridge): propagate frame rejection boundaries through exporters
+## 29. fix(bridge): propagate frame rejection boundaries through exporters
 
-Commit: `pending: — fix(bridge): propagate frame rejection boundaries through exporters`
+Commit: `0c44cf6a852a`
 
 **Intent and problem:** make loss handling correct within batched reads and when corruption emits no decoded packet.
 
@@ -410,9 +410,9 @@ Commit: `pending: — fix(bridge): propagate frame rejection boundaries through 
 
 **References:** canonical v1 CRC and reserved-device-info contract; current bridge call chain; task brief loss/export invalidation requirement.
 
-## 30. — fix(bridge): reset current telemetry on reconnect and timeout
+## 30. fix(bridge): reset current telemetry on reconnect and timeout
 
-Commit: `pending: — fix(bridge): reset current telemetry on reconnect and timeout`
+Commit: `fdbaffd359eb`
 
 **Intent and problem:** prevent new serial connections and offline devices inheriting old decoder/state/exported values.
 
@@ -424,9 +424,9 @@ Commit: `pending: — fix(bridge): reset current telemetry on reconnect and time
 
 **References:** DeviceRegistry offline-timeout policy in config.py; pyserial SerialException contract already used by bridge; task brief reconnect/current-label requirement.
 
-## 31. — fix(bridge): reject contradictory keyframe headers atomically
+## 31. fix(bridge): reject contradictory keyframe headers atomically
 
-Commit: `pending: — fix(bridge): reject contradictory keyframe headers atomically`
+Commit: `a449a6821027`
 
 **Intent and problem:** ensure outer framing and repeated keyframe snapshot metadata describe the same observation.
 
@@ -438,9 +438,9 @@ Commit: `pending: — fix(bridge): reject contradictory keyframe headers atomica
 
 **References:** docs/protocol/v1.md sections 4/5.1 and canonical emitter framing/snapshot metadata contract.
 
-## 32. — fix(decoder): rescan bounded rejected candidates for following frames
+## 32. fix(decoder): rescan bounded rejected candidates for following frames
 
-Commit: `pending: — fix(decoder): rescan bounded rejected candidates for following frames`
+Commit: `159cf01fa240`
 
 **Intent and problem:** recover the next valid keyframe when a truncated/bad candidate has consumed its sync bytes.
 
@@ -452,9 +452,9 @@ Commit: `pending: — fix(decoder): rescan bounded rejected candidates for follo
 
 **References:** docs/protocol/v1.md framing/CRC coverage; task requirement to resynchronize at a valid keyframe without changing frozen v1 bytes.
 
-## 33. — docs(protocol): specify host recovery and metric contracts
+## 33. docs(protocol): specify host recovery and metric contracts
 
-Commit: `pending: — docs(protocol): specify host recovery and metric contracts`
+Commit: `47176cf5a43a`
 
 **Intent and problem:** make changed recovery/metric semantics reviewable and preserve frozen raw compatibility evidence.
 
@@ -468,7 +468,7 @@ Commit: `pending: — docs(protocol): specify host recovery and metric contracts
 
 ## 34. fix(bridge): preserve first-frame fragments until real timeout
 
-Commit: `pending: fix(bridge): preserve first-frame fragments until real timeout`
+Commit: `c680ee601a87`
 
 **Intent and problem:** Keep valid initial/reconnect keyframes fragmented across serial reads until the actual offline deadline.
 
@@ -479,4 +479,32 @@ Commit: `pending: fix(bridge): preserve first-frame fragments until real timeout
 **Validation:** Eight production-loop failures reproduced RED; focused transport12/12 and bridge79/79 GREEN. After local integration root Python80/80 and repository checks passed.
 
 **References:** [Host recovery contract](docs/protocol/v1-recovery.md); DeviceRegistry registration/offline-timeout policy and real run_bridge tests.
+
+## 35. docs(ledger): explain each host recovery change and its verification
+
+Commit: `32b4e38b4af5`
+
+**Intent and problem:** Make the integrated host commits individually navigable from the requested root commit ledger.
+
+**What changed:** Record all host recovery commit hashes with their original intent, exact behavior, design rationale, regression evidence and references, including the independent review correction.
+
+**Design rationale and trade-offs:** Host code commits remain small and focused; a separate documentation checkpoint gathers the review record without rewriting implementation history.
+
+**Validation:** Each subject was reconciled to the integrated local git history; root Python passed80/80 and repository contracts passed after integration.
+
+**References:** [Host recovery notes](docs/protocol/v1-recovery.md); [commit ledger](commit_legder.md).
+
+## 36. feat(port): preserve nested Cortex-M interrupt masks
+
+Commit: `pending: feat(port): preserve nested Cortex-M interrupt masks`
+
+**Intent and problem:** Provide a bounded single-core lock that restores the caller interrupt mask, including already-masked IRQ callers.
+
+**What changed:** Add optional CMSIS-based Cortex-M PRIMASK save/disable/restore port, actual-source native nested-mask regression, and port integration constraints.
+
+**Design rationale and trade-offs:** Restoring the saved PRIMASK avoids re-enabling interrupts in nested contexts. It supports M0+ without BASEPRI or compiler atomics and keeps NMI/fault/SMP outside the normal recording contract. The core does not silently select this application-owned port.
+
+**Validation:** The lock test first failed to link missing port functions. Native rtostwin_lock now passes initially0/1 and nested restore. Pinned Arm GNU13.3.Rel1 with CMSIS5.9.0 headers compiles M0+/M4 probes; inspected assembly contains MRS PRIMASK/CPSID/MSR PRIMASK and no runtime helpers. AST graph refreshed. Hardware duration remains pending.
+
+**References:** [Arm CMSIS register access](https://arm-software.github.io/CMSIS_6/main/Core/group__Core__Register__gr.html); [Port contract](docs/architecture/ports.md).
 
