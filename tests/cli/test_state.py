@@ -118,7 +118,7 @@ def test_session_rechecks_build_received_before_capabilities():
     payload = bytearray(session.payload)
     payload[3] &= ~3
     result = apply_frame(state, replace(session, sequence=2, payload=bytes(payload)))
-    assert not result.accepted and state.build is None
+    assert not result.accepted and state.build is not None and state.session is None
 
 
 def test_intervals_recover_after_baseline_and_loss_with_fresh_events():
@@ -135,7 +135,7 @@ def test_intervals_recover_after_baseline_and_loss_with_fresh_events():
     assert state.intervals_current
 
 
-def test_healthy_periodic_replay_recovers_within_two_seconds():
+def test_injected_baseline_replay_recovers_within_two_seconds():
     now = [0.25]
     state = SessionState(clock=lambda: now[0])
     frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:3]]
@@ -166,3 +166,84 @@ def test_health_cpu_recovers_after_fresh_anchor_and_epoch_clears_it():
     struct.pack_into('<I', payload, 4, 4)
     assert apply_frame(state, replace(session, sequence=6, payload=bytes(payload))).accepted
     assert not state.intervals_current and state.health is None
+
+
+def test_changed_build_stays_incompatible_after_both_replays():
+    from dataclasses import replace
+    import struct
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:3]]
+    state = SessionState(clock=lambda: 0.0)
+    for frame in frames: assert apply_frame(state, frame).accepted
+    original = state.build.copy()
+    payload = bytearray(frames[1].payload)
+    struct.pack_into('<I', payload, 4, 2)
+    payload[16] ^= 0x80
+    changed = replace(frames[1], sequence=3, payload=bytes(payload))
+    assert not apply_frame(state, changed).accepted
+    assert not state.baseline_current and state.build == original
+    assert not apply_frame(state, replace(changed, sequence=4)).accepted
+    assert apply_frame(state, replace(frames[1], sequence=5)).accepted
+    assert not state.baseline_current and state.build == original
+    state.reconnect()
+    for frame in frames: assert apply_frame(state, frame).accepted
+    assert state.baseline_current
+
+
+def test_rejected_session_preserves_accepted_session_and_build():
+    from dataclasses import replace
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:3]]
+    state = SessionState(clock=lambda: 0.0)
+    for frame in frames: assert apply_frame(state, frame).accepted
+    old_session, old_build = state.session.copy(), state.build.copy()
+    payload = bytearray(frames[0].payload)
+    payload[3] &= ~3
+    assert not apply_frame(state, replace(frames[0], sequence=3, payload=bytes(payload))).accepted
+    assert state.session == old_session and state.build == old_build
+    assert state.clock_valid and state.baseline_current
+
+
+def test_same_epoch_clock_loss_and_frequency_change_clear_intervals():
+    from dataclasses import replace
+    import struct
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:4]]
+    for mode in ('lost', 'frequency'):
+        state = SessionState(clock=lambda: 0.0)
+        for frame in frames: assert apply_frame(state, frame).accepted
+        assert state.intervals_current
+        state.health = {'cpu': 0.5}
+        payload = bytearray(frames[0].payload)
+        if mode == 'lost':
+            cap, = struct.unpack_from('<H', payload, 2)
+            struct.pack_into('<H', payload, 2, cap & ~0x400)
+            struct.pack_into('<II', payload, 8, 0, 0)
+        else:
+            struct.pack_into('<I', payload, 8, 500000)
+        assert apply_frame(state, replace(frames[0], sequence=4, payload=bytes(payload))).accepted
+        assert not state.intervals_current and state.health is None
+
+
+def test_unknown_or_incompatible_event_objects_do_not_form_intervals():
+    import struct
+    from dataclasses import replace
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:4]]
+    # Golden map has task id 1, generation 2; exercise task and resource references.
+    for ident, a, b in [(0x1000, 99, 2), (0x1000, 1, 3), (0x3000, 1, 1), (0x3010, 99, 1)]:
+        state = SessionState(clock=lambda: 0.0)
+        for frame in frames[:3]: assert apply_frame(state, frame).accepted
+        events = [(100, 0, ident, 0, a, b), (101, 1, ident, 0, a, b)]
+        payload = struct.pack('<HH', 2, 1) + b''.join(struct.pack('<QIHHII', *event) for event in events)
+        assert apply_frame(state, replace(frames[3], timestamp=100, payload=payload)).accepted
+        assert not state.intervals_current
+        assert state.events == tuple(events)
+
+
+def test_valid_task_object_reference_allows_interval_recovery():
+    import struct
+    from dataclasses import replace
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:4]]
+    state = SessionState(clock=lambda: 0.0)
+    for frame in frames[:3]: assert apply_frame(state, frame).accepted
+    events = [(100, 0, 0x1000, 0, 1, 2), (101, 1, 0x1000, 0, 1, 2)]
+    payload = struct.pack('<HH', 2, 1) + b''.join(struct.pack('<QIHHII', *event) for event in events)
+    assert apply_frame(state, replace(frames[3], timestamp=100, payload=payload)).accepted
+    assert state.intervals_current

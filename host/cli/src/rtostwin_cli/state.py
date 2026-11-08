@@ -35,12 +35,13 @@ class SessionState:
     _record_sequence: int | None = None
     _last_timestamp: int | None = None
     _health_anchor: bool = False
+    _build_incompatible: bool = False
     _partial: dict = field(default_factory=dict)
     _completed: dict = field(default_factory=dict)
 
     @property
     def baseline_current(self):
-        return self.session is not None and self.build is not None and self.objects is not None
+        return not self._build_incompatible and self.session is not None and self.build is not None and self.objects is not None
 
     def object_label(self, ident):
         obj = (self.objects or {}).get(ident)
@@ -62,6 +63,7 @@ class SessionState:
         self.session_id = self.session = self.build = self.objects = self.panic = self.loss = self.trigger = None
         self.events = ()
         self.clock_valid = False
+        self._build_incompatible = False
         self._sequence = None
         self._partial.clear(); self._completed.clear(); self._invalidate()
 
@@ -127,6 +129,23 @@ def _body(kind, subtype, data, limits, session):
     raise ValueError()
 
 
+
+def _known_event_objects(objects, event):
+    _, _, ident, _, a, b = event
+    objects = objects or {}
+
+    def matches(object_id, kind, generation=None):
+        obj = objects.get(object_id)
+        return obj is not None and obj['kind'] == kind and (generation is None or obj['generation'] == generation)
+
+    if ident in (0x1000, 0x1001, 0x1002):
+        return matches(a, 1, b)
+    if ident in (0x3000, 0x3001, 0x3002):
+        return matches(a, 3) and matches(b, 1)
+    if ident in (0x3010, 0x3011):
+        return matches(a, 2) and matches(b, 1)
+    return True
+
 def apply_frame(state, frame):
     state.advance_time()
     if frame.issue: return state._error(frame.issue)
@@ -140,12 +159,11 @@ def apply_frame(state, frame):
     if frame.type == 1:
         schema, cap, epoch, freq, resolution, cats, records, capacity, reason = struct.unpack('<HHIIIIHHI', p)
         new = dict(capabilities=cap, epoch=epoch, frequency_hz=freq, resolution_ticks=resolution, categories=cats, record_capacity=records, frame_capacity=capacity, reason=reason)
-        if state.session and state.session['epoch'] != epoch: state._invalidate()
-        state.session = new; state.clock_valid = bool(cap & 0x400)
         if state.build is not None and (bool(cap & 0x100) != (state.build['firmware_id'] != 'unknown') or bool(cap & 0x200) != (state.build['sdk_id'] != 'unknown')):
-            state.build = None
-            state._completed.pop((2, 1), None)
             return state._error('semantic')
+        if state.session and (state.session['epoch'], state.clock_valid, state.session['frequency_hz'], state.session['resolution_ticks']) != (epoch, bool(cap & 0x400), freq, resolution):
+            state._invalidate()
+        state.session = new; state.clock_valid = bool(cap & 0x400)
     elif frame.type in (2, 4, 7):
         schema, subtype, reserved, tx, index, count, total = struct.unpack_from('<HBBIHHI', p)
         key = (frame.type, subtype, tx); data = p[16:]
@@ -175,7 +193,7 @@ def apply_frame(state, frame):
             try: value = _body(frame.type, subtype, body, state.limits, state.session)
             except (ValueError, UnicodeDecodeError, struct.error): return state._error('semantic')
             if frame.type == 2 and subtype == 1 and state.build is not None and state.build != value:
-                state.build = None; return state._error('build_changed')
+                state._build_incompatible = True; return state._error('build_changed')
             if frame.type == 2 and subtype == 2 and state.objects is not None and state.objects != value: state._invalidate()
             if frame.type == 2:
                 if subtype == 1: state.build = value
@@ -195,6 +213,9 @@ def apply_frame(state, frame):
             if state._record_sequence is not None and seq != (state._record_sequence + 1) & 0xffffffff:
                 state.record_gaps += 1; state._invalidate()
             if state._last_timestamp is not None and stamp < state._last_timestamp: state._invalidate()
+            if not _known_event_objects(state.objects, event):
+                state._invalidate()
+                continue
             if ident == 0x4000:
                 state._invalidate(); state.clock_valid = False
             elif state.baseline_current and state.clock_valid and state._record_sequence is not None and state._last_timestamp is not None:
