@@ -119,3 +119,50 @@ def test_session_rechecks_build_received_before_capabilities():
     payload[3] &= ~3
     result = apply_frame(state, replace(session, sequence=2, payload=bytes(payload)))
     assert not result.accepted and state.build is None
+
+
+def test_intervals_recover_after_baseline_and_loss_with_fresh_events():
+    from dataclasses import replace
+    state = SessionState(clock=lambda: 0.0)
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:4]]
+    for frame in frames: assert apply_frame(state, frame).accepted
+    assert state.intervals_current
+    from rtostwin_cli.wire import DecodedFrame
+    apply_frame(state, DecodedFrame(issue='crc'))
+    assert not state.intervals_current
+    # A fresh frame's first record anchors the interval; the second completes it.
+    assert apply_frame(state, replace(frames[3], sequence=4)).accepted
+    assert state.intervals_current
+
+
+def test_healthy_periodic_replay_recovers_within_two_seconds():
+    now = [0.25]
+    state = SessionState(clock=lambda: now[0])
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:3]]
+    # Join after startup; complete replays occur at integer seconds.
+    assert not state.baseline_current
+    now[0] = 1.0
+    for frame in frames: assert apply_frame(state, frame).accepted
+    assert state.baseline_current and now[0] - 0.25 <= 2.0
+    state.reconnect(); now[0] = 1.5
+    now[0] = 2.0
+    for frame in frames: assert apply_frame(state, frame).accepted
+    assert state.baseline_current and now[0] - 1.5 <= 2.0
+
+
+def test_health_cpu_recovers_after_fresh_anchor_and_epoch_clears_it():
+    from dataclasses import replace
+    import struct
+    state = SessionState(clock=lambda: 0.0)
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:5]]
+    for frame in frames: assert apply_frame(state, frame).accepted
+    assert state.intervals_current and state.health['cpu'] is None
+    health = frames[4]
+    payload = bytearray(health.payload)
+    struct.pack_into('<I', payload, 4, 2)
+    assert apply_frame(state, replace(health, sequence=5, payload=bytes(payload))).accepted
+    assert state.health['cpu'] is not None
+    session = frames[0]; payload = bytearray(session.payload)
+    struct.pack_into('<I', payload, 4, 4)
+    assert apply_frame(state, replace(session, sequence=6, payload=bytes(payload))).accepted
+    assert not state.intervals_current and state.health is None

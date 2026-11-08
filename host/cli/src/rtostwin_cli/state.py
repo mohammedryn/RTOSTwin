@@ -34,6 +34,7 @@ class SessionState:
     _sequence: int | None = None
     _record_sequence: int | None = None
     _last_timestamp: int | None = None
+    _health_anchor: bool = False
     _partial: dict = field(default_factory=dict)
     _completed: dict = field(default_factory=dict)
 
@@ -47,6 +48,7 @@ class SessionState:
 
     def _invalidate(self):
         self.intervals_current = False
+        self._health_anchor = False
         self.health = None
         self._record_sequence = None
         self._last_timestamp = None
@@ -179,7 +181,8 @@ def apply_frame(state, frame):
                 if subtype == 1: state.build = value
                 else: state.objects = value
             elif frame.type == 4:
-                if not state.intervals_current: value['cpu'] = None
+                if not state.intervals_current or not state._health_anchor: value['cpu'] = None
+                state._health_anchor = state.intervals_current
                 state.health = value
             else: state.panic = value
             state._completed[lane] = dict(transaction=tx, count=count, total=total, chunks={i: hashlib.sha256(chunk).digest() for i, chunk in entry['chunks'].items()})
@@ -192,7 +195,10 @@ def apply_frame(state, frame):
             if state._record_sequence is not None and seq != (state._record_sequence + 1) & 0xffffffff:
                 state.record_gaps += 1; state._invalidate()
             if state._last_timestamp is not None and stamp < state._last_timestamp: state._invalidate()
-            if ident == 0x4000: state._invalidate()
+            if ident == 0x4000:
+                state._invalidate(); state.clock_valid = False
+            elif state.baseline_current and state.clock_valid and state._record_sequence is not None and state._last_timestamp is not None:
+                state.intervals_current = True
             state._record_sequence = seq; state._last_timestamp = stamp
         state.events = events
     elif frame.type == 5:
