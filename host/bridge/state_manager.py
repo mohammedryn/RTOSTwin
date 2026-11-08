@@ -87,7 +87,21 @@ def _parse_keyframe_payload(payload: bytes) -> Optional[DeviceState]:
     )
 
 
-def _apply_delta_payload(payload: bytes, state: DeviceState) -> None:
+def _apply_delta_payload(payload: bytes, state: DeviceState) -> bool:
+    """Validate every entry before committing any telemetry mutation."""
+    task_fields = {
+        FIELD_TASK_STATE: ("state", "<B", 1),
+        FIELD_TASK_PRIO: ("priority", "<B", 1),
+        FIELD_TASK_STACK: ("stack_hwm_words", "<H", 2),
+        FIELD_TASK_RUNTIME: ("runtime_ticks", "<I", 4),
+    }
+    system_fields = {
+        FIELD_HEAP_FREE: ("heap_free_bytes", "<I", 4),
+        FIELD_HEAP_MIN: ("heap_min_ever_bytes", "<I", 4),
+        FIELD_CPU_UTIL: ("cpu_utilization_pct", "<B", 1),
+    }
+    updates = []
+    seen = set()
     index = 0
     while index < len(payload):
         tag = payload[index]
@@ -96,44 +110,20 @@ def _apply_delta_payload(payload: bytes, state: DeviceState) -> None:
         task_idx = (tag >> 4) & 0x0F
         field_id = tag & 0x0F
 
-        if task_idx == 0x0F:
-            if field_id == FIELD_HEAP_FREE and index + 4 <= len(payload):
-                state.heap_free_bytes = struct.unpack_from("<I", payload, index)[0]
-                index += 4
-            elif field_id == FIELD_HEAP_MIN and index + 4 <= len(payload):
-                state.heap_min_ever_bytes = struct.unpack_from("<I", payload, index)[0]
-                index += 4
-            elif field_id == FIELD_CPU_UTIL and index + 1 <= len(payload):
-                state.cpu_utilization_pct = payload[index]
-                index += 1
-            else:
-                break
-        else:
-            if task_idx not in state.tasks:
-                widths = {
-                    FIELD_TASK_STATE: 1,
-                    FIELD_TASK_PRIO: 1,
-                    FIELD_TASK_STACK: 2,
-                    FIELD_TASK_RUNTIME: 4,
-                }
-                index += widths.get(field_id, 0)
-                continue
+        fields = system_fields if task_idx == 0x0F else task_fields
+        target = state if task_idx == 0x0F else state.tasks.get(task_idx)
+        if tag in seen or field_id not in fields or target is None:
+            return False
+        attribute, wire_format, width = fields[field_id]
+        if index + width > len(payload):
+            return False
+        seen.add(tag)
+        updates.append((target, attribute, struct.unpack_from(wire_format, payload, index)[0]))
+        index += width
 
-            task = state.tasks[task_idx]
-            if field_id == FIELD_TASK_STATE and index + 1 <= len(payload):
-                task.state = payload[index]
-                index += 1
-            elif field_id == FIELD_TASK_PRIO and index + 1 <= len(payload):
-                task.priority = payload[index]
-                index += 1
-            elif field_id == FIELD_TASK_STACK and index + 2 <= len(payload):
-                task.stack_hwm_words = struct.unpack_from("<H", payload, index)[0]
-                index += 2
-            elif field_id == FIELD_TASK_RUNTIME and index + 4 <= len(payload):
-                task.runtime_ticks = struct.unpack_from("<I", payload, index)[0]
-                index += 4
-            else:
-                break
+    for target, attribute, value in updates:
+        setattr(target, attribute, value)
+    return True
 
 
 class StateManager:
@@ -156,8 +146,8 @@ class StateManager:
                 self._state.last_seen_s = time.monotonic()
                 self._has_keyframe = True
         elif packet.packet_type == WF_TYPE_DELTA and self._has_keyframe:
-            _apply_delta_payload(packet.payload, self._state)
-            self._state.timestamp_ticks = packet.timestamp_ticks
+            if _apply_delta_payload(packet.payload, self._state):
+                self._state.timestamp_ticks = packet.timestamp_ticks
 
         return self._state
 

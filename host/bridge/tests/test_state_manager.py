@@ -1,11 +1,15 @@
 import os
 import struct
 import sys
+from copy import deepcopy
+
+import pytest
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from decoder import DecodedPacket
 from state_manager import StateManager
+from wire_helpers import delta, frame, keyframe
 
 
 def test_state_manager_ignores_delta_until_keyframe() -> None:
@@ -68,3 +72,38 @@ def test_state_manager_applies_keyframe_then_delta(keyframe_payload_bytes: bytes
     assert delta_state.tasks[0].state == 2
     assert delta_state.tasks[0].runtime_ticks == 150
     assert delta_state.packet_count == 2
+
+
+@pytest.mark.parametrize("invalid_suffix", [b"\x08", b"\xf1\x01", b"\x05\x00",
+                                           b"\x14\x01\x00\x00\x00", b"\x03\x01"])
+def test_delta_invalid_tag_is_atomic(invalid_suffix):
+    manager = StateManager()
+    before = deepcopy(manager.update(keyframe()))
+    # A valid mutation followed by an invalid, absent-task or truncated entry.
+    after = manager.update(delta(2, b"\xf5" + struct.pack("<I", 1234) + invalid_suffix))
+    assert after.heap_free_bytes == before.heap_free_bytes
+    assert after.tasks == before.tasks
+    assert after.timestamp_ticks == before.timestamp_ticks
+
+
+@pytest.mark.parametrize("payload", [b"\xf7\x10\xf7\x20", b"\x01\x02\x01\x03"])
+def test_duplicate_delta_field_rejected(payload):
+    manager = StateManager()
+    before = deepcopy(manager.update(keyframe()))
+    after = manager.update(delta(2, payload))
+    assert after.cpu_utilization_pct == before.cpu_utilization_pct
+    assert after.tasks == before.tasks
+    assert after.timestamp_ticks == before.timestamp_ticks
+
+
+def test_historical_16_task_keyframe_accepted():
+    from decoder import PacketDecoder
+
+    packet = keyframe(tasks=tuple((f"task{i}", i) for i in range(16)))
+    decoded, = PacketDecoder().feed_bytes(frame(packet))
+    manager = StateManager()
+    state = manager.update(decoded)
+    assert manager.has_baseline
+    assert len(state.tasks) == 16
+    assert state.tasks[15].name == "task15"
+    assert state.tasks[15].runtime_ticks == 15
