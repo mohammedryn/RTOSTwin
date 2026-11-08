@@ -258,7 +258,7 @@ Commit: `5011fe03c72b`
 
 ## 19. fix(encoder): force a keyframe when task identity is reused
 
-Commit: `pending: fix(encoder): force a keyframe when task identity is reused`
+Commit: `8665498ec74d`
 
 **Intent and problem:** A task recreated with the same name must not inherit the previous task's delta baseline.
 
@@ -269,4 +269,18 @@ Commit: `pending: fix(encoder): force a keyframe when task identity is reused`
 **Validation:** The same-name/new-generation regression failed with name-only topology matching. It now emits the literal expected complete keyframe; original golden payloads and native suite remain passing.
 
 **References:** [FreeRTOS V11.1 TaskStatus_t](https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/V11.1.0/include/task.h); [PRD task identity requirements](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
+
+## 20. fix(protocol): number only frames accepted by the transport
+
+Commit: `pending: fix(protocol): number only frames accepted by the transport`
+
+**Intent and problem:** Suppressed samples and BUSY submissions must not look like missing transmitted frames to the receiver.
+
+**What changed:** Assign a dedicated 16-bit accepted-frame sequence in the real telemetry producer and advance only after transport acceptance. Keep header and keyframe payload sequence identical.
+
+**Design rationale and trade-offs:** Snapshot acquisition and wire submission are different events. Decoupling their counters prevents false sequence gaps and supports correct host recovery. A failure after acceptance still consumes sequence and remains visible as possible loss.
+
+**Validation:** A real encoder/framer/transport task test first failed with capture-based numbering. Four deterministic iterations now cover refused initial keyframe, accepted retry, unchanged suppression and accepted delta, expecting accepted sequences 0 and 1. All native suites and Python tests are rerun.
+
+**References:** [PRD A1.3](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [v1 acceptance notes](docs/protocol/v1-implementation.md).
 

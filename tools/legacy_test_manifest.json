@@ -26,6 +26,7 @@
     {"name": "disabled", "sources": ["{tests}/test_rtostwin_disabled.c"], "includes": ["{disabled}", "{sdk}/include"]},
     {"name": "lifecycle", "sources": ["{tests}/test_rtostwin_lifecycle.c", "{sdk}/rtostwin.c", "{sdk}/core/measurement.c"], "includes": ["{lifecycle}", "{tests}/mocks", "{sdk}/include", "{sdk}/core", "{protocol}"]},
     {"name": "transport", "sources": ["{tests}/test_transport.c", "{sdk}/core/transport.c"], "includes": ["{sdk}/core", "{protocol}"]},
-    {"name": "uart_dma", "sources": ["{tests}/test_uart_dma.c", "{sdk}/core/transport.c", "{sdk}/hal/stm32/uart_dma.c"], "includes": ["{tests}/stm32_mocks", "{sdk}/core", "{sdk}/hal/stm32", "{protocol}"]}
+    {"name": "uart_dma", "sources": ["{tests}/test_uart_dma.c", "{sdk}/core/transport.c", "{sdk}/hal/stm32/uart_dma.c"], "includes": ["{tests}/stm32_mocks", "{sdk}/core", "{sdk}/hal/stm32", "{protocol}"]},
+    {"name": "telemetry", "sources": ["{tests}/test_telemetry.c", "{sdk}/rtostwin.c", "{sdk}/core/encoder.c", "{sdk}/core/framer.c", "{sdk}/core/transport.c", "{sdk}/core/measurement.c"], "includes": ["{lifecycle}", "{tests}/mocks", "{sdk}/include", "{sdk}/core", "{protocol}"]}
   ]
 }

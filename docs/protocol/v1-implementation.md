@@ -14,6 +14,8 @@ Historical 16-task keyframes remain valid decoder inputs. Restricting a current 
 
 Acceptance establishes buffer ownership, not receiver delivery. A later transfer failure can still create a receiver gap; host reconstruction must wait for a complete keyframe after loss. This adds fixed candidate storage to the compatibility agent and requires new resource attribution; historical RAM figures are not reused.
 
+The telemetry producer now assigns one sequence number per accepted frame, using the same value in the header and keyframe payload. Invalid/unchanged snapshots and refused starts do not consume a wire sequence. Sequence numbering remains 16-bit and wraps naturally; capture IDs/timestamps do not substitute for transmission acceptance.
+
 ## Transport ownership
 
 The single task producer copies an accepted frame into a fixed 512-byte transport buffer. That span remains immutable until the driver calls `transport_tx_complete(success)` after completion or confirmed cancellation. BUSY takes no ownership; initialization while busy cannot clear ownership. Inline completion is supported. Invalid/oversized input is rejected before copying.

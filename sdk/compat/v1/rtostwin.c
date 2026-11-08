@@ -57,6 +57,7 @@ static uint8_t s_framed_buffer[RTOSTWIN_FRAME_BUFFER_BYTES];
 static measurement_stats_t s_cycle_stats;
 static TaskHandle_t s_telemetry_task_handle;
 static bool s_initialised;
+static uint16_t s_wire_sequence;
 
 static void rtostwin_telemetry_task(void *pvParameters)
 {
@@ -70,6 +71,7 @@ static void rtostwin_telemetry_task(void *pvParameters)
         uint32_t t_start = profiler_start();
 
         snapshot_capture(&s_current_snapshot);
+        s_current_snapshot.sequence_num = s_wire_sequence;
         profiler_record(&snap_stats, profiler_stop(t_start));
 
         {
@@ -94,6 +96,7 @@ static void rtostwin_telemetry_task(void *pvParameters)
                 if (frame_len > 0U) {
                     if (transport_send(s_framed_buffer, frame_len) == 0) {
                         (void)encoder_commit();
+                        s_wire_sequence++;
                     }
                 }
             }
