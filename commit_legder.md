@@ -76,7 +76,7 @@ Commit: `d9580c0fdb6d`
 
 ## 06. refactor(metrics): consolidate the optional monitoring integration
 
-Commit: `pending: refactor(metrics): consolidate the optional monitoring integration`
+Commit: `77f7edb25ae0`
 
 **Intent and problem:** Keep optional deployment assets outside the MCU library and maintain one dashboard authority.
 
@@ -87,4 +87,18 @@ Commit: `pending: refactor(metrics): consolidate the optional monitoring integra
 **Validation:** Dashboard JSON, relative Compose mount paths and exact duplicate identity checked; live Docker config execution remains pending because Docker is unavailable.
 
 **References:** [Metrics integration](integrations/metrics/README.md); [experimental proposal](docs/protocol/rtos_metrics.md); [migration map](docs/architecture/repository-migration.md).
+
+## 07. docs(history): archive superseded requirements and ownership records
+
+Commit: `pending: docs(history): archive superseded requirements and ownership records`
+
+**Intent and problem:** Make current requirements unambiguous while retaining distinct historical decisions and contribution records.
+
+**What changed:** Relocate both named PRD sets, prior metric draft, role checklists, earlier overview and audit log. Preserve original bytes rather than merging differing documents.
+
+**Design rationale and trade-offs:** Names and historical requirements must not compete with the current portable SDK authority. Separate provenance is safer than content deduplication when documents differ.
+
+**Validation:** Every source has a recorded destination and original SHA-256 match; no personal ignored notes are included.
+
+**References:** [Migration inventory](evidence/portable-sdk/migration/inventory.json); [current PRD](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
 
