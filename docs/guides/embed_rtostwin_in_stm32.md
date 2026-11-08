@@ -1,124 +1,59 @@
-# Embedding RTOSTwin In An STM32CubeIDE Project
+# Integrating the v1 compatibility agent into STM32 firmware
 
-This guide shows how to add the validated RTOSTwin STM32 telemetry agent to an
-existing FreeRTOS STM32CubeIDE project.
+This guide describes the existing FreeRTOS/STM32F4 agent. The portable API and command-line board examples are subsequent SDK work. Any application build system can use these explicit source and include lists; an IDE is optional.
 
-## 1. Add Include Paths
+## Include directories
 
-Add these include paths to the STM32CubeIDE project:
-
-```text
-<repo>/vnv_final/agent/include
-<repo>/vnv_final/agent
-<repo>/vnv_final/agent/core
-<repo>/vnv_final/agent/hal/stm32
-<repo>/agent/core
-<your-project>/Core/Inc
-```
-
-## 2. Add Source Files
-
-Add these source files to the build:
+Put the application's directory containing its own `rtostwin_config.h` first:
 
 ```text
-vnv_final/agent/rtostwin.c
-vnv_final/agent/core/snapshot.c
-vnv_final/agent/core/encoder.c
-vnv_final/agent/core/framer.c
-vnv_final/agent/core/measurement.c
-vnv_final/agent/core/profiler.c
-vnv_final/agent/core/transport.c
-vnv_final/agent/freertos/hooks.c
-vnv_final/agent/hal/stm32/dwt.c
-vnv_final/agent/hal/stm32/uart_dma.c
+<application-config-directory>
+<repo>/sdk/compat/v1/include
+<repo>/sdk/compat/v1
+<repo>/sdk/compat/v1/core
+<repo>/sdk/compat/v1/hal/stm32
+<repo>/protocol/v1
+<application FreeRTOS, port and STM32F4 HAL include directories>
 ```
 
-## 3. Add `rtostwin_config.h`
+Copy `sdk/compat/v1/config/rtostwin_config_template.h` into the application as `rtostwin_config.h`. For an unchanged repository baseline only, add `sdk/compat/v1/config/default` as the last configuration include directory. Do not edit repository defaults to configure an application.
 
-Copy:
+## Source files
 
 ```text
-vnv_final/agent/include/rtostwin_config_template.h
+sdk/compat/v1/rtostwin.c
+sdk/compat/v1/core/snapshot.c
+sdk/compat/v1/core/encoder.c
+sdk/compat/v1/core/framer.c
+sdk/compat/v1/core/measurement.c
+sdk/compat/v1/core/profiler.c
+sdk/compat/v1/core/transport.c
+sdk/compat/v1/freertos/hooks.c
+sdk/compat/v1/hal/stm32/dwt.c
+sdk/compat/v1/hal/stm32/uart_dma.c
 ```
 
-into your project as:
+Do not add test mocks to a firmware build. `main.c` in the compatibility directory is an old entry-point shim, not an application startup file. With the default compatibility API enabled, `rtostwin.c` supplies `StartTelemetryAgent()` itself. Avoid duplicate implementations.
 
-```text
-Core/Inc/rtostwin_config.h
-```
+## Application integration
 
-Recommended STM32 baseline values:
-
-```c
-#define RTOSTWIN_ENABLE                         1
-#define RTOSTWIN_VERSION_STRING                 "0.1.0-stm32-baseline"
-#define RTOSTWIN_TELEMETRY_TASK_STACK_WORDS     512
-#define RTOSTWIN_TELEMETRY_TASK_PRIORITY_OFFSET 2
-#define RTOSTWIN_TELEMETRY_PERIOD_MS            100
-#define RTOSTWIN_PAYLOAD_BUFFER_BYTES           512
-#define RTOSTWIN_FRAME_BUFFER_BYTES             540
-#define RTOSTWIN_ENABLE_PROFILING               1
-```
-
-The repo also ships `vnv_final/agent/include/rtostwin_config.h` for in-repo
-examples, but real firmware integrations should copy and own their project-local
-config file.
-
-## 4. Start The Agent
-
-In your application startup code:
+The application supplies FreeRTOS, its configuration/port, STM32F4 HAL, startup/linker code, initialized UART/DMA and `huart2`. Coordinate ownership of idle/overflow hooks with `freertos/hooks.c`; do not define competing hooks or overwrite application behavior. Coordinate UART callbacks and keep diagnostic text separate from binary telemetry.
 
 ```c
 #include "rtostwin.h"
 
-int main(void)
-{
-    HAL_Init();
-    SystemClock_Config();
-    MX_GPIO_Init();
-    MX_DMA_Init();
-    MX_USART2_UART_Init();
-
-    (void)rtostwin_init();
-
-    osKernelInitialize();
-
-    (void)rtostwin_start();
-
-    osKernelStart();
-
-    while (1) {
-    }
-}
+/* After required hardware initialization, with task creation permitted: */
+(void)rtostwin_init();
+(void)rtostwin_start();
+/* The application starts/runs its scheduler. */
 ```
 
-If your project creates tasks before `osKernelStart()`, calling
-`rtostwin_start()` before `osKernelStart()` is acceptable because it creates the
-RTOSTwin FreeRTOS task and lets the scheduler run it later.
+The existing implementation creates a FreeRTOS task with `xTaskCreate()`. Its startup allocation, task stack and actual platform dependencies must be accounted for. This compatibility implementation does not yet satisfy the future SDK's no-required-task contract.
 
-## 5. Collect Telemetry
+Set `RTOSTWIN_ENABLE` to zero in application configuration to use the existing disabled lifecycle API. This does not prove that arbitrary separately compiled objects disappear from a firmware image; inspect the actual link map.
 
-On the host machine:
+## Validation boundary
 
-```powershell
-cd D:\digital_twin\vnv_final
-.\.venv\Scripts\Activate.ps1
-python bridge/main.py --port COM11 --baud 115200 --device-id my-stm32-device
-```
+P0 preserves v1 bytes and runtime statements, and exercises native suites with mocks. It does not fix CPU accounting, DMA ownership or loss recovery. Read the [compatibility boundary](../architecture/compatibility-baseline.md) and the [protocol](../protocol/v1.md).
 
-Then open:
-
-```text
-http://localhost:8000/metrics
-```
-
-## 6. Disable For Production Variants
-
-To compile the public API out without removing call sites:
-
-```c
-#define RTOSTWIN_ENABLE 0
-```
-
-`rtostwin_init()` and `rtostwin_start()` will return
-`RTOSTWIN_STATUS_DISABLED`.
+The complete external historical board project is not tracked. After updating an external project's source/include references, build and validate that project separately before treating its firmware as migration-verified. Raw historical proof remains under `evidence/`.

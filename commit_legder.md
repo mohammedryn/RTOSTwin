@@ -118,7 +118,7 @@ Commit: `d39dabbdc7a3`
 
 ## 09. docs(reports): preserve validation provenance in canonical locations
 
-Commit: `pending: docs(reports): preserve validation provenance in canonical locations`
+Commit: `5a38cbb1df47`
 
 **Intent and problem:** Keep distinct hardware/review records and exact captured context while consolidating active report navigation.
 
@@ -129,4 +129,18 @@ Commit: `pending: docs(reports): preserve validation provenance in canonical loc
 **Validation:** Original report/archive hashes match; distinct Markdown reports and unique review sources survive; the consolidated PDF was byte-identical.
 
 **References:** [Historical validation](docs/reports/hardware_validation_2026-05-10.md); [P0 review](docs/reports/repository-cleanup-review-2026-11-09.md).
+
+## 10. docs(sdk): record cleanup gates and portable execution authority
+
+Commit: `pending: docs(sdk): record cleanup gates and portable execution authority`
+
+**Intent and problem:** Provide current integration/navigation and durable requirements so subsequent implementation is reviewable and reproducible.
+
+**What changed:** Record the approved PRD/plan, migration map, original/final receipts, current guides and root navigation; preserve the focused-commit and ledger preference in project instructions.
+
+**Design rationale and trade-offs:** Implementation is judged against explicit contracts and measured evidence with historical claims separated from current behavior. These detailed planning records change no runtime algorithms.
+
+**Validation:** P0 native 8/8, Python 15/15, immutable 262-file checks, clean checkout simulations and independent review are recorded; hardware/Docker limits remain visible.
+
+**References:** [PRD](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md); [migration review](docs/reports/repository-cleanup-review-2026-11-09.md).
 

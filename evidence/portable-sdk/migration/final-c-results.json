@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "layout": "after",
+  "compiler": "gcc.exe (MinGW.org GCC-6.3.0-1) 6.3.0",
+  "tests": [
+    {
+      "name": "crc",
+      "command": [
+        "C:\\MinGW\\bin\\gcc.EXE",
+        "-std=c99",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "D:\\digital_twin\\tests\\legacy_c\\test_crc.c",
+        "D:\\digital_twin\\sdk\\compat\\v1\\core\\framer.c",
+        "-I",
+        "D:\\digital_twin\\sdk\\compat\\v1\\core",
+        "-I",
+        "D:\\digital_twin\\protocol\\v1",
+        "-o",
+        "D:\\digital_twin\\build\\p0-verification\\native\\test_crc.exe"
+      ],
+      "compile_exit": 0,
+      "run_exit": 0,
+      "passed": true
+    },
+    {
+      "name": "framer",
+      "command": [
+        "C:\\MinGW\\bin\\gcc.EXE",
+        "-std=c99",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "D:\\digital_twin\\tests\\legacy_c\\test_framer.c",
+        "D:\\digital_twin\\sdk\\compat\\v1\\core\\framer.c",
+        "-I",
+        "D:\\digital_twin\\sdk\\compat\\v1\\core",
+        "-I",
+        "D:\\digital_twin\\protocol\\v1",
+        "-o",
+        "D:\\digital_twin\\build\\p0-verification\\native\\test_framer.exe"
+      ],
+      "compile_exit": 0,
+      "run_exit": 0,
+      "passed": true
+    },
+    {
+      "name": "encoder",
+      "command": [
+        "C:\\MinGW\\bin\\gcc.EXE",
+        "-std=c99",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "D:\\digital_twin\\tests\\legacy_c\\test_encoder.c",
+        "-I",
+        "D:\\digital_twin\\sdk\\compat\\v1\\core",
+        "-I",
+        "D:\\digital_twin\\protocol\\v1",
+        "-o",
+        "D:\\digital_twin\\build\\p0-verification\\native\\test_encoder.exe"
+      ],
+      "compile_exit": 0,
+      "run_exit": 0,
+      "passed": true
+    },
+    {
+      "name": "profiler",
+      "command": [
+        "C:\\MinGW\\bin\\gcc.EXE",
+        "-std=c99",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "D:\\digital_twin\\tests\\legacy_c\\test_profiler.c",
+        "-I",
+        "D:\\digital_twin\\sdk\\compat\\v1\\core",
+        "-I",
+        "D:\\digital_twin\\sdk\\compat\\v1\\hal\\stm32",
+        "-o",
+        "D:\\digital_twin\\build\\p0-verification\\native\\test_profiler.exe"
+      ],
+      "compile_exit": 0,
+      "run_exit": 0,
+      "passed": true
+    },
+    {
+      "name": "measurement",
+      "command": [
+        "C:\\MinGW\\bin\\gcc.EXE",
+        "-std=c99",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "D:\\digital_twin\\tests\\legacy_c\\test_measurement.c",
+        "D:\\digital_twin\\sdk\\compat\\v1\\core\\measurement.c",
+        "-I",
+        "D:\\digital_twin\\sdk\\compat\\v1\\core",
+        "-o",
+        "D:\\digital_twin\\build\\p0-verification\\native\\test_measurement.exe"
+      ],
+      "compile_exit": 0,
+      "run_exit": 0,
+      "passed": true
+    },
+    {
+      "name": "snapshot",
+      "command": [
+        "C:\\MinGW\\bin\\gcc.EXE",
+        "-std=c99",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "D:\\digital_twin\\tests\\legacy_c\\test_snapshot.c",
+        "D:\\digital_twin\\sdk\\compat\\v1\\core\\snapshot.c",
+        "-I",
+        "D:\\digital_twin\\tests\\legacy_c\\mocks",
+        "-I",
+        "D:\\digital_twin\\sdk\\compat\\v1\\core",
+        "-o",
+        "D:\\digital_twin\\build\\p0-verification\\native\\test_snapshot.exe"
+      ],
+      "compile_exit": 0,
+      "run_exit": 0,
+      "passed": true
+    },
+    {
+      "name": "disabled",
+      "command": [
+        "C:\\MinGW\\bin\\gcc.EXE",
+        "-std=c99",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "D:\\digital_twin\\tests\\legacy_c\\test_rtostwin_disabled.c",
+        "-I",
+        "D:\\digital_twin\\tests\\legacy_c\\config\\disabled",
+        "-I",
+        "D:\\digital_twin\\sdk\\compat\\v1\\include",
+        "-o",
+        "D:\\digital_twin\\build\\p0-verification\\native\\test_disabled.exe"
+      ],
+      "compile_exit": 0,
+      "run_exit": 0,
+      "passed": true
+    },
+    {
+      "name": "lifecycle",
+      "command": [
+        "C:\\MinGW\\bin\\gcc.EXE",
+        "-std=c99",
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+        "-UNDEBUG",
+        "D:\\digital_twin\\tests\\legacy_c\\test_rtostwin_lifecycle.c",
+        "D:\\digital_twin\\sdk\\compat\\v1\\rtostwin.c",
+        "D:\\digital_twin\\sdk\\compat\\v1\\core\\measurement.c",
+        "-I",
+        "D:\\digital_twin\\tests\\legacy_c\\config\\lifecycle",
+        "-I",
+        "D:\\digital_twin\\tests\\legacy_c\\mocks",
+        "-I",
+        "D:\\digital_twin\\sdk\\compat\\v1\\include",
+        "-I",
+        "D:\\digital_twin\\sdk\\compat\\v1\\core",
+        "-I",
+        "D:\\digital_twin\\protocol\\v1",
+        "-o",
+        "D:\\digital_twin\\build\\p0-verification\\native\\test_lifecycle.exe"
+      ],
+      "compile_exit": 0,
+      "run_exit": 0,
+      "passed": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "byte_authority": "original D:/digital_twin snapshot",
+  "test": "temporary baseline-derived index with exact named raw-byte preservation updates; autocrlf=false/true exports",
+  "immutable_files_per_export": 262,
+  "before_raw_index_refresh_mismatches_per_export": 157,
+  "after_raw_index_refresh_mismatches_per_export": 0,
+  "scoped_retained_raw_index_paths": 157,
+  "verified_tree_before_final_status_documents": "1e5f5f342b2083aff9249d6fcc83594f9980a4b8",
+  "clean_export_c_tests": "8/8 passed",
+  "clean_export_root_pytest": "15/15 passed in 1.71s",
+  "actual_linux_execution": "not performed; configured in CI",
+  "export_test_index": "temporary, separate from user index",
+  "destination_index_plan": "26 generated untracks; 157 raw frozen entries and .gitattributes only; no commit"
+}

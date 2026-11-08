@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "scope": "P0 approved cleanup",
+  "destination": "D:/digital_twin",
+  "gate": "passed",
+  "native_c_suites": 8,
+  "ctest_passed": 8,
+  "pytest_passed": 15,
+  "immutable_files_sha256_matched": 262,
+  "original_paths_classified": 394,
+  "c_token_preservation_files": 37,
+  "graph_nodes": 305,
+  "graph_source_paths": 59,
+  "optional_compose_execution": "pending: Docker unavailable",
+  "hardware_and_arm_cross_build": "not performed; separate future gates",
+  "commits": 0,
+  "push_or_publication": false,
+  "sdk_additions_started": false
+}
