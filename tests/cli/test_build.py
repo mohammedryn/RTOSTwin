@@ -1,0 +1,86 @@
+"""Build safety and argument-level orchestration contract."""
+from pathlib import Path
+import sys
+
+import pytest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'host/cli/src'))
+
+
+def test_build_rejects_missing_compiler_before_creating_output(tmp_path):
+    from rtostwin_cli.config import load_config
+    from rtostwin_cli.build import BuildError, build_sdk
+    from test_config import write_config
+    output = tmp_path / 'out'
+    with pytest.raises(BuildError, match='compiler'):
+        build_sdk(load_config(write_config(tmp_path)), output)
+    assert not output.exists()
+
+
+def test_cmake_arguments_preserve_spaces_and_never_use_project_name(tmp_path):
+    from rtostwin_cli.config import load_config
+    from rtostwin_cli.build import configure_arguments
+    from test_config import write_config
+    config = load_config(write_config(tmp_path, name='hello; touch BAD'))
+    args = configure_arguments(config, tmp_path / 'output space', Path('cmake.exe'), Path('ninja space.exe'))
+    assert isinstance(args, list)
+    assert args[args.index('-S') + 1] == str(tmp_path)
+    assert args[args.index('-B') + 1] == str(tmp_path / 'output space/build')
+    assert f'-DRTOSTWIN_TOOLCHAIN_BIN={tmp_path / "compiler with spaces"}' in args
+    assert not any('touch BAD' in arg for arg in args)
+    assert '-DBUILD_TESTING=OFF' in args
+
+
+def test_runner_uses_argument_array_and_surfaces_subprocess_failure(tmp_path):
+    from rtostwin_cli.build import BuildError, run_command
+    marker = tmp_path / 'safe spaced.txt'
+    run_command([sys.executable, '-c', 'import pathlib,sys;pathlib.Path(sys.argv[1]).write_text(sys.argv[2])', str(marker), '$(echo bad); quoted text'])
+    assert marker.read_text() == '$(echo bad); quoted text'
+    with pytest.raises(BuildError, match='exit 7'):
+        run_command([sys.executable, '-c', 'raise SystemExit(7)'])
+
+
+def test_equivalent_quoted_output_paths_have_same_functional_flags(tmp_path):
+    import json
+    from rtostwin_cli.config import load_config
+    from rtostwin_cli.build import _compiled_flags
+    from test_config import write_config
+    config = load_config(write_config(tmp_path))
+    outputs = [tmp_path / 'plain', tmp_path / 'with spaces']
+    results = []
+    for output in outputs:
+        (output / 'build').mkdir(parents=True)
+        include = str(output / 'build/generated')
+        if 'with spaces' in str(output):
+            include = f'"{include}"'
+        (output / 'build/compile_commands.json').write_text(json.dumps([{'command': f'gcc -I{include} -Os'}]))
+        results.append(_compiled_flags(config, output))
+    expected = 'gcc -I<output>\\build\\generated -Os' if sys.platform == 'win32' else 'gcc -I<output>/build/generated -Os'
+    assert results == [[expected], [expected]]
+
+
+def test_source_directory_symlinks_cannot_hide_build_inputs(tmp_path):
+    from rtostwin_cli.build import BuildError, _tree_files
+    root = tmp_path / 'sdk'
+    outside = tmp_path / 'outside'
+    root.mkdir(); outside.mkdir()
+    (outside / 'recorder.c').write_text('int value;')
+    try:
+        (root / 'core').symlink_to(outside, target_is_directory=True)
+    except OSError as error:
+        pytest.skip(f'Host does not permit directory symlinks: {error}')
+    with pytest.raises(BuildError, match='Symlink'):
+        list(_tree_files(root))
+
+
+def test_symlink_metadata_is_checked_before_file_filter(tmp_path, monkeypatch):
+    from rtostwin_cli.build import BuildError, _tree_files
+    root = tmp_path / 'sdk'
+    directory = root / 'core'
+    directory.mkdir(parents=True)
+    (directory / 'recorder.c').write_text('int value;')
+    original = Path.is_symlink
+    # Simulate the filesystem metadata boundary on hosts without symlink privilege.
+    monkeypatch.setattr(Path, 'is_symlink', lambda path: path == directory or original(path))
+    with pytest.raises(BuildError, match='Symlink'):
+        list(_tree_files(root))
