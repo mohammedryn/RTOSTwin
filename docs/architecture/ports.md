@@ -46,3 +46,22 @@ counter; epoch exhaustion returns `FULL` rather than silently reusing an epoch.
 Sleep/clock changes require another announcement and any necessary physical-clock
 reset. `get_clock_info` returns a coherent snapshot. These APIs establish the
 epoch contract; wire replay and treatment of queued records arrive with framing.
+
+## Choosing a physical clock and application bindings
+
+The timer port (`clock_timer.c`) wraps an application-owned, free-running 32-bit
+up-counter and the independent service guard. It works on no-DWT cores such as
+M0+, assuming those bindings meet the declared clock contract. It initializes no
+timer or interrupt. The optional DWT port (`clock_dwt.c`) requires explicit
+`RTOSTWIN_DWT_AVAILABLE=1` and `RTOSTWIN_DEVICE_HEADER`; compilation fails without
+the reviewed capability. Its opt-in init checks NOCYCCNT, enables trace/counting,
+preserves CYCCNT and checks enable readback. Device-specific debug unlocking and
+sleep behavior remain the board's responsibility. It does not assume all M-series
+parts have a cycle counter or that a debugger keeps it running.
+
+Select one `time_now` implementation and one lock. Each timer/DWT read holds the
+saved-mask lock across guard/raw sampling and 64-bit extension, so IRQ updates
+cannot tear software state. The application must also make the physical guard
+read coherent. After an invalid interval: stop recording, reset the physical
+clock extension, announce its frequency/reason, then resume. Automatic recovery
+without an epoch announcement would conceal the unknown interval.

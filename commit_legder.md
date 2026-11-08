@@ -510,7 +510,7 @@ Commit: `7d2103b43ada`
 
 ## 37. feat(clock): detect invalid counter intervals and announce epochs
 
-Commit: `pending: feat(clock): detect invalid counter intervals and announce epochs`
+Commit: `07bce8cefe49`
 
 **Intent and problem:** Extend bounded 32-bit clocks without inventing elapsed time after missed wraps, and expose explicit frequency/sleep epochs.
 
@@ -521,4 +521,18 @@ Commit: `pending: feat(clock): detect invalid counter intervals and announce epo
 **Validation:** New clock tests initially failed because the API was absent; a further unknown-guard regression failed on actual unchecked behavior before correction. Tests now pass wrap/coherent64value, servicing violation, backward/unknown guard, reset latch, frequency/sleep epochs and invalid calls. Clock/lifecycle CTest2/2 passes; AST refreshed.
 
 **References:** [Port servicing/epoch contract](docs/architecture/ports.md); [PRD7.2 and A2/A4](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
+
+## 38. feat(clock): add guarded timer and capability-gated DWT ports
+
+Commit: `pending: feat(clock): add guarded timer and capability-gated DWT ports`
+
+**Intent and problem:** Provide explicit clock choices for both no-DWT and DWT Cortex-M devices without silently assuming cycle-counter support.
+
+**What changed:** Add application-counter timer port, opt-in CMSIS DWT port, capability type, coherent masked sampling and actual-source native/register tests plus a compile-failure capability test.
+
+**Design rationale and trade-offs:** An application-owned timer supports M0+; DWT requires a reviewed capability and real device header. DWT initialization preserves an existing count and never appropriates SysTick. Both clock readers latch unknown after a violated independent guard contract, requiring explicit reset and epoch announcement.
+
+**Validation:** Timer test initially lacked the public clock-port header; DWT test failed to link its missing implementation. Native clock/port tests4/4 pass including wrap and unknown intervals. Arm GNU13.3.Rel1 compiles M0+ timer/core and real CMSIS5.9.0 M4 DWT probes; nm shows no atomic or ABI runtime helper references. Complete CTest19/19 and Python82/82 passed before this focused split.
+
+**References:** [Port contracts](docs/architecture/ports.md); [CMSIS5.9.0 core headers](https://github.com/ARM-software/CMSIS_5/tree/5.9.0/CMSIS/Core/Include); [PRD7.2](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
 
