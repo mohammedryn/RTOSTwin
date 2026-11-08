@@ -105,7 +105,7 @@ def main() -> None:
     mode = args.mode
 
     print(f"[mock_device] mode={mode}  - streaming to stdout at 10 Hz", file=sys.stderr)
-    print("[mock_device] Pipe this to: python bridge/main.py --port stdin", file=sys.stderr)
+    print("[mock_device] Pipe this to: python host/bridge/main.py --port stdin", file=sys.stderr)
 
     seq = 0
     heap_free = 131_072

@@ -7,20 +7,22 @@ This script starts the bridge and the mock device as subprocesses, then
 forwards raw bytes from the mock device into the bridge process. It is a
 human-run demo tool, not an automated pytest test.
 
-Run from the vnv_final project root:
-    python bridge/manual_integration_demo.py
+Run from the repository root:
+    python host/bridge/manual_integration_demo.py
 """
 
-import os
+from pathlib import Path
 import subprocess
 import sys
+
+BRIDGE_DIR = Path(__file__).resolve().parent
 
 
 def run_integration() -> None:
     print("Starting RTOSTwin integration demo...")
 
     bridge_proc = subprocess.Popen(
-        [sys.executable, "bridge/main.py", "--port", "stdin"],
+        [sys.executable, str(BRIDGE_DIR / "main.py"), "--port", "stdin"],
         stdin=subprocess.PIPE,
         stdout=sys.stdout,
         stderr=sys.stderr,
@@ -28,7 +30,7 @@ def run_integration() -> None:
     )
 
     mock_proc = subprocess.Popen(
-        [sys.executable, "bridge/mock_device.py", "--mode", "leak"],
+        [sys.executable, str(BRIDGE_DIR / "mock_device.py"), "--mode", "leak"],
         stdout=subprocess.PIPE,
         stderr=sys.stderr,
         bufsize=0,
@@ -60,7 +62,4 @@ def run_integration() -> None:
 
 
 if __name__ == "__main__":
-    if not os.path.exists("bridge/main.py"):
-        print("Error: run this script from the vnv_final project root.")
-        sys.exit(1)
     run_integration()

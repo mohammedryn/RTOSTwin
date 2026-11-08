@@ -34,7 +34,7 @@ Commit: `2864106bd276`
 
 ## 03. refactor(sdk): relocate v1 agent and native test targets
 
-Commit: `pending: refactor(sdk): relocate v1 agent and native test targets`
+Commit: `8d7a6249efca`
 
 **Intent and problem:** Give the existing MCU library, protocol contract and tests canonical SDK locations without changing their behavior.
 
@@ -45,4 +45,18 @@ Commit: `pending: refactor(sdk): relocate v1 agent and native test targets`
 **Validation:** Eight existing native suites and CTest 8/8 passed; frozen header/spec hashes and 37 C token streams were verified before/after migration.
 
 **References:** [Approved cleanup](docs/superpowers/plans/2026-11-09-repository-cleanup.md); [source manifest](tools/legacy_test_manifest.json); [protocol v1](docs/protocol/v1.md).
+
+## 04. refactor(bridge): relocate host pipeline and scope test discovery
+
+Commit: `pending: refactor(bridge): relocate host pipeline and scope test discovery`
+
+**Intent and problem:** Keep host metrics tooling separate from firmware and prevent archived code from contaminating active tests.
+
+**What changed:** Move bridge modules/tests to host/bridge; resolve manual launcher scripts relative to the launcher; update mock help; constrain default pytest discovery.
+
+**Design rationale and trade-offs:** Sibling module adjacency preserves imports with minimal churn. Native subprocess byte forwarding avoids shell transcoding. Explicit discovery fixes reproduced historical SyntaxError/import collisions without editing archive contents.
+
+**Validation:** The original and relocated bridge suites passed 15/15; root pytest passed 15/15 after reproducing archive discovery errors.
+
+**References:** [Compatibility quick start](docs/guides/legacy-quick-start.md); [pytest discovery configuration](pytest.ini); [P0 review](docs/reports/repository-cleanup-review-2026-11-09.md).
 
