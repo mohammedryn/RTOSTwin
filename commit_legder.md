@@ -1127,7 +1127,7 @@ Commit: `363ff4853617`
 
 ## 81. feat(protocol): serialize bounded v2 frames and event payloads
 
-Commit: `pending: feat(protocol): serialize bounded v2 frames and event payloads`
+Commit: `07b5ffa529af`
 
 **Intent and problem:** Implement the frozen v2 producer bytes without native-structure transmission or allocation.
 
@@ -1138,4 +1138,18 @@ Commit: `pending: feat(protocol): serialize bounded v2 frames and event payloads
 **Validation:** The initial protocol test could not build because the new module/interface did not exist. After implementation all 15 independent C-vector comparisons pass; native CTest 24/24, full Python 204 passed/one platform privilege skip, WSL GCC ASan/UBSan protocol test PASS, repository checks pass.
 
 **References:** [Frozen v2 contract](docs/protocol/v2.md); [Independent vectors](protocol/v2/fixtures/golden.json); [C encoder tests](tests/cli/test_v2_c_encoder.py).
+
+## 82. fix(audit): cover active v2 protocol sources
+
+Commit: `pending: fix(audit): cover active v2 protocol sources`
+
+**Intent and problem:** Keep the explicit source allocation audit complete when v2 serialization becomes active.
+
+**What changed:** Add the protocol module to supported modern roots and extend the selection fixture without recursively including tests or third-party subtrees.
+
+**Design rationale and trade-offs:** A zero-finding audit is useful only when its declared source scope includes newly compiled modules. Linked/runtime allocation behavior remains a separate evidence category.
+
+**Validation:** Coverage fixture failed when protocol sources were omitted, then passed after the root update. All 26 resource tests pass including the real Arm fixture; the current source-only audit reports no call-like allocation findings. Full Python was 204 passed/one skip immediately before this scoped audit correction.
+
+**References:** [Audit scopes](docs/guides/measurement.md); [Allocation auditor](tools/audit_allocations.py).
 

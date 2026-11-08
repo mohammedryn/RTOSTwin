@@ -36,7 +36,7 @@ COMPATIBILITY_V1_SOURCES = tuple(REPO_ROOT / "sdk/compat/v1" / name for name in 
 ))
 
 
-DEFAULT_SOURCE_ROOTS = ("sdk/src/core", "sdk/src/recording", "sdk/ports/cortex_m", "sdk/ports/application")
+DEFAULT_SOURCE_ROOTS = ("sdk/src/core", "sdk/src/recording", "sdk/src/protocol", "sdk/ports/cortex_m", "sdk/ports/application")
 
 
 def default_source_coverage(repo_root=REPO_ROOT):

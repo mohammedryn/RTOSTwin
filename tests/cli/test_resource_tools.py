@@ -243,18 +243,21 @@ def test_default_source_coverage_uses_only_supported_modern_roots(tmp_path):
     tool = load_tool("audit_allocations")
     core = tmp_path / "sdk/src/core"
     recording = tmp_path / "sdk/src/recording"
+    protocol = tmp_path / "sdk/src/protocol"
     cortex = tmp_path / "sdk/ports/cortex_m"
     core.mkdir(parents=True)
     recording.mkdir(parents=True)
+    protocol.mkdir(parents=True)
     cortex.mkdir(parents=True)
     (core / "lifecycle.c").write_text("void lifecycle(void) {}\n")
     (core / "clock.c").write_text("void clock(void) {}\n")
     (recording / "recorder.c").write_text("void record(void) {}\n")
+    (protocol / "v2_encoder.c").write_text("void encode(void) {}\n")
     (cortex / "clock_timer.c").write_text("void timer(void) {}\n")
     (core / "third_party").mkdir()
     (core / "third_party/malloc.c").write_text("malloc(1);\n")
     coverage = tool.default_source_coverage(tmp_path)
-    assert [Path(path).name for path in coverage["files"]] == ["clock.c", "lifecycle.c", "recorder.c", "clock_timer.c"]
+    assert [Path(path).name for path in coverage["files"]] == ["clock.c", "lifecycle.c", "recorder.c", "v2_encoder.c", "clock_timer.c"]
     assert coverage["missing_roots"] == [str((tmp_path / "sdk/ports/application").resolve())]
     assert coverage["scope"] == "supported modern SDK source roots; excludes compatibility, tests, examples, archives and third-party subtrees"
 
