@@ -45,3 +45,11 @@ target_include_directories(rtostwin_application_port PRIVATE ${PROJECT_SOURCE_DI
 target_compile_definitions(rtostwin_application_port PRIVATE RTOSTWIN_APPLICATION_HEADER="bindings.example.h")
 target_compile_options(rtostwin_application_port PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_application_port COMMAND rtostwin_application_port)
+
+add_executable(rtostwin_freertos_adapter test_freertos_adapter.c fakes/fake_port.c
+  ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/adapter.c)
+target_link_libraries(rtostwin_freertos_adapter PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_freertos_adapter PRIVATE
+  ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/include ${CMAKE_CURRENT_SOURCE_DIR}/fakes/freertos)
+target_compile_options(rtostwin_freertos_adapter PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_freertos_adapter COMMAND rtostwin_freertos_adapter)

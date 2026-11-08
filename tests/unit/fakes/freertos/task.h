@@ -1,0 +1,12 @@
+#ifndef MODERN_TEST_TASK_H
+#define MODERN_TEST_TASK_H
+#ifndef tskKERNEL_VERSION_MAJOR
+#define tskKERNEL_VERSION_MAJOR 11
+#endif
+#ifndef tskKERNEL_VERSION_MINOR
+#define tskKERNEL_VERSION_MINOR 1
+#endif
+#ifndef tskKERNEL_VERSION_BUILD
+#define tskKERNEL_VERSION_BUILD 0
+#endif
+#endif

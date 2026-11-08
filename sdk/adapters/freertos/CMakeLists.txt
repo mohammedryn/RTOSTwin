@@ -1,0 +1,13 @@
+foreach(required FREERTOS_KERNEL_PATH FREERTOS_PORT_DIR FREERTOS_CONFIG_DIR)
+  if(NOT IS_DIRECTORY "${${required}}")
+    message(FATAL_ERROR "${required} must name a provisioned reference dependency/configuration directory")
+  endif()
+endforeach()
+add_library(rtostwin_freertos STATIC src/adapter.c)
+add_library(RTOSTwin::freertos ALIAS rtostwin_freertos)
+target_link_libraries(rtostwin_freertos PUBLIC RTOSTwin::rtostwin)
+target_include_directories(rtostwin_freertos PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+target_include_directories(rtostwin_freertos PRIVATE
+  "${FREERTOS_KERNEL_PATH}/include" "${FREERTOS_PORT_DIR}" "${FREERTOS_CONFIG_DIR}")
+target_compile_options(rtostwin_freertos PRIVATE -Wall -Wextra -Werror)

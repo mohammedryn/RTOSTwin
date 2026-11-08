@@ -9,3 +9,8 @@ target_compile_options(rtostwin PRIVATE -Wall -Wextra -Werror)
 # Same lifecycle symbol names, different ABI: CMake consumers may select one.
 set_property(TARGET rtostwin PROPERTY INTERFACE_RTOSTWIN_API modern)
 set_property(TARGET rtostwin APPEND PROPERTY COMPATIBLE_INTERFACE_STRING RTOSTWIN_API)
+
+option(RTOSTWIN_BUILD_FREERTOS_ADAPTER "Build the optional versioned FreeRTOS adapter" OFF)
+if(RTOSTWIN_BUILD_FREERTOS_ADAPTER)
+  add_subdirectory(adapters/freertos)
+endif()

@@ -538,7 +538,7 @@ Commit: `12017d701287`
 
 ## 39. feat(port): require explicit manual application bindings
 
-Commit: `pending: feat(port): require explicit manual application bindings`
+Commit: `d20711e7b7e1`
 
 **Intent and problem:** Let unrelated applications supply clock, locking and nonblocking uplink functions without editing the core or inheriting hidden initialization.
 
@@ -549,4 +549,18 @@ Commit: `pending: feat(port): require explicit manual application bindings`
 **Validation:** Manual binding negative compile fails with actionable missing-header diagnostic; actual port source forwards64bit time, saved-mask state and BUSY correctly in native test. Prior full suite19/19 CTest and82/82 Python includes these cases; no production change followed.
 
 **References:** [Manual application port guide](docs/architecture/ports.md); [Portable port contract](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
+
+## 40. feat(freertos): validate the reference kernel adapter configuration
+
+Commit: `pending: feat(freertos): validate the reference kernel adapter configuration`
+
+**Intent and problem:** Establish an optional versioned FreeRTOS integration without exposing kernel types or replacing application hooks.
+
+**What changed:** Add the adapter target/header/configuration diagnostics, lifecycle attachment validation, application idle/overflow hook coexistence link test and invalid-version/SMP/trace compile regressions.
+
+**Design rationale and trade-offs:** Only FreeRTOS11.1.0 single-core is declared reviewed. Adapter headers remain freestanding; real kernel/config headers stay private. Attachment currently validates compatibility/lifecycle; selected event hooks arrive in A4-3 and are not falsely claimed now. No idle or overflow hook is silently interposed.
+
+**Validation:** Initial adapter compile failed for missing public header and four configuration regressions failed for absent diagnostics. Native adapter test and4negative configuration probes now pass. Pinned Arm13.3.Rel1 compiles the adapter against actual FreeRTOS11.1.0 headers/ARM_CM4F configuration. Graph refreshed; complete firmware build is the next separate gate.
+
+**References:** [FreeRTOS integration guide](docs/guides/freertos-integration.md); [FreeRTOS-Kernel11.1.0](https://github.com/FreeRTOS/FreeRTOS-Kernel/tree/V11.1.0); [A2-3 plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
 
