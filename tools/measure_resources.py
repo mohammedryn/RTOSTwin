@@ -57,6 +57,13 @@ def _cstring(data, offset):
     return data[offset:end].decode("utf-8", errors="strict")
 
 
+
+def _check_address_range(start, size, bits, label):
+    # Half-open ranges may end exactly one past the last representable byte.
+    if start + size > 1 << bits:
+        raise ValueError(f"ELF{bits} {label} address range exceeds its address space")
+
+
 def read_elf(path) -> ElfImage:
     """Read a linked ELF32/ELF64 executable, without an external tool dependency."""
     path = Path(path)
@@ -97,6 +104,8 @@ def read_elf(path) -> ElfImage:
         if segkind == 1:
             if filesz > memsz:
                 raise ValueError("ELF load segment file size exceeds memory size")
+            _check_address_range(vma, memsz, bits, "load segment virtual")
+            _check_address_range(lma, memsz, bits, "load segment physical")
             _slice(data, offset, filesz)
             segments.append((offset, vma, lma, filesz, memsz, segflags))
     if not segments:
@@ -105,6 +114,7 @@ def read_elf(path) -> ElfImage:
     for row in rows:
         name, sectype, flags, address, offset, size, link, _, _, entrysize = row
         label = _cstring(names, name)
+        _check_address_range(address, size, bits, f"section {label} virtual")
         if sectype != 8:
             _slice(data, offset, size)
         load_address = None

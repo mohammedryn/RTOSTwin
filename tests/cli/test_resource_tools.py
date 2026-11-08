@@ -374,3 +374,76 @@ def test_map_output_context_controls_nonallocated_input_rows(tmp_path):
 """)
     report = tool.measure_resources(image, image, map_path=map_path, baseline_map_path=map_path)
     assert report.attribution["enabled"]["usage"]["flash_bytes"] == 0
+
+
+@pytest.mark.parametrize("field", ["segment_virtual", "segment_physical", "section_virtual"])
+def test_elf32_address_overflow_is_rejected_before_accounting(tmp_path, field):
+    tool = load_tool("measure_resources")
+    path = (elf32_at_zero_with_comment if field == "section_virtual" else elf32)(tmp_path / "overflow.elf")
+    blob = bytearray(path.read_bytes())
+    if field == "segment_virtual":
+        blob[104:108] = struct.pack("<I", 0xffffffff)
+    elif field == "segment_physical":
+        blob[96:100] = struct.pack("<I", 0xffffffe9)
+    else:
+        # Nonallocated sections also need valid address ranges, even without PT_LOAD mapping.
+        blob[0x200 + 6 * 40 + 12:0x200 + 6 * 40 + 16] = struct.pack("<I", 0xfffffffd)
+    path.write_bytes(blob)
+    with pytest.raises(ValueError, match="address range"):
+        tool.measure_resources(path, path)
+
+
+def test_elf32_last_addressable_byte_is_valid(tmp_path):
+    tool = load_tool("measure_resources")
+    path = elf32(tmp_path / "boundary.elf")
+    blob = bytearray(path.read_bytes())
+    blob[96:100] = struct.pack("<I", 0xffffffe8)  # 24-byte memory span ends exactly at 2**32
+    path.write_bytes(blob)
+    report = tool.measure_resources(path, path)
+    assert report.linked.flash_bytes == 20
+    assert report.linked.static_and_retained_ram_bytes == 24
+
+
+def elf64(path):
+    """Equivalent explicit section/segment fixture using ELF64 field widths."""
+    elf32(path)
+    original = path.read_bytes()
+    blob = bytearray(original[:0x200])
+    ident = b"\x7fELF\x02\x01\x01" + b"\0" * 9
+    blob[:64] = struct.pack("<16sHHIQQQIHHHHHH", ident, 2, 62, 1, 0x08000000,
+                            64, 0x200, 0, 64, 56, 2, 64, 6, 5)
+    for index in range(2):
+        kind, offset, vma, lma, filesz, memsz, flags, align = struct.unpack_from("<IIIIIIII", original, 52 + 32 * index)
+        blob[64 + 56 * index:64 + 56 * (index + 1)] = struct.pack("<IIQQQQQQ", kind, flags, offset, vma, lma, filesz, memsz, align)
+    for index in range(6):
+        row = struct.unpack_from("<IIIIIIIIII", original, 0x200 + 40 * index)
+        blob.extend(struct.pack("<IIQQQQIIQQ", *row))
+    path.write_bytes(blob)
+    return path
+
+
+@pytest.mark.parametrize("field", ["segment_virtual", "segment_physical", "section_virtual"])
+def test_elf64_address_overflow_is_rejected_before_accounting(tmp_path, field):
+    tool = load_tool("measure_resources")
+    path = elf64(tmp_path / "overflow64.elf")
+    blob = bytearray(path.read_bytes())
+    if field == "segment_virtual":
+        blob[160:168] = struct.pack("<Q", 0xffffffffffffffff)
+    elif field == "segment_physical":
+        blob[144:152] = struct.pack("<Q", 0xffffffffffffffe9)
+    else:
+        blob[0x200 + 5 * 64 + 16:0x200 + 5 * 64 + 24] = struct.pack("<Q", 0xffffffffffffffdd)
+    path.write_bytes(blob)
+    with pytest.raises(ValueError, match="address range"):
+        tool.measure_resources(path, path)
+
+
+def test_elf64_last_addressable_byte_is_valid(tmp_path):
+    tool = load_tool("measure_resources")
+    path = elf64(tmp_path / "boundary64.elf")
+    blob = bytearray(path.read_bytes())
+    blob[144:152] = struct.pack("<Q", 0xffffffffffffffe8)
+    path.write_bytes(blob)
+    report = tool.measure_resources(path, path)
+    assert report.linked.flash_bytes == 20
+    assert report.linked.static_and_retained_ram_bytes == 24
