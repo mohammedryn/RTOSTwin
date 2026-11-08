@@ -76,3 +76,22 @@ def test_public_status_layout_is_fixed_with_short_enums(tmp_path):
                       'typedef char poll_width[(sizeof(rtostwin_poll_result_t)==8)?1:-1];\n', encoding="utf-8")
     require_pass(run(compiler, "-std=c99", "-fshort-enums", "-I", ROOT / "sdk/include",
                      "-c", source, "-o", tmp_path / "status.o"))
+
+
+def test_source_sdk_runs_through_the_same_target(sdk_package):
+    cmake, build = configure_consumer(sdk_package, "source build", "-DRTOSTWIN_SOURCE_DIR=" + str(ROOT))
+    require_pass(run(cmake, "--build", build))
+    executable = next(path for path in (build / "consumer", build / "consumer.exe") if path.is_file())
+    require_pass(run(executable))
+
+
+def test_modern_and_legacy_lifecycle_targets_cannot_mix(sdk_package):
+    cmake, area, _ = sdk_package
+    result = run(cmake, "-S", ROOT / "tests/integration/package_consumer", "-B", area / "mixed ABIs",
+                 "-G", "Ninja", "-DRTOSTWIN_SOURCE_DIR=" + str(ROOT), "-DCONSUMER_LINK_LEGACY=ON",
+                 "-DRTOSTWIN_BUILD_LEGACY_COMPAT=ON",
+                 "-DRTOSTWIN_V1_CONFIG_DIR=" + str(ROOT / "sdk/compat/v1/config/default"),
+                 "-DRTOSTWIN_V1_INCLUDE_DIRS=" + str(ROOT / "tests/legacy_c/mocks"))
+    assert result.returncode != 0
+    assert "RTOSTWIN_API" in result.stdout + result.stderr
+

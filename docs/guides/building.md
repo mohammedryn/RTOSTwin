@@ -40,3 +40,11 @@ consumer through paths with spaces, and reject mismatching capacities/fingerprin
 Core archives for seven Cortex-M selections have compiled; package/firmware
 linking, physical board behavior and resource measurements are separate evidence.
 The initial board guides clearly describe which physical backends are pending.
+
+For v1 source integration, explicitly enable `RTOSTWIN_BUILD_LEGACY_COMPAT` and
+supply `RTOSTWIN_V1_CONFIG_DIR` and `RTOSTWIN_V1_INCLUDE_DIRS` for the application's
+actual kernel/HAL/device headers. Link `RTOSTwin::compat_v1` alone. It retains the
+legacy STM32/DWT assumptions and dynamic telemetry-task startup, and is not
+installed as part of the modern package. Application-hook definitions are opt-in
+with `RTOSTWIN_V1_OWN_APPLICATION_HOOKS`; the default preserves application hooks.
+CMake rejects an image linking both lifecycle targets before compilation.

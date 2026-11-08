@@ -833,7 +833,7 @@ Commit: `f6ba189eff50`
 
 ## 60. fix(abi): use fixed-width public status storage
 
-Commit: `pending: fix(abi): use fixed-width public status storage`
+Commit: `b98977cde4f5`
 
 **Intent and problem:** Keep the public status/poll layout stable under Arm compilers that use short enums by default.
 
@@ -841,7 +841,21 @@ Commit: `pending: fix(abi): use fixed-width public status storage`
 
 **Design rationale and trade-offs:** The earlier enum-width rejection prevented valid pinned Arm builds. Fixed-width storage provides the intended portable ABI without forcing enum compiler flags onto applications or kernel dependencies. Status numbers and runtime configuration semantics remain unchanged.
 
-**Validation:** Actual M0 package build failed the enum guard; native -fshort-enums test also failed status/poll layout assertions. After the fix all7native package tests pass and the seven-CPU installed-consumer matrix is rerunning.
+**Validation:** Actual M0 package build failed the enum guard; native -fshort-enums test also failed status/poll layout assertions. After the fix all7native package tests pass and the seven-CPU installed-consumer matrix passes, including wrong-float-ABI rejection.
 
 **References:** [Portable ABI contract](docs/architecture/portable-api.md); [C99 public widths](sdk/include/rtostwin/types.h); [A3 package validation](tests/cli/test_package.py).
+
+## 61. build(sdk): isolate v1 and modern consumer lifecycle ABIs
+
+Commit: `pending: build(sdk): isolate v1 and modern consumer lifecycle ABIs`
+
+**Intent and problem:** Preserve explicit legacy integration without allowing an application to accidentally combine incompatible lifecycle implementations.
+
+**What changed:** Add the application-configured source-only RTOSTwin::compat_v1 archive and opt-in legacy hook ownership; test modern source consumption and CMake rejection of mixed targets.
+
+**Design rationale and trade-offs:** The legacy implementation remains available with its real kernel/HAL/configuration dependencies and STM32 assumptions. It is not silently bundled into the portable archive. Matching source/installed target names simplify normal integration while an explicit interface tag rejects ABI mixing at configure time.
+
+**Validation:** Native package suite7/7 passes: matching installed/source consumers run, mismatched generated capacities/fingerprint reject, fixed-width status survives short enums and mixed lifecycle targets reject before compilation. Seven Arm archive/install/consumer links pass and wrong-float-ABI consumption rejects.
+
+**References:** [Build guide](docs/guides/building.md); [CMake compatible interface properties](https://cmake.org/cmake/help/latest/manual/cmake-buildsystem.7.html#compatible-interface-properties); [A3-1 plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
 

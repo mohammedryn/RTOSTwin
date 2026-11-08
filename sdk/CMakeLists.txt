@@ -50,6 +50,10 @@ option(RTOSTWIN_BUILD_FREERTOS_ADAPTER "Build the optional versioned FreeRTOS ad
 if(RTOSTWIN_BUILD_FREERTOS_ADAPTER)
   add_subdirectory(adapters/freertos)
 endif()
+option(RTOSTWIN_BUILD_LEGACY_COMPAT "Build separate application-configured v1 compatibility archive" OFF)
+if(RTOSTWIN_BUILD_LEGACY_COMPAT)
+  add_subdirectory(compat/v1)
+endif()
 
 install(TARGETS rtostwin EXPORT RTOSTwinTargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(DIRECTORY include/rtostwin DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
