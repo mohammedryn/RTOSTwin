@@ -11,6 +11,7 @@ if (-not (Test-Path -LiteralPath $MapFile)) {
 
 $agentObjectNames = @(
     'telemetry_agent.o',
+    'rtostwin.o',
     'measurement.o',
     'snapshot.o',
     'encoder.o',

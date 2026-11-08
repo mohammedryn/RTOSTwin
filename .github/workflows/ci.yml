@@ -1,37 +1,46 @@
-name: RTOSTwin CI
+name: RTOSTwin baseline
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
   pull_request:
-    branches: [ main ]
+    branches: [main]
+
+permissions:
+  contents: read
 
 jobs:
-  python_tests:
-    runs-on: ubuntu-latest
+  host:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
     steps:
-      - uses: actions/checkout@v3
-      - name: Set up Python
-        uses: actions/setup-python@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
-          python-version: '3.10'
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r bridge/requirements.txt
-          pip install pytest
-      - name: Run Python tests
-        run: |
-          cd digitaltwin-main
-          python -m pytest bridge/tests/ -v
+          python-version: '3.11'
+      - name: Install host dependencies
+        run: python -m pip install -r host/bridge/requirements.txt pytest==8.2.2 cmake==3.31.6 ninja==1.11.1.4
+      - name: Compile and run all eight native suites
+        run: python tools/run_legacy_tests.py
+      - name: Configure native CMake tests
+        run: cmake --preset host-debug
+      - name: Build native CMake tests
+        run: cmake --build --preset host-debug
+      - name: Run registered tests (empty selections fail)
+        run: ctest --preset host-debug --no-tests=error
+      - name: Run optional bridge software tests
+        run: python -m pytest host/bridge/tests -q -p no:cacheprovider
+      - name: Check repository contracts, paths and historical evidence
+        run: python tools/check_repository.py
 
-  c_lint:
+  metrics_configuration:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v3
-      - name: Install arm-none-eabi-gcc
-        run: sudo apt-get update && sudo apt-get install -y gcc-arm-none-eabi
-      - name: Syntax check C files
-        run: |
-          arm-none-eabi-gcc -c agent/core/encoder.c -Iagent/core -Iagent/tests/mocks -ffreestanding
-          arm-none-eabi-gcc -c agent/core/framer.c -Iagent/core -Iagent/tests/mocks -ffreestanding
+      - uses: actions/checkout@v7
+      - name: Validate optional Compose configuration without starting services
+        run: docker compose -f integrations/metrics/compose.yml config --quiet

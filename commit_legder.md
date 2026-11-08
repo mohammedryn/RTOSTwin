@@ -132,7 +132,7 @@ Commit: `5a38cbb1df47`
 
 ## 10. docs(sdk): record cleanup gates and portable execution authority
 
-Commit: `pending: docs(sdk): record cleanup gates and portable execution authority`
+Commit: `78759dbbd81b`
 
 **Intent and problem:** Provide current integration/navigation and durable requirements so subsequent implementation is reviewable and reproducible.
 
@@ -143,4 +143,18 @@ Commit: `pending: docs(sdk): record cleanup gates and portable execution authori
 **Validation:** P0 native 8/8, Python 15/15, immutable 262-file checks, clean checkout simulations and independent review are recorded; hardware/Docker limits remain visible.
 
 **References:** [PRD](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md); [migration review](docs/reports/repository-cleanup-review-2026-11-09.md).
+
+## 11. build(repo): run canonical host suites and repository contracts in CI
+
+Commit: `pending: build(repo): run canonical host suites and repository contracts in CI`
+
+**Intent and problem:** Replace obsolete runtime paths and misleading compile checks with executable baseline automation.
+
+**What changed:** Consolidate root CI; run explicit native/bridge suites on configured Windows/Linux jobs; add inventory/evidence/path checks; update audit paths and graph exclusions.
+
+**Design rationale and trade-offs:** A check that never links intended sources is not a build gate. Allocation scans remain supplemental, and archived sources stay outside active extraction/builds. Existing ignore additions survive.
+
+**Validation:** CMake/Ninja/CTest 8/8, Python 15/15, repository contracts and current source audit passed locally. Remote CI and Docker execution are not claimed.
+
+**References:** [Dependencies](docs/guides/dependencies.md); [manifest](tools/legacy_test_manifest.json); [Actions checkout](https://github.com/actions/checkout); [Actions Python](https://github.com/actions/setup-python).
 

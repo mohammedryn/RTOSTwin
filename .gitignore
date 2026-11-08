@@ -8,8 +8,6 @@ wiki/
 .graphify_detect.json
 .graphify_python
 .graphify_uncached.txt
-.graphifyignore
-AGENTS.md
 CLAUDE.md
 .worktrees/
 rtos_twin_learning/
@@ -19,3 +17,13 @@ __pycache__/
 artifacts/
 .venv/
 vnv_final/.venv/
+origin_roadmap/
+roles/
+!archive/history/roles/
+!archive/history/roles/**
+
+# Repository-owned generated output; historical captures remain versioned.
+build/
+dist/
+.superpowers/
+CMakeUserPresets.json
