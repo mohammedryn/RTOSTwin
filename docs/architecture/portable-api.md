@@ -34,7 +34,8 @@ abort or timeout-based reuse of memory that DMA might still access.
 
 `get_stats` takes a coherent snapshot; NULL is ignored. All fields are saturating
 32-bit event/record counts since successful init, never rates. `records_written`
-counts published records, `recorder_dropped` rejected newest records and
+counts published records, `recorder_dropped` unpublished attempts after filtering
+(capacity or unusable timestamps; status distinguishes the cause) and
 `history_overwritten` replaced pre-trigger records. `records_sent` counts records
 in successfully completed backend transfers, without claiming host receipt.
 `transport_busy` counts refused service attempts, `transport_failed_frames` and
@@ -42,8 +43,8 @@ in successfully completed backend transfers, without claiming host receipt.
 `clock_discontinuities` counts explicit time epoch breaks. None is an estimate
 of exact host packet loss. Decoder diagnostics remain host-side.
 
-The first ABI increment implements lifecycle/configuration/stats and transfer
-ownership. Recording, framing, clock epochs, profiles and failure APIs are added
-by their owning implementation tasks; they are not represented by success stubs.
+The current API implements lifecycle/configuration/stats, clock epochs, application
+recording and transfer ownership. Framing/polling, profiles, kernel event families
+and failure APIs arrive with their owning tasks, without success stubs.
 Native lifecycle and C++ header/link tests prove software behavior, not hardware
 timing, DMA cache coherency or a supported board.

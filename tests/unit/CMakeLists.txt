@@ -63,3 +63,9 @@ foreach(suite recorder overflow)
   add_test(NAME rtostwin_${suite} COMMAND rtostwin_${suite})
 endforeach()
 
+
+add_executable(rtostwin_preemption test_preemption.c)
+target_link_libraries(rtostwin_preemption PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_preemption PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src/recording)
+target_compile_options(rtostwin_preemption PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_preemption COMMAND rtostwin_preemption)

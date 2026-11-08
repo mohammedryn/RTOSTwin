@@ -917,7 +917,7 @@ Commit: `1d886aa00d07`
 
 ## 66. feat(recorder): publish bounded fixed-slot application events
 
-Commit: `pending: feat(recorder): publish bounded fixed-slot application events`
+Commit: `02a2b6ffddba`
 
 **Intent and problem:** Record task/ordinary-IRQ application events without heap allocation, transport work or partial publication.
 
@@ -928,4 +928,18 @@ Commit: `pending: feat(recorder): publish bounded fixed-slot application events`
 **Validation:** Initial recorder test could not compile because the interface was absent. Recorder and overflow cases now pass capacity16/17, field/ISR bytes, filter-before-clock, unknown time and saturation. All23CTest suites passed before splitting additional concurrency/randomized tests into their own commit. Source include checker was corrected for the configured modern private include root. Hardware duration and sanitizer execution remain separate gates.
 
 **References:** [A4-1 plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md); [PRD7.3](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [Port locking contract](docs/architecture/ports.md).
+
+## 67. test(recorder): exercise interrupt boundaries and queue wraparound
+
+Commit: `pending: test(recorder): exercise interrupt boundaries and queue wraparound`
+
+**Intent and problem:** Verify that nested ordinary IRQ recording cannot expose partial slots or alter the caller interrupt mask.
+
+**What changed:** Add nine-boundary IRQ injection cases for both initially enabled and masked callers, plus a 10000 operation reference queue and explicit recorder/context/loss documentation.
+
+**Design rationale and trade-offs:** Requests inside the protected region are deferred until restoration. Tests check complete correlated fields, ordered sequences/timestamps and preserved masks; randomized queue operations force repeated wraps and overflow without relying on implementation indices. No test is presented as physical interrupt timing or WCET evidence.
+
+**Validation:** Three recorder suites pass, including 18 IRQ boundary/mask cases and the bounded reference model. All 23 native suites passed. The local MinGW compiler has no ASan/UBSan runtime libraries; supported sanitizer execution remains pending, not a passing mock.
+
+**References:** [Recorder contract](docs/architecture/recorder.md); [Saved-mask port](docs/architecture/ports.md); [A4-1 verification plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
 
