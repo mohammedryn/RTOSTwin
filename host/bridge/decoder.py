@@ -90,6 +90,13 @@ class PacketDecoder:
     def sequence_gap_count(self) -> int:
         return self._sequence_gap_count
 
+    def reset(self) -> None:
+        """Start a new transport session without buffered bytes or continuity."""
+        self._reset_machine()
+        self._last_seq = -1
+        self._drop_count = 0
+        self._sequence_gap_count = 0
+
     def feed_byte(self, byte: int) -> Optional[DecodedPacket]:
         """Process a single byte and return a packet if one completes."""
         if self._state == DecoderState.WAIT_SYNC_0:

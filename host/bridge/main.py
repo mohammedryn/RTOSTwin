@@ -52,7 +52,7 @@ def _open_transport(port: str, baud: int):
         return transport
     except serial.SerialException as exc:
         logger.error("[main] Cannot open port %s: %s", port, exc)
-        sys.exit(1)
+        raise
 
 
 def handle_packets(
@@ -114,7 +114,7 @@ def run_bridge(port: str, baud: int, device_id: Optional[str] = None) -> None:
     """Main loop: read bytes, decode packets, update state, and push metrics."""
     dev_id = device_id or port
 
-    transport = _open_transport(port, baud)
+    transport = None
     decoder = PacketDecoder()
     registry = DeviceRegistry()
     prom = PrometheusExporter(port=PROMETHEUS_PORT)
@@ -135,10 +135,46 @@ def run_bridge(port: str, baud: int, device_id: Optional[str] = None) -> None:
     last_log_time = time.monotonic()
     log_interval_s = 10.0
 
+    def retire_connection() -> None:
+        registry.remove(dev_id)
+        prom.remove_device(dev_id)
+        if otlp is not None:
+            otlp.remove_device(dev_id)
+        decoder.reset()
+        oom.reset()
+
+    def close_transport() -> None:
+        if transport is not None and port.lower() != "stdin":
+            try:
+                transport.close()
+            except (serial.SerialException, OSError) as exc:
+                logger.warning("[main] Closing disconnected port: %s", exc)
+
     try:
         while True:
-            raw = transport.read(256)
+            if transport is None:
+                try:
+                    transport = _open_transport(port, baud)
+                except (serial.SerialException, OSError):
+                    time.sleep(0.5)
+                    continue
+            try:
+                raw = transport.read(256)
+            except (serial.SerialException, OSError) as exc:
+                retire_connection()
+                close_transport()
+                transport = None
+                if port.lower() == "stdin":
+                    raise
+                logger.warning("[main] Connection lost; waiting to reopen %s: %s", port, exc)
+                time.sleep(0.5)
+                continue
+
+            if dev_id in registry.purge_offline_devices():
+                retire_connection()
             if not raw:
+                if port.lower() == "stdin":
+                    break
                 time.sleep(0.01)
                 continue
 
@@ -169,6 +205,11 @@ def run_bridge(port: str, baud: int, device_id: Optional[str] = None) -> None:
     except Exception as exc:
         logger.exception("[main] Unhandled error: %s", exc)
         raise
+    finally:
+        retire_connection()
+        close_transport()
+        if otlp is not None:
+            otlp.shutdown()
 
 
 def main() -> None:
