@@ -49,7 +49,10 @@ Reserved device-info packets do not create fresh heap samples.
 Serial read failure removes registry state and all device metrics, discards
 partial framing and sequence history, and clears OOM history. The loop retries
 opening the port every 0.5 seconds. Offline timeout applies the same retirement
-even when reads return no bytes; returning deltas require a keyframe. A connection
+even when reads return no bytes. A first partial input read starts a pending
+device's timeout at registration time; immediate following fragments preserve
+the candidate, while a genuinely stalled candidate still expires. Completed
+decoded packets refresh that clock thereafter. Returning deltas require a keyframe. A connection
 starts fresh diagnostic counts. Normal shutdown retires values, closes the serial
 transport, and shuts down the bridge-owned OTLP provider. Stdin EOF ends replay.
 

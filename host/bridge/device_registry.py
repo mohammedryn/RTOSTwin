@@ -55,6 +55,10 @@ class DeviceRegistry:
         if device_id not in self._devices:
             logger.info("[registry] New device registered: %s", device_id)
             self._devices[device_id] = StateManager()
+            # The first input read can contain only part of a frame. Start its
+            # timeout now; zero would expire it against the host's uptime on
+            # the next read and discard the decoder's pending candidate.
+            self._devices[device_id].current_state.last_seen_s = time.monotonic()
         return self._devices[device_id]
 
     def remove(self, device_id: str) -> None:
