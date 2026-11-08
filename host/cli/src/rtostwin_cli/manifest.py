@@ -1,0 +1,201 @@
+"""Content-addressed SDK package integrity (not a release signature)."""
+from dataclasses import dataclass
+import hashlib
+import json
+import re
+from pathlib import Path, PurePosixPath, PureWindowsPath
+
+from .config import ABI_VERSION, SDK_VERSION, ProjectConfig, canonical_bytes, validate_config
+
+
+class ManifestError(ValueError):
+    """Package schema or byte identity failed inspection."""
+
+
+def digest_file(path: Path):
+    digest = hashlib.sha256()
+    with path.open('rb') as stream:
+        for block in iter(lambda: stream.read(1024 * 1024), b''):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def digest_object(value):
+    return hashlib.sha256(canonical_bytes(value)).hexdigest()
+
+
+@dataclass(frozen=True)
+class BuildManifest:
+    data: dict
+
+    @property
+    def sdk_artifact_id(self):
+        return self.data['sdk_artifact_id']
+
+
+def create_manifest(output: Path, identity: dict, execution: dict | None = None) -> BuildManifest:
+    output = Path(output)
+    files = {path.relative_to(output).as_posix(): digest_file(path)
+             for path in sorted((output / 'install').rglob('*')) if path.is_file()}
+    for name in ('inputs.json', 'NOTICE.txt', 'resource-report.json'):
+        if (output / name).is_file():
+            files[name] = digest_file(output / name)
+    data = {'schema_version': 1, 'kind': 'rtostwin-sdk-package', 'identity': identity,
+            'files': files, 'sdk_artifact_id': digest_object({'identity': identity, 'files': files}),
+            'firmware_elf_id': None, 'resources': {'status': 'unmeasured',
+                'reason': 'No linked firmware and baseline ELF; archive bytes are not flash or RAM use.'},
+            'execution': execution or {}}
+    (output / 'manifest.json').write_bytes(canonical_bytes(data) + b'\n')
+    return BuildManifest(data)
+
+
+def _safe_member(root: Path, name: str):
+    if (not isinstance(name, str) or '\\' in name or ':' in name or
+            PureWindowsPath(name).is_absolute() or PurePosixPath(name).is_absolute() or
+            any(part in ('..', '.') for part in name.split('/')) or not name):
+        raise ManifestError(f'Invalid package member path: {name!r}')
+    member = root / name
+    if root not in member.resolve().parents or member.is_symlink():
+        raise ManifestError(f'Package member escapes root: {name}')
+    return member
+
+
+def _configuration(identity):
+    normalized = identity['configuration']
+    shapes = {'build': {'cpu', 'float_abi', 'fpu', 'profile'},
+              'sdk': {'abi_version', 'record_capacity', 'frame_bytes', 'compiled_categories'},
+              'rtos': {'kind', 'version'}}
+    if set(normalized) != {'schema_version', *shapes} or type(normalized['schema_version']) is not int or normalized['schema_version'] != 1:
+        raise ManifestError('Invalid normalized configuration schema')
+    for section, fields in shapes.items():
+        if set(normalized[section]) != fields:
+            raise ManifestError(f'Invalid normalized {section} fields')
+        for value in normalized[section].values():
+            if (type(value) is not int if section == 'sdk' else not isinstance(value, str)):
+                raise ManifestError('Invalid normalized configuration types')
+    rtos = normalized['rtos']
+    config = ProjectConfig(path=Path('.'), name='inspection', source=Path('.'),
+                           **normalized['build'], **normalized['sdk'],
+                           rtos_kind=rtos['kind'], rtos_version=rtos['version'],
+                           kernel_path=Path('.') if rtos['kind'] == 'freertos' else None,
+                           port_dir=Path('.') if rtos['kind'] == 'freertos' else None,
+                           config_dir=Path('.') if rtos['kind'] == 'freertos' else None)
+    report = validate_config(config)
+    if not report.ok or config.abi_version != identity['abi_version']:
+        raise ManifestError('Invalid normalized configuration/ABI identity: ' + '; '.join(report.errors))
+    if config.config_fingerprint != identity['config_fingerprint']:
+        raise ManifestError('Configuration fingerprint mismatch')
+    return config
+
+
+def _verify_archive(path):
+    data = path.read_bytes()
+    if not data.startswith(b'!<arch>\n'):
+        raise ManifestError('SDK archive has invalid archive signature')
+    offset, objects = 8, 0
+    while offset < len(data):
+        header = data[offset:offset + 60]
+        if len(header) != 60 or header[58:] != b'`\n':
+            raise ManifestError('Truncated/invalid SDK archive member header')
+        try:
+            size = int(header[48:58])
+        except ValueError as exc:
+            raise ManifestError('Invalid SDK archive member size') from exc
+        start = offset + 60
+        end = start + size
+        if size < 0 or end > len(data):
+            raise ManifestError('Truncated SDK archive member')
+        name = header[:16].strip()
+        if name not in (b'/', b'//', b'/SYM64/'):
+            payload = data[start:end]
+            if (len(payload) < 52 or payload[:7] != b'\x7fELF\x01\x01\x01' or
+                    int.from_bytes(payload[16:18], 'little') != 1 or
+                    int.from_bytes(payload[18:20], 'little') != 40):
+                raise ManifestError('SDK archive member must be an Arm ELF32 relocatable object')
+            objects += 1
+        offset = end + (size % 2)
+    if offset != len(data) or objects == 0:
+        raise ManifestError('SDK archive has invalid padding or no Arm objects')
+
+
+def inspect_artifact(path: Path) -> BuildManifest:
+    path = Path(path).resolve()
+    if path.is_dir():
+        path /= 'manifest.json'
+    try:
+        data = json.loads(path.read_text(encoding='utf-8'))
+        required = {'schema_version', 'kind', 'identity', 'files', 'sdk_artifact_id',
+                    'firmware_elf_id', 'resources', 'execution'}
+        if (not isinstance(data, dict) or set(data) != required or
+                type(data['schema_version']) is not int or data['schema_version'] != 1 or
+                data['kind'] != 'rtostwin-sdk-package'):
+            raise ManifestError('Unsupported manifest schema/kind/fields')
+        identity = data['identity']
+        identity_fields = {'sdk_version', 'abi_version', 'configuration', 'config_digest',
+                           'config_fingerprint', 'source_digest', 'dependency_digest',
+                           'dependencies', 'compiler', 'build_tools', 'compile_flags'}
+        if not isinstance(identity, dict) or set(identity) != identity_fields:
+            raise ManifestError('Invalid SDK identity fields')
+        if type(identity['abi_version']) is not int or identity['abi_version'] != ABI_VERSION or identity['sdk_version'] != SDK_VERSION:
+            raise ManifestError('SDK version/ABI identity mismatch')
+        config = _configuration(identity)
+        if (identity['compiler']['version'] != '13.3.1' or
+                identity['configuration']['build']['profile'] != 'minimal'):
+            raise ManifestError('Unsupported compiler/profile identity')
+        tools = identity['build_tools']
+        if set(tools) != {'compiler', 'cmake', 'ninja'} or tools['compiler'] != identity['compiler']:
+            raise ManifestError('Invalid build tool identity')
+        for name, version in (('compiler', '13.3.1'), ('cmake', '3.31.6'), ('ninja', '1.11.1.git.kitware.jobserver-1')):
+            if (set(tools[name]) != {'version', 'sha256'} or tools[name]['version'] != version or
+                    re.fullmatch('[0-9a-f]{64}', tools[name]['sha256']) is None):
+                raise ManifestError('Unpinned build tool identity')
+        if (not isinstance(identity['compile_flags'], list) or not identity['compile_flags'] or
+                any(not isinstance(flags, str) or not flags for flags in identity['compile_flags'])):
+            raise ManifestError('Missing compiler flags identity')
+        if data['firmware_elf_id'] is not None or data['resources']['status'] != 'unmeasured':
+            raise ManifestError('SDK package cannot assert firmware identity or measured resources')
+        files = data['files']
+        required_files = {'inputs.json', 'NOTICE.txt', 'resource-report.json', 'install/lib/librtostwin.a',
+                          'install/include/rtostwin/build_config.h', 'install/include/rtostwin/config.h'}
+        if not isinstance(files, dict) or not required_files <= set(files):
+            raise ManifestError('Missing required SDK package inputs/archive/header')
+        for name, expected in files.items():
+            member = _safe_member(path.parent, name)
+            if not member.is_file() or digest_file(member) != expected:
+                raise ManifestError(f'Package member digest mismatch: {name}')
+        if data['sdk_artifact_id'] != digest_object({'identity': identity, 'files': files}):
+            raise ManifestError('SDK artifact identity digest mismatch')
+        for name in files:
+            if name.endswith('.a'):
+                _verify_archive(path.parent / name)
+        inputs = json.loads((path.parent / 'inputs.json').read_text(encoding='utf-8'))
+        if (inputs['configuration'] != identity['configuration'] or
+                digest_object(inputs['configuration']) != identity['config_digest'] or
+                digest_object(inputs['source_files']) != identity['source_digest']):
+            raise ManifestError('Normalized input/configuration/source digest mismatch')
+        if digest_object(inputs['dependency_files']) != identity['dependency_digest']:
+            raise ManifestError('Normalized dependency input digest mismatch')
+        abi_header = (path.parent / 'install/include/rtostwin/config.h').read_text(encoding='utf-8')
+        if not re.search(r'^#define RTOSTWIN_ABI_VERSION\s+1u?\s*$', abi_header, re.MULTILINE):
+            raise ManifestError('Installed header ABI identity mismatch')
+        if json.loads((path.parent / 'resource-report.json').read_text(encoding='utf-8'))['status'] != 'unmeasured':
+            raise ManifestError('Resource report must remain explicitly unmeasured')
+        if config.rtos_kind == 'none' and (identity['dependencies'] or inputs['dependency_files']):
+            raise ManifestError('Unexpected dependency inputs for rtos none')
+        if config.rtos_kind == 'freertos':
+            dependencies = identity['dependencies']
+            if (len(dependencies) != 1 or dependencies[0]['name'] != 'FreeRTOS-Kernel' or
+                    dependencies[0]['version'] != '11.1.0' or
+                    dependencies[0]['commit'] != 'dbf70559b27d39c1fdb68dfb9a32140b6a6777a0' or
+                    not inputs['dependency_files']):
+                raise ManifestError('Unsupported FreeRTOS dependency provenance')
+        header = (path.parent / 'install/include/rtostwin/build_config.h').read_text(encoding='utf-8')
+        for key in ('record_capacity', 'frame_bytes', 'compiled_categories'):
+            found = re.search(r'^#define RTOSTWIN_' + key.upper() + r'\s+(\d+)u?\s*$', header, re.MULTILINE)
+            if found is None or int(found[1]) != getattr(config, key):
+                raise ManifestError(f'Generated header does not match configuration: {key}')
+        return BuildManifest(data)
+    except ManifestError:
+        raise
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        raise ManifestError(f'Cannot inspect SDK package: {exc}') from exc
