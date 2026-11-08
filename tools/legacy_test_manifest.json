@@ -24,6 +24,7 @@
     {"name": "measurement", "sources": ["{tests}/test_measurement.c", "{sdk}/core/measurement.c"], "includes": ["{sdk}/core"]},
     {"name": "snapshot", "sources": ["{tests}/test_snapshot.c", "{sdk}/core/snapshot.c"], "includes": ["{tests}/mocks", "{sdk}/core"]},
     {"name": "disabled", "sources": ["{tests}/test_rtostwin_disabled.c"], "includes": ["{disabled}", "{sdk}/include"]},
-    {"name": "lifecycle", "sources": ["{tests}/test_rtostwin_lifecycle.c", "{sdk}/rtostwin.c", "{sdk}/core/measurement.c"], "includes": ["{lifecycle}", "{tests}/mocks", "{sdk}/include", "{sdk}/core", "{protocol}"]}
+    {"name": "lifecycle", "sources": ["{tests}/test_rtostwin_lifecycle.c", "{sdk}/rtostwin.c", "{sdk}/core/measurement.c"], "includes": ["{lifecycle}", "{tests}/mocks", "{sdk}/include", "{sdk}/core", "{protocol}"]},
+    {"name": "transport", "sources": ["{tests}/test_transport.c", "{sdk}/core/transport.c"], "includes": ["{sdk}/core", "{protocol}"]}
   ]
 }

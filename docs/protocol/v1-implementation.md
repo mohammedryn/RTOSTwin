@@ -13,3 +13,9 @@ Historical 16-task keyframes remain valid decoder inputs. Restricting a current 
 `encoder_encode()` prepares a candidate against the last accepted snapshot. The producer calls `encoder_commit()` only after a nonempty framed packet is accepted by the transport. A refused send, unchanged snapshot or insufficient output buffer cannot advance the baseline. Preparing another candidate invalidates the previous candidate's commit token.
 
 Acceptance establishes buffer ownership, not receiver delivery. A later transfer failure can still create a receiver gap; host reconstruction must wait for a complete keyframe after loss. This adds fixed candidate storage to the compatibility agent and requires new resource attribution; historical RAM figures are not reused.
+
+## Transport ownership
+
+The single task producer copies an accepted frame into a fixed 512-byte transport buffer. That span remains immutable until the driver calls `transport_tx_complete(success)` after completion or confirmed cancellation. BUSY takes no ownership; initialization while busy cannot clear ownership. Inline completion is supported. Invalid/oversized input is rejected before copying.
+
+`transport_get_drop_count()` counts refused nonempty valid submissions; `transport_get_error_count()` counts accepted transfers later reported failed. Neither implies confirmed host delivery. The application must forward its UART completion/error/abort events after DMA releases memory. This copy adds fixed RAM and task-context copy cost, so historical footprint/timing figures are not inherited.

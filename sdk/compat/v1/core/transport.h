@@ -7,6 +7,7 @@
 #define AGENT_CORE_TRANSPORT_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 /**
  * @brief Initialize the UART DMA transport.
@@ -31,5 +32,10 @@ int transport_send(const uint8_t *packet, uint16_t len);
  * @brief Get the count of packets dropped due to DMA being busy.
  */
 uint32_t transport_get_drop_count(void);
+
+/* Driver callbacks must occur exactly once, only after DMA releases the span. */
+void transport_tx_complete(bool success);
+bool transport_is_busy(void);
+uint32_t transport_get_error_count(void);
 
 #endif /* AGENT_CORE_TRANSPORT_H */

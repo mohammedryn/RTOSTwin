@@ -54,7 +54,9 @@ def main() -> int:
     (args.output_dir / "results.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     passed_count = sum(x["passed"] for x in results)
     print(f"{passed_count}/{len(results)} legacy C suites passed ({layout} layout)")
-    return 0 if passed_count == 8 and len(results) == 8 else 1
+    baseline = {"crc", "framer", "encoder", "profiler", "measurement", "snapshot", "disabled", "lifecycle"}
+    names = {r["name"] for r in results}
+    return 0 if passed_count == len(results) and baseline <= names and len(names) == len(results) else 1
 
 
 if __name__ == "__main__":

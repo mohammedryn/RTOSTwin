@@ -174,7 +174,7 @@ Commit: `71e21f451ff4`
 
 ## 13. fix(encoder): commit delta history only after transport acceptance
 
-Commit: `pending: fix(encoder): commit delta history only after transport acceptance`
+Commit: `c24aa0903633`
 
 **Intent and problem:** A refused frame must not make the next delta depend on state that the receiver never received.
 
@@ -185,4 +185,18 @@ Commit: `pending: fix(encoder): commit delta history only after transport accept
 **Validation:** An unaccepted-first-frame regression failed against old code. Retry, unchanged, duplicate-commit and too-small-buffer cases now pass; eight C suites and 16 Python tests passed; AST refreshed.
 
 **References:** [PRD A1.3](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [v1 acceptance notes](docs/protocol/v1-implementation.md).
+
+## 14. fix(transport): retain immutable bytes until transfer completion
+
+Commit: `pending: fix(transport): retain immutable bytes until transfer completion`
+
+**Intent and problem:** Prevent DMA from observing a producer rewriting its source bytes.
+
+**What changed:** Copy accepted frames into fixed transport-owned storage, retain ownership until completion/error, reject BUSY without mutation, and separate refused starts from accepted-transfer failures. Add a ninth native regression suite while requiring all eight original suites.
+
+**Design rationale and trade-offs:** A fixed copy gives a clear single-producer ownership boundary without heap allocation. It costs 512 bytes plus control state and task-context copying; historical resource figures are not reused. Ownership is established before driver start so inline completion is safe. Reinitialization cannot revoke ownership. Driver completion forwarding is mandatory.
+
+**Validation:** Caller mutation failed before the fix. BUSY, reinitialization, asynchronous error, duplicate completion, refused start and inline completion pass. Native/CTest 9/9, Python 16/16, repository checks and graph refresh passed.
+
+**References:** [PRD transfer contract](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [ST HAL UART v1.8.3](https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/v1.8.3/Src/stm32f4xx_hal_uart.c).
 

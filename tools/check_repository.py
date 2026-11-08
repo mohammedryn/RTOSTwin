@@ -78,7 +78,8 @@ def main() -> int:
     require(headers == [ROOT / "protocol/v1/wire_format.h"], "Expected exactly one active v1 header")
     manifest = json.loads((ROOT / "tools/legacy_test_manifest.json").read_text(encoding="utf-8"))
     expected_names = {"crc", "framer", "encoder", "profiler", "measurement", "snapshot", "disabled", "lifecycle"}
-    require({x["name"] for x in manifest["tests"]} == expected_names and len(manifest["tests"]) == 8, "Native suite list changed")
+    names = {x["name"] for x in manifest["tests"]}
+    require(expected_names <= names and len(names) == len(manifest["tests"]), "Missing/duplicate native baseline suites")
     include_dirs = set()
     for suite in manifest["tests"]:
         for field in ("sources", "includes"):
@@ -137,7 +138,7 @@ def main() -> int:
                 require(not source.startswith(("archive/", "docs/learning/", "vnv_final/", "rtos_twin_learning/", "artifacts/", "tmp/")), f"Excluded graph source: {source}")
             require({"sdk/compat/v1/rtostwin.c", "host/bridge/main.py"}.issubset(sources), "Graph lacks current MCU/bridge entry points")
             print(f"Checked {len(graph['nodes'])} graph nodes across {len(sources)} current source paths.")
-    print(f"Checked {len(rows)} original paths, {immutable_count} immutable files, {link_count} active links and eight native source lists.")
+    print(f"Checked {len(rows)} original paths, {immutable_count} immutable files, {link_count} active links and {len(manifest['tests'])} native source lists.")
     if args.migration_freeze: print(f"Checked include-only C preservation for {code_count} active C/header files and unchanged bridge algorithms.")
     for error in errors: print("FAIL: " + error, file=sys.stderr)
     if errors:
