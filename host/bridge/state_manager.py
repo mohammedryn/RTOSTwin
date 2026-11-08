@@ -37,6 +37,7 @@ class DeviceState:
     drop_count: int = 0
     last_seen_s: float = 0.0
     is_current: bool = True
+    task_runtime_shares: Dict[int, float] = field(default_factory=dict)
 
 
 def _parse_keyframe_payload(payload: bytes) -> Optional[DeviceState]:
@@ -157,7 +158,23 @@ class StateManager:
             else:
                 self.record_drop()
         elif packet.packet_type == WF_TYPE_DELTA and self._has_keyframe:
+            previous_time = self._state.timestamp_ticks
+            previous_runtime = {index: task.runtime_ticks for index, task in self._state.tasks.items()}
             if _apply_delta_payload(packet.payload, self._state):
+                elapsed = (packet.timestamp_ticks - previous_time) & 0xFFFFFFFF
+                increments = {
+                    index: (task.runtime_ticks - previous_runtime[index]) & 0xFFFFFFFF
+                    for index, task in self._state.tasks.items()
+                }
+                total_runtime = sum(increments.values())
+                self._state.task_runtime_shares = {}
+                # The half-range rule rejects ambiguous resets/backward samples.
+                # Frequencies are absent in v1: these are observed runtime shares.
+                if (0 < elapsed < 0x80000000 and total_runtime > 0
+                        and all(value < 0x80000000 for value in increments.values())):
+                    self._state.task_runtime_shares = {
+                        index: value / total_runtime for index, value in increments.items()
+                    }
                 self._state.timestamp_ticks = packet.timestamp_ticks
                 self.last_update_applied = True
             else:
@@ -169,6 +186,7 @@ class StateManager:
         """Invalidate telemetry until a keyframe; count observed loss events."""
         self._state.drop_count += count
         self._state.is_current = False
+        self._state.task_runtime_shares = {}
         self._has_keyframe = False
 
     @property

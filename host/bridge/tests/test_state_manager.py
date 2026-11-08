@@ -164,3 +164,28 @@ def test_reconnect_resets_state():
     assert not new.has_baseline
     assert state.tasks == {}
     assert state.heap_free_bytes == 0
+
+
+def test_interval_share_wrap_and_turnover():
+    manager = StateManager()
+    first = manager.update(keyframe(65535, 0xFFFFFFF0,
+                                   (("worker", 0xFFFFFFF0), ("IDLE", 1000))))
+    assert first.task_runtime_shares == {}
+    state = manager.update(delta(0, b"\x04" + struct.pack("<I", 16)
+                                 + b"\x14" + struct.pack("<I", 1096), timestamp=16))
+    # Worker increment 32 across wrap; IDLE increment 96: shares 1/4 and 3/4.
+    assert state.task_runtime_shares == {0: 0.25, 1: 0.75}
+    replacement = manager.update(keyframe(1, 32, (("new-worker", 10),)))
+    assert replacement.task_runtime_shares == {}
+    next_state = manager.update(delta(2, b"\x04" + struct.pack("<I", 30), timestamp=48))
+    assert next_state.task_runtime_shares == {0: 1.0}
+    manager.record_drop()
+    assert manager.current_state.task_runtime_shares == {}
+
+
+@pytest.mark.parametrize("timestamp, runtime", [(100, 110), (99, 110), (200, 0), (200, 100)])
+def test_ambiguous_or_zero_interval_omits_share(timestamp, runtime):
+    manager = StateManager()
+    manager.update(keyframe())
+    state = manager.update(delta(2, b"\x04" + struct.pack("<I", runtime), timestamp=timestamp))
+    assert state.task_runtime_shares == {}
