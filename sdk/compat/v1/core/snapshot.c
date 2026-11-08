@@ -33,7 +33,8 @@ uint32_t snapshot_get_invalid_count(void) { return s_invalid_count; }
 
 void snapshot_capture(full_snapshot_t *out)
 {
-    uint32_t total = 0u, idle_runtime = 0u, idle_generation = 0u;
+    configRUN_TIME_COUNTER_TYPE total = 0u;
+    uint32_t idle_runtime = 0u, idle_generation = 0u;
     bool idle_found = false;
     TaskHandle_t idle_handle;
     UBaseType_t count;

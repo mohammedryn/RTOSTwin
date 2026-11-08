@@ -552,7 +552,7 @@ Commit: `d20711e7b7e1`
 
 ## 40. feat(freertos): validate the reference kernel adapter configuration
 
-Commit: `pending: feat(freertos): validate the reference kernel adapter configuration`
+Commit: `aca5c8aa44ed`
 
 **Intent and problem:** Establish an optional versioned FreeRTOS integration without exposing kernel types or replacing application hooks.
 
@@ -563,4 +563,18 @@ Commit: `pending: feat(freertos): validate the reference kernel adapter configur
 **Validation:** Initial adapter compile failed for missing public header and four configuration regressions failed for absent diagnostics. Native adapter test and4negative configuration probes now pass. Pinned Arm13.3.Rel1 compiles the adapter against actual FreeRTOS11.1.0 headers/ARM_CM4F configuration. Graph refreshed; complete firmware build is the next separate gate.
 
 **References:** [FreeRTOS integration guide](docs/guides/freertos-integration.md); [FreeRTOS-Kernel11.1.0](https://github.com/FreeRTOS/FreeRTOS-Kernel/tree/V11.1.0); [A2-3 plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
+
+## 41. fix(freertos): honor the configured v1 runtime counter type
+
+Commit: `pending: fix(freertos): honor the configured v1 runtime counter type`
+
+**Intent and problem:** Compile health capture against the exact FreeRTOS runtime-counter pointer type rather than assuming every32bit typedef is identical.
+
+**What changed:** Use configRUN_TIME_COUNTER_TYPE for the kernel output variable and mock declarations; add native compile regression with an alternate configured unsigned long type.
+
+**Design rationale and trade-offs:** Equal width does not make uint32_t* and unsigned long* compatible. Preserve the existing explicit32bit v1 restriction and unchanged wire arithmetic while honoring the kernel signature. On LP64 hosts the same regression expects the explicit64bit width rejection.
+
+**Validation:** Regression failed with incompatible-pointer diagnostics on the supported32bit long compiler before the fix. It now passes alongside the15task compile guard and all11 legacy native suites. Graph refreshed.
+
+**References:** [FreeRTOS11.1.0 task.h](https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/V11.1.0/include/task.h); [v1 accounting notes](docs/protocol/v1-implementation.md).
 

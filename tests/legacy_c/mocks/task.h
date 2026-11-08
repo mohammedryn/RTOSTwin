@@ -27,14 +27,14 @@ typedef struct {
     eTaskState   eCurrentState;
     UBaseType_t  uxCurrentPriority;
     uint16_t     usStackHighWaterMark;
-    uint32_t     ulRunTimeCounter;
+    configRUN_TIME_COUNTER_TYPE ulRunTimeCounter;
 } TaskStatus_t;
 
 #define tskIDLE_PRIORITY 0U
 #define pdMS_TO_TICKS(ms) ((TickType_t)(ms))
 
 TickType_t   xTaskGetTickCount(void);
-UBaseType_t  uxTaskGetSystemState(TaskStatus_t *buf, UBaseType_t max, uint32_t *total);
+UBaseType_t uxTaskGetSystemState(TaskStatus_t *buf, UBaseType_t max, configRUN_TIME_COUNTER_TYPE *total);
 UBaseType_t uxTaskGetNumberOfTasks(void);
 TaskHandle_t xTaskGetIdleTaskHandle(void);
 void vTaskSuspendAll(void);

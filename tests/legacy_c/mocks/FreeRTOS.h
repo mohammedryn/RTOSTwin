@@ -17,6 +17,9 @@
 typedef uint32_t TickType_t;
 typedef uint32_t UBaseType_t;
 typedef int      BaseType_t;
+#ifndef configRUN_TIME_COUNTER_TYPE
+#define configRUN_TIME_COUNTER_TYPE uint32_t
+#endif
 
 #define pdTRUE  ((BaseType_t)1)
 #define pdFALSE ((BaseType_t)0)
