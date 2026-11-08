@@ -622,7 +622,7 @@ Commit: `06fc4d70fa35`
 
 ## 45. build(f401): link complete reference firmware from pinned sources
 
-Commit: `pending: build(f401): link complete reference firmware from pinned sources`
+Commit: `e19c6fc0e7c0`
 
 **Intent and problem:** Replace dependence on an absent external CubeIDE project with a reproducible command-line F401 firmware image.
 
@@ -633,4 +633,131 @@ Commit: `pending: build(f401): link complete reference firmware from pinned sour
 **Validation:** Initial example configure failed because the source directory was absent. Actual Arm13.3.Rel1/FreeRTOS11.1.0/CMSIS5.9.0/ST2.6.10 build now links ELF/BIN/map with GNU build ID. Latest whole-image size is5412text/12data/4408bss including application/kernel/stacks; it is not an incremental SDK footprint measurement. Graph refreshed.
 
 **References:** [F401 build guide](examples/stm32f401re/README.md); [ST RM0368](https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcus-stmicroelectronics.pdf); [Pinned source identities](dependencies.lock.json).
+
+## 46. feat(tools): measure linked ELF resource deltas
+
+Commit: `eb29f0d4190e`
+
+**Intent and problem:** replace missing/map-only footprint inference with linked enabled/baseline evidence.
+
+**What changed:** stdlib ELF32/ELF64 executable parser validates PT_LOAD mappings; file-backed allocated sections count load-image bytes including initialized RAM LMAs; static and retained .noinit RAM are separate; caller-stack and unlinked RTOS storage default to unknown; input SHA-256 provenance.
+
+**Design rationale and trade-offs:** no external binary dependency; load-image accounting excludes ELF metadata and inter-section holes. This is a bare-metal image accounting contract, not identification of a board memory map or physical flash erase granularity. ET_REL, absent/corrupt/baseline-mismatched inputs fail.
+
+**Validation:** RED: `python -m pytest tests/cli/test_resource_tools.py -q` — 3 intended missing-tool failures. GREEN: same — 3 passed; `python -m pytest -q -p no:cacheprovider` — 83 passed; `git diff --check` passed.
+
+**References:** portable SDK PRD A1.6 and section 9; implementation plan A1-3; ELF gABI program-header/section-header fields (PT_LOAD physical address, SHF_ALLOC/WRITE, SHT_NOBITS).
+
+## 47. feat(tools): attribute linked resources to explicit objects
+
+Commit: `f50db2ef7e6e`
+
+**Intent and problem:** expose selected-object attribution separately from complete linked differential.
+
+**What changed:** explicit portable lifecycle/config/transfer and compatibility rtostwin/core/driver stem coverage, archive/CMake .c.obj recognition; GNU-map heading/discard separation; output-section-based accounting; exact section/address/object de-duplication; unmatched selectors and input hashes.
+
+**Design rationale and trade-offs:** selected rows are validated against ELF allocated ranges. Same-size allocations at different addresses remain distinct. Missing paired maps and unrecognized map formats fail. GNU ld is the explicit supported map syntax; absent maps leave attribution null, with linked totals still available. Shared-driver deltas can be selected and always enter the complete image delta.
+
+**Validation:** RED: resource tools — 2 intended failures (missing map kwargs/attribution field), 3 existing passes. GREEN: `python -m pytest tests/cli/test_resource_tools.py -q` — 5 passed; full `python -m pytest -q -p no:cacheprovider` — 85 passed; diff check passed.
+
+**References:** PRD A1.6, section 9; A1-3 task; GNU ld linked map format.
+
+## 48. feat(tools): separate allocation audit evidence scopes
+
+Commit: `afac865a5467`
+
+**Intent and problem:** keep explicit source inspection, undefined-symbol inspection and runtime interposition separate.
+
+**What changed:** exact source lists/hashes and allocation identifiers; remove comments/string/character literals before call-like matching with original line positions; default compatibility coverage includes lifecycle, all core sources, hooks and STM32 glue. Full mode requires an existing unstripped linked ELF; decoded undefined symbols have their own coverage/status. Runtime is always explicitly not-run.
+
+**Design rationale and trade-offs:** conservative source matching also flags declarations/inactive branches and never claims preprocessor/call-graph proof. Undefined scans cannot discover resolved/static/indirect calls. No input permits a zero-allocation blanket conclusion. Explicit source-only mode is permitted and unmistakable.
+
+**Validation:** RED: resource tests — 2 missing-audit-tool failures, 5 previous passes. Independent isolated test exposed a test-loader import-order dependency; corrected helper to use package-qualified module identity. GREEN: isolated full-audit test passed; `python -m pytest -q -p no:cacheprovider` — 87 passed; diff check passed.
+
+**References:** PRD A1.6/A5 allocation acceptance; A1-3; ELF gABI symbol table SHN_UNDEF.
+
+## 49. fix(tools): account load padding and modernize audit wrappers
+
+Commit: `427e323d978b`
+
+**Intent and problem:** count real linker load padding and route compatibility entry points through one implementation.
+
+**What changed:** PT_LOAD file ranges include flash padding with separate allocated-section/padding fields; GNU COMMON storage rows are recognized; both PowerShell scripts delegate to Python and propagate exit codes. Measurement requires enabled/baseline ELF and paired optional maps. Compatibility no-argument audit explicitly selects v1 source-only coverage. Modern default source coverage uses direct .c files only in supported core/cortex_m/application roots, reports missing/empty roots and exits 2 for coverage gaps.
+
+**Design rationale and trade-offs:** preserve old MapFile argument position but reject its old map-only zero-cost assumption. Distinct compatibility selection avoids duplicate/third-party/test scans. Root-owned A2 clock/port additions will automatically enter supported source-root coverage after integration.
+
+**Validation:** RED: resource tests first showed COMMON omission and old wrapper rejecting ElfFile (2 failures); padding fixture showed 20 vs expected 28 flash bytes (1 failure); supported-root coverage test showed missing API (1 failure). GREEN: resource tests 11 passed; full Python suite 91 passed; diff check passed.
+
+**References:** PRD A1.6/section 9; A1-3; parent request for A2 source coverage.
+
+## 50. fix(tools): include reserved RAM and verify real Arm links
+
+Commit: `120ace3569c2`
+
+**Intent and problem:** account reserved linker RAM padding and test against a real executable toolchain.
+
+**What changed:** PT_LOAD RAM spans include linker-reserved gaps with a separate padding field; retained .noinit remains separate. A real Arm C fixture is compiled and linked with explicit linker MEMORY/SECTIONS; exact static/retained deltas and objdump section VMA/LMA are compared. Verified nonallocated GNU-map .comment/debug rows are excluded from runtime/load attribution.
+
+**Design rationale and trade-offs:** generated Arm fixture is linked software evidence, not application/board measurement. SRAM-only loader targets and nonstandard retention names need an explicit reviewed linker convention.
+
+
+**Validation:** RED: synthetic RAM layout reported 24 instead of expected 28 (1 failure). Real linked fixture then exposed incorrect rejection of .comment outside allocated sections (1 failure). GREEN: `ARM_NONE_EABI_GCC=<external executable> python -m pytest tests/cli/test_resource_tools.py -q` — 13 passed; full Python suite with same compiler — 93 passed; diff check passed.
+
+**References:** ELF gABI PT_LOAD p_filesz/p_memsz/p_paddr; PRD section 9 padding requirement; A1-3.
+
+## 51. docs(tools): define resource and allocation evidence scopes
+
+Commit: `e4c445516615`
+
+**Intent and problem:** make accounting conventions and remaining evidence gates reproducible and reviewable.
+
+**What changed:** measurement guide covers pinned enabled/disabled inputs, ELF load/runtime accounting/padding, source/undefined/runtime evidence, shared drivers, object/source coverage, CLI/wrappers, real-toolchain verification and limitations.
+
+**Design rationale and trade-offs:** no universal board footprint claim. Explains SRAM-only/custom-retention/TLS/overlay conventions, nonallocated reservations, same-stem ownership ambiguity, and absent runtime stack/RTOS evidence. Existing evidence bytes remain untouched.
+
+**Validation:** Validation: `python tools/check_repository.py` passed (394 original paths/262 immutable files/62 links/11 native source lists). Human guide prose does not receive behavior-mirroring tests; actual CLI/wrapper executions are covered below.
+
+**References:** portable SDK PRD A1.6, A5 and section 9; A1-3 task; ELF gABI sections/program headers/symbol tables; GNU ld map output; Arm GNU Toolchain 13.3.Rel1.
+
+## 52. fix(tools): respect map output allocation identity
+
+Commit: `46bee320684b`
+
+**Intent and problem:** GNU ld output-section identity now controls input-row classification when present. A nonallocated output is excluded before address containment. Without an output header, explicit nonallocated section identity also precedes allocation-address matching; two same-address sections no longer turn comments into flash.
+
+**What changed:** GNU ld output-section identity now controls input-row classification when present. A nonallocated output is excluded before address containment. Without an output header, explicit nonallocated section identity also precedes allocation-address matching; two same-address sections no longer turn comments into flash.
+
+**Design rationale and trade-offs:** ELF output-section SHF_ALLOC identity is stronger evidence than overlapping VMAs. Headerless rows use the existing explicit nonallocated section names as a conservative fallback. Real GNU-map output context still permits differently named input sections inside an allocated output.
+
+**Validation:** RED command: `python -m pytest tests/cli/test_resource_tools.py -q -k 'flash_zero or output_context'` — 3 failed, 13 deselected; all showed attributed 4 flash bytes instead of 0 while linked totals stayed 20. GREEN command: external ARM_NONE_EABI_GCC configured, `python -m pytest tests/cli/test_resource_tools.py -q` — 16 passed, including real Arm link and GNU-map verification; `git diff --check` passed.
+
+**References:** reviewer round 1 Important finding 1; GNU ld output/input map structure; ELF SHF_ALLOC contract.
+
+## 53. fix(tools): reject overflowing ELF address ranges
+
+Commit: `7db7b554ca67`
+
+**Intent and problem:** validate every load segment's virtual and physical memory range, plus every section's virtual range, against the ELF class width before PT_LOAD mapping/accounting. Half-open ranges ending exactly at 2**32 or 2**64 remain valid; one-byte-over segment physical and section ranges fail.
+
+**What changed:** validate every load segment's virtual and physical memory range, plus every section's virtual range, against the ELF class width before PT_LOAD mapping/accounting. Half-open ranges ending exactly at 2**32 or 2**64 remain valid; one-byte-over segment physical and section ranges fail.
+
+**Design rationale and trade-offs:** Python's arbitrary-precision integer arithmetic must not authorize addresses wider than the binary's ELF class. A PT_LOAD physical memory range includes p_memsz; initialized load bytes are necessarily contained because p_filesz <= p_memsz was already required. No guessed/wrapped byte counts are returned for corrupt inputs.
+
+**Validation:** RED command: `python -m pytest tests/cli/test_resource_tools.py -q -k 'address_overflow or last_addressable'` — 6 failed (accepted overflows), 2 passed (valid exact-end boundaries), 16 deselected. The section fixture uses a nonallocated section so file bounds/PT_LOAD containment cannot accidentally mask the address-overflow defect. GREEN command: external ARM_NONE_EABI_GCC configured, `python -m pytest tests/cli/test_resource_tools.py -q` — 24 passed. Physical/section overflow literals tightened to one byte past the address-space end before the final 24-pass run. `git diff --check` passed.
+
+**References:** reviewer round 1 Important finding 2; ELF32/ELF64 address and size widths; existing corrupt-input error contract.
+
+## 54. fix(tools): recognize dotless map output sections
+
+Commit: `pending: fix(tools): recognize dotless map output sections`
+
+**Intent and problem:** accept arbitrary nonwhitespace output-section names at column zero, then resolve their exact identity against ELF sections using the existing checked candidate/ambiguity logic. The input-row scope and all accounting semantics remain unchanged.
+
+**What changed:** accept arbitrary nonwhitespace output-section names at column zero, then resolve their exact identity against ELF sections using the existing checked candidate/ambiguity logic. The input-row scope and all accounting semantics remain unchanged.
+
+**Design rationale and trade-offs:** ELF section identity, rather than punctuation convention, defines output context. Both GNU ld one-line and wrapped output formats are accepted. No expanded input-source/object scope.
+
+**Validation:** RED command: `python -m pytest tests/cli/test_resource_tools.py -q -k dotless` — 2 failed, 24 deselected; both reproduced `ValueError: Map allocation outside ELF allocated output section: .data.control sdk/lifecycle.o`. GREEN command: external ARM_NONE_EABI_GCC configured, `python -m pytest tests/cli/test_resource_tools.py -q` — 26 passed in 1.38 s, including flash-at-zero nonallocation, ELF overflow boundaries, real Arm link/objdump and wrapper coverage. No full-suite repeat requested for this narrow map-header fix; prior final full suite remains 104 passed before these two new cases. Validation: `git diff --check` passed; `graphify update .` passed (525 nodes/839 edges); `python tools/check_repository.py --graph` passed (525 nodes/86 current source paths; 394 original paths/262 immutable files/62 links/11 native source lists). Worktree clean; generated graph ignored/unstaged.
+
+**References:** round-2 scoped Important finding; GNU ld arbitrary output-section naming; ELF section-name table identity.
 
