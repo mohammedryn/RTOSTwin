@@ -11,5 +11,8 @@ uint32_t rtostwin_core_categories(void);
 rtostwin_status_t rtostwin_config_validate(const rtostwin_config_t *config);
 void rtostwin_clock_reset(void);
 uint32_t rtostwin_clock_frequency(void); /* Caller holds the port lock. */
+uint32_t rtostwin_clock_epoch(void); /* Caller holds the port lock. */
+void rtostwin_clock_context(uint32_t epoch, rtostwin_clock_info_t *out);
 void rtostwin_recorder_reset(void); /* Caller holds the port lock. */
+bool rtostwin_recorder_last_sequence(uint32_t *out); /* Caller holds the port lock. */
 #endif

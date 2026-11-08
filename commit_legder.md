@@ -1141,7 +1141,7 @@ Commit: `07b5ffa529af`
 
 ## 82. fix(audit): cover active v2 protocol sources
 
-Commit: `pending: fix(audit): cover active v2 protocol sources`
+Commit: `2b1309c3f7bb`
 
 **Intent and problem:** Keep the explicit source allocation audit complete when v2 serialization becomes active.
 
@@ -1152,4 +1152,18 @@ Commit: `pending: fix(audit): cover active v2 protocol sources`
 **Validation:** Coverage fixture failed when protocol sources were omitted, then passed after the root update. All 26 resource tests pass including the real Arm fixture; the current source-only audit reports no call-like allocation findings. Full Python was 204 passed/one skip immediately before this scoped audit correction.
 
 **References:** [Audit scopes](docs/guides/measurement.md); [Allocation auditor](tools/audit_allocations.py).
+
+## 83. fix(recorder): preserve clock epochs for queued records
+
+Commit: `pending: fix(recorder): preserve clock epochs for queued records`
+
+**Intent and problem:** Prevent records acquired before a clock change from being decoded using a later frequency.
+
+**What changed:** Store a private epoch tag beside each fixed logical slot, retain the latest two clock contexts and expose the last attempted record sequence for loss reporting. Add queued frequency-change/eviction/reset coverage and include it in the real sanitizer runner.
+
+**Design rationale and trade-offs:** Logical events remain exactly 24 bytes. The additional 4 bytes per slot and 24-byte context cache are explicit resource costs; evicted frequencies become unknown. Recording still publishes fixed-size data under the saved-mask lock and performs no transport work.
+
+**Validation:** The new regression initially failed to compile because the required epoch interfaces were absent. Native CTest 25/25, full Python 204 passed/one Windows privilege skip, all four WSL ASan/UBSan recorder suites and repository checks pass. Raw old ticks/epochs survive two frequency changes without relabeling.
+
+**References:** [Queued clock-context contract](docs/protocol/v2.md); [Recorder storage](docs/architecture/recorder.md); [Epoch regression](tests/unit/test_record_epochs.c).
 

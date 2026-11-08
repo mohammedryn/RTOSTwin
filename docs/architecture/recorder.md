@@ -39,10 +39,18 @@ boundaries for both initially enabled and already masked callers. Protected
 requests are deferred until restoration, and no partial record is observed.
 A deterministic 10000 operation reference queue verifies overflow and repeated
 index wraps. These are software invariants, not hardware preemption/timing proof.
-The Windows compiler lacks ASan/UBSan runtime libraries. All three suites also
+The Windows compiler lacks ASan/UBSan runtime libraries. The three original suites and
+the queued-epoch regression also
 pass under Ubuntu 22.04 in WSL with GCC 11.4 and ASan/UBSan, using
 `bash tools/verify_recorder_sanitized.sh`. CI repeats that check on Linux.
 
-Framing/polling, epoch-aware queued-record handling, kernel event families,
-profiles and retained flight history are subsequent tasks. They must preserve
-these publication/ownership rules and keep missing intervals explicit.
+Each slot also has a private 32 bit acquisition-epoch tag, adding 4 bytes per
+configured slot without changing the logical/wire record. The clock keeps two
+12-byte contexts. Old queued records retain their epoch across frequency changes;
+if its context has been evicted, its frequency is unknown rather than replaced
+with the current frequency. The producer announces the selected epoch before its
+event frame. This storage is included in later footprint measurements.
+
+Complete polling/replay, kernel event families, profiles and retained flight
+history remain subsequent work. They must preserve these publication/ownership
+rules and keep missing intervals explicit.

@@ -3,7 +3,13 @@
 #include "core/internal.h"
 
 static uint32_t s_sequence;
-void rtostwin_recorder_reset(void) { s_sequence = 0u; rtostwin_ring_reset(); }
+static bool s_attempted;
+void rtostwin_recorder_reset(void) { s_sequence = 0u; s_attempted=false; rtostwin_ring_reset(); }
+bool rtostwin_recorder_last_sequence(uint32_t *out)
+{
+    *out=s_sequence-1u;
+    return s_attempted;
+}
 
 static rtostwin_status_t record(uint16_t id, uint32_t arg0, uint32_t arg1, uint16_t flags)
 {
@@ -28,10 +34,11 @@ static rtostwin_status_t record(uint16_t id, uint32_t arg0, uint32_t arg1, uint1
         return RTOSTWIN_STATUS_NOT_READY;
     }
     event.sequence = s_sequence++;
+    s_attempted=true;
     event.timestamp = rtostwin_port_time_now();
     event.id = id; event.flags = flags; event.arg0 = arg0; event.arg1 = arg1;
     result = event.timestamp == RTOSTWIN_TIME_UNKNOWN ? RTOSTWIN_STATUS_NOT_READY :
-             rtostwin_ring_publish(&event);
+             rtostwin_ring_publish_epoch(&event,rtostwin_clock_epoch());
     if (result == RTOSTWIN_STATUS_OK) rtostwin_stats_add(&rtostwin_stats.records_written, 1u);
     else rtostwin_stats_add(&rtostwin_stats.recorder_dropped, 1u);
     rtostwin_port_unlock(saved);

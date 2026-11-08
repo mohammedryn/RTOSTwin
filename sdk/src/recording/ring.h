@@ -14,6 +14,8 @@ typedef char rtostwin_event_slot_is_24_bytes[(sizeof(rtostwin_event_t) == 24u) ?
 void rtostwin_ring_reset(void);
 uint16_t rtostwin_ring_count(void);
 rtostwin_status_t rtostwin_ring_publish(const rtostwin_event_t *event);
+rtostwin_status_t rtostwin_ring_publish_epoch(const rtostwin_event_t *event, uint32_t epoch);
+rtostwin_status_t rtostwin_ring_peek_epoch(uint16_t offset, rtostwin_event_t *out, uint32_t *epoch);
 rtostwin_status_t rtostwin_ring_peek(rtostwin_event_t *out);
 rtostwin_status_t rtostwin_ring_peek_at(uint16_t offset, rtostwin_event_t *out);
 rtostwin_status_t rtostwin_ring_consume(uint16_t count);

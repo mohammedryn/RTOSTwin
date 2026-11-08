@@ -2,11 +2,24 @@
 #include <rtostwin/clock.h>
 
 static rtostwin_clock_info_t s_clock;
+static rtostwin_clock_info_t s_history[2];
 uint32_t rtostwin_clock_frequency(void) { return s_clock.frequency_hz; }
+uint32_t rtostwin_clock_epoch(void) { return s_clock.epoch; }
+
+void rtostwin_clock_context(uint32_t epoch, rtostwin_clock_info_t *out)
+{
+    uint32_t saved=rtostwin_port_lock();
+    *out=s_history[epoch&1u];
+    if(out->epoch!=epoch) {
+        out->epoch=epoch; out->frequency_hz=0u; out->reason=0u;
+    }
+    rtostwin_port_unlock(saved);
+}
 
 void rtostwin_clock_reset(void)
 {
     s_clock.frequency_hz = s_clock.epoch = s_clock.reason = 0u;
+    s_history[0]=s_history[1]=s_clock;
 }
 
 rtostwin_status_t rtostwin_clock_discontinuity(uint32_t frequency_hz, uint32_t reason)
@@ -25,6 +38,7 @@ rtostwin_status_t rtostwin_clock_discontinuity(uint32_t frequency_hz, uint32_t r
     s_clock.frequency_hz = frequency_hz;
     s_clock.reason = reason;
     s_clock.epoch++;
+    s_history[s_clock.epoch&1u]=s_clock;
     rtostwin_stats_add(&rtostwin_stats.clock_discontinuities, 1u);
     rtostwin_port_unlock(saved);
     return RTOSTWIN_STATUS_OK;
