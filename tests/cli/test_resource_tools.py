@@ -88,3 +88,51 @@ def test_cli_missing_baseline_fails_instead_of_reporting_zero(tmp_path):
     assert result.returncode != 0
     assert "error" in result.stderr.lower()
     assert not result.stdout
+
+
+def test_map_attribution_covers_renamed_lifecycle_and_distinct_addresses(tmp_path):
+    tool = load_tool("measure_resources")
+    enabled = elf32(tmp_path / "enabled.elf")
+    baseline = elf32(tmp_path / "baseline.elf", text=8, data=2, bss=3, retained=1)
+    enabled_map = tmp_path / "enabled.map"
+    enabled_map.write_text("""Discarded input sections
+ .bss.discard 0x20000004 0x8 rtostwin.o
+Linker script and memory map
+ .data.control 0x20000000 0x2 sdk/lifecycle.c.obj
+ .data.control 0x20000000 0x2 sdk/lifecycle.c.obj
+ .data.config 0x20000002 0x2 sdk/config.o
+ .bss.runtime 0x20000004 0x8 sdk/rtostwin.o
+ .noinit.state
+                0x2000000c 0x6 libsdk.a(transfer.c.obj)
+ .noinit.state 0x20000012 0x6 libsdk.a(transfer.c.obj)
+ .text.driver 0x08000000 0x10 drivers/shared_uart.o
+""")
+    baseline_map = tmp_path / "baseline.map"
+    baseline_map.write_text("""Linker script and memory map
+ .data.control 0x20000000 0x2 sdk/lifecycle.c.obj
+ .bss.runtime 0x20000002 0x3 sdk/rtostwin.o
+ .noinit.state 0x20000005 0x1 libsdk.a(transfer.c.obj)
+ .text.driver 0x08000000 0x8 drivers/shared_uart.o
+""")
+    report = tool.measure_resources(enabled, baseline, map_path=enabled_map,
+                                     baseline_map_path=baseline_map,
+                                     selected_objects=["lifecycle", "config", "transfer", "rtostwin", "shared_uart"])
+    assert report.attribution["enabled"]["usage"]["static_and_retained_ram_bytes"] == 24
+    assert report.attribution["enabled"]["usage"]["flash_bytes"] == 20
+    assert report.attribution["incremental"]["flash_bytes"] == 10
+    assert report.attribution["enabled"]["input_rows"] == 6
+    assert "sdk/lifecycle.c.obj" in report.attribution["enabled"]["matched_objects"]
+    assert report.attribution["baseline"]["unmatched_selectors"] == ["config"]
+    assert report.incremental.flash_bytes == 10  # image delta stays independent
+
+
+def test_optional_map_attribution_cannot_silently_claim_coverage(tmp_path):
+    tool = load_tool("measure_resources")
+    elf = elf32(tmp_path / "image.elf")
+    assert tool.measure_resources(elf, elf).attribution is None
+    with pytest.raises(ValueError):
+        tool.measure_resources(elf, elf, map_path=tmp_path / "missing.map")
+    invalid = tmp_path / "invalid.map"
+    invalid.write_text("unrecognized map content")
+    with pytest.raises(ValueError):
+        tool.measure_resources(elf, elf, map_path=invalid, baseline_map_path=invalid)

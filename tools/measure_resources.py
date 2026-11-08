@@ -10,6 +10,7 @@ import argparse
 from dataclasses import asdict, dataclass
 import hashlib
 import json
+import re
 from pathlib import Path
 import struct
 import sys
@@ -176,11 +177,84 @@ class ResourceReport:
     incremental_caller_stack_bytes: int | None
     unlinked_rtos_ram_bytes: int | None
     provenance: dict
+    attribution: dict | None = None
     scope: str = "bare-metal ELF allocated load-image and runtime sections; no runtime/hardware measurement"
 
 
+# Explicit attribution coverage: portable lifecycle/config/transfer and legacy v1.
+# Application entry points such as main.o are deliberately not SDK ownership.
+DEFAULT_OBJECTS = ("lifecycle", "config", "transfer", "rtostwin", "measurement", "snapshot",
+                   "encoder", "framer", "transport", "profiler", "hooks", "dwt", "uart_dma")
+
+
+def _object_stem(reference):
+    member = reference.rsplit("(", 1)[-1].rstrip(")")
+    name = member.replace("\\", "/").rsplit("/", 1)[-1]
+    return re.sub(r"(?:\.c)?\.(?:obj|o)$", "", name)
+
+
+def _attribute_map(image, path, selectors):
+    path = Path(path)
+    raw = path.read_bytes()
+    text = raw.decode("utf-8-sig")
+    marker = "Linker script and memory map"
+    if marker not in text:
+        raise ValueError(f"GNU ld map lacks linked-section heading: {path}")
+    text = text.split(marker, 1)[1]
+    row_pattern = re.compile(r"^\s+(\.[^\s]+)\s+(0x[0-9a-fA-F]+)\s+(0x[0-9a-fA-F]+)\s+(.+?)\s*$")
+    continued = re.compile(r"^\s+(0x[0-9a-fA-F]+)\s+(0x[0-9a-fA-F]+)\s+(.+?)\s*$")
+    sections = []
+    matched, seen, pending = set(), {}, None
+    parsed = 0
+    for line in text.splitlines():
+        match = row_pattern.match(line)
+        if match:
+            section_name, addr, size, obj = match.groups()
+        elif pending and continued.match(line):
+            section_name = pending
+            addr, size, obj = continued.match(line).groups()
+        else:
+            pending_match = re.match(r"^\s+(\.[^\s]+)\s*$", line)
+            pending = pending_match.group(1) if pending_match else None
+            continue
+        pending = None
+        if not re.search(r"\.(?:o|obj)(?:\))?$", obj):
+            continue
+        address, size = int(addr, 16), int(size, 16)
+        if not size:
+            continue
+        containers = [s for s in image.sections if s.flags & 2 and s.address <= address
+                      and address + size <= s.address + s.size]
+        if not containers:
+            raise ValueError(f"Map allocation outside ELF allocated sections: {section_name} {obj}")
+        if len(containers) != 1:
+            raise ValueError("Ambiguous map allocation in overlapping ELF sections")
+        parsed += 1
+        if _object_stem(obj) not in selectors:
+            continue
+        key = section_name, address, obj
+        if key in seen:
+            if seen[key] != size:
+                raise ValueError("Conflicting duplicate map allocation sizes")
+            continue
+        seen[key] = size
+        matched.add(obj)
+        container = containers[0]
+        lma = None if container.load_address is None else container.load_address + address - container.address
+        # Classification follows the linked output section, not input-section names.
+        sections.append(Section(container.name, container.kind, container.flags, address, 0, size, 0, 0, lma))
+    if not parsed:
+        raise ValueError(f"No linked input-object section rows recognized: {path}")
+    usage = _usage(ElfImage(str(path), "", image.bits, image.endian, image.machine, tuple(sections), b""))
+    return {"map": str(path.resolve()), "sha256": hashlib.sha256(raw).hexdigest(),
+            "selected_object_stems": list(selectors), "matched_objects": sorted(matched),
+            "unmatched_selectors": [name for name in selectors if name not in {_object_stem(obj) for obj in matched}],
+            "input_rows": len(seen), "usage": asdict(usage)}
+
+
 def measure_resources(elf_path, baseline_elf_path, *, incremental_caller_stack_bytes=None,
-                      unlinked_rtos_ram_bytes=None) -> ResourceReport:
+                      unlinked_rtos_ram_bytes=None, map_path=None, baseline_map_path=None,
+                      selected_objects=None) -> ResourceReport:
     """Compare complete linked images; unknown runtime costs stay None, never zero."""
     for value in (incremental_caller_stack_bytes, unlinked_rtos_ram_bytes):
         if value is not None and (not isinstance(value, int) or isinstance(value, bool) or value < 0):
@@ -192,24 +266,43 @@ def measure_resources(elf_path, baseline_elf_path, *, incremental_caller_stack_b
     linked_usage, baseline_usage = _usage(enabled), _usage(baseline)
     incremental = ResourceUsage(**{key: value - asdict(baseline_usage)[key]
                                   for key, value in asdict(linked_usage).items()})
+    attribution = None
+    if (map_path is None) != (baseline_map_path is None):
+        raise ValueError("Map attribution requires both enabled and baseline map inputs")
+    if map_path is not None:
+        selectors = tuple(DEFAULT_OBJECTS if selected_objects is None else selected_objects)
+        if not selectors or any(not isinstance(item, str) or not item for item in selectors):
+            raise ValueError("Map attribution requires explicit nonempty object coverage")
+        enabled_objects = _attribute_map(enabled, map_path, selectors)
+        baseline_objects = _attribute_map(baseline, baseline_map_path, selectors)
+        attribution = {"enabled": enabled_objects, "baseline": baseline_objects,
+                       "incremental": {key: value - baseline_objects["usage"][key]
+                                       for key, value in enabled_objects["usage"].items()},
+                       "scope": "selected input-object sections only; complete image delta includes all shared-driver/library changes"}
     return ResourceReport(linked_usage, baseline_usage, incremental, incremental_caller_stack_bytes,
                           unlinked_rtos_ram_bytes,
                           {"parser": "stdlib ELF32/ELF64 PT_LOAD + section headers",
                            "enabled_elf": enabled.path, "enabled_sha256": enabled.sha256,
-                           "baseline_elf": baseline.path, "baseline_sha256": baseline.sha256})
+                           "baseline_elf": baseline.path, "baseline_sha256": baseline.sha256}, attribution)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("elf", type=Path)
     parser.add_argument("--baseline", required=True, type=Path)
+    parser.add_argument("--map", dest="map_path", type=Path)
+    parser.add_argument("--baseline-map", type=Path)
+    parser.add_argument("--object", dest="selected_objects", action="append",
+                        help="exact object stem (e.g. lifecycle), repeat for every selected/shared driver")
     parser.add_argument("--caller-stack-bytes", type=int)
     parser.add_argument("--unlinked-rtos-ram-bytes", type=int)
     args = parser.parse_args(argv)
     try:
         report = measure_resources(args.elf, args.baseline,
                                    incremental_caller_stack_bytes=args.caller_stack_bytes,
-                                   unlinked_rtos_ram_bytes=args.unlinked_rtos_ram_bytes)
+                                   unlinked_rtos_ram_bytes=args.unlinked_rtos_ram_bytes,
+                                   map_path=args.map_path, baseline_map_path=args.baseline_map,
+                                   selected_objects=args.selected_objects)
     except (OSError, ValueError, struct.error) as exc:
         parser.error(str(exc))
     print(json.dumps(asdict(report), indent=2))
