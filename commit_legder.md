@@ -496,7 +496,7 @@ Commit: `32b4e38b4af5`
 
 ## 36. feat(port): preserve nested Cortex-M interrupt masks
 
-Commit: `pending: feat(port): preserve nested Cortex-M interrupt masks`
+Commit: `7d2103b43ada`
 
 **Intent and problem:** Provide a bounded single-core lock that restores the caller interrupt mask, including already-masked IRQ callers.
 
@@ -507,4 +507,18 @@ Commit: `pending: feat(port): preserve nested Cortex-M interrupt masks`
 **Validation:** The lock test first failed to link missing port functions. Native rtostwin_lock now passes initially0/1 and nested restore. Pinned Arm GNU13.3.Rel1 with CMSIS5.9.0 headers compiles M0+/M4 probes; inspected assembly contains MRS PRIMASK/CPSID/MSR PRIMASK and no runtime helpers. AST graph refreshed. Hardware duration remains pending.
 
 **References:** [Arm CMSIS register access](https://arm-software.github.io/CMSIS_6/main/Core/group__Core__Register__gr.html); [Port contract](docs/architecture/ports.md).
+
+## 37. feat(clock): detect invalid counter intervals and announce epochs
+
+Commit: `pending: feat(clock): detect invalid counter intervals and announce epochs`
+
+**Intent and problem:** Extend bounded 32-bit clocks without inventing elapsed time after missed wraps, and expose explicit frequency/sleep epochs.
+
+**What changed:** Add checked counter-extension helper, independent servicing guard contract, latched unknown time, coherent epoch/frequency API and discontinuity stats; connect reset to successful lifecycle init.
+
+**Design rationale and trade-offs:** A raw32counter cannot distinguish multiple wraps from silence. An independently monotonic guard and a conservative declared bound provide the missing evidence. Invalid state stays unknown until explicit reset; epoch exhaustion cannot wrap silently. Wire metadata is deliberately left for A4 rather than claiming an epoch API alone fixes host reconstruction.
+
+**Validation:** New clock tests initially failed because the API was absent; a further unknown-guard regression failed on actual unchecked behavior before correction. Tests now pass wrap/coherent64value, servicing violation, backward/unknown guard, reset latch, frequency/sleep epochs and invalid calls. Clock/lifecycle CTest2/2 passes; AST refreshed.
+
+**References:** [Port servicing/epoch contract](docs/architecture/ports.md); [PRD7.2 and A2/A4](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
 

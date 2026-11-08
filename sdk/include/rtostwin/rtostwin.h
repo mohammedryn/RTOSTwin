@@ -1,6 +1,7 @@
 #ifndef RTOSTWIN_PORTABLE_H
 #define RTOSTWIN_PORTABLE_H
 #include <rtostwin/config.h>
+#include <rtostwin/clock.h>
 #ifdef __cplusplus
 extern "C" {
 #endif

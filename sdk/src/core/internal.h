@@ -9,4 +9,5 @@ bool rtostwin_core_running(void);
 bool rtostwin_core_initialized(void);
 uint32_t rtostwin_core_categories(void);
 rtostwin_status_t rtostwin_config_validate(const rtostwin_config_t *config);
+void rtostwin_clock_reset(void);
 #endif

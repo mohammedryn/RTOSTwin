@@ -21,3 +21,8 @@ target_include_directories(rtostwin_lock PRIVATE ${PROJECT_SOURCE_DIR}/sdk/inclu
 target_compile_definitions(rtostwin_lock PRIVATE RTOSTWIN_CMSIS_HEADER="cmsis_intrinsics.h")
 target_compile_options(rtostwin_lock PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_lock COMMAND rtostwin_lock)
+
+add_executable(rtostwin_clock test_clock.c fakes/fake_port.c)
+target_link_libraries(rtostwin_clock PRIVATE RTOSTwin::rtostwin)
+target_compile_options(rtostwin_clock PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_clock COMMAND rtostwin_clock)
