@@ -48,7 +48,7 @@ Commit: `8d7a6249efca`
 
 ## 04. refactor(bridge): relocate host pipeline and scope test discovery
 
-Commit: `pending: refactor(bridge): relocate host pipeline and scope test discovery`
+Commit: `101a0c7f31a9`
 
 **Intent and problem:** Keep host metrics tooling separate from firmware and prevent archived code from contaminating active tests.
 
@@ -59,4 +59,18 @@ Commit: `pending: refactor(bridge): relocate host pipeline and scope test discov
 **Validation:** The original and relocated bridge suites passed 15/15; root pytest passed 15/15 after reproducing archive discovery errors.
 
 **References:** [Compatibility quick start](docs/guides/legacy-quick-start.md); [pytest discovery configuration](pytest.ini); [P0 review](docs/reports/repository-cleanup-review-2026-11-09.md).
+
+## 05. refactor(examples): separate legacy FreeRTOS application sketches
+
+Commit: `pending: refactor(examples): separate legacy FreeRTOS application sketches`
+
+**Intent and problem:** Separate application sketches from reusable library sources without presenting them as complete board projects.
+
+**What changed:** Move blinky and sensor examples, replace relative library header paths with configured public includes, and describe missing board dependencies.
+
+**Design rationale and trade-offs:** Examples consume the public API rather than reaching into an implementation tree. Keeping them explicitly legacy avoids false reproducible-firmware claims until complete board builds are supplied.
+
+**Validation:** C token preservation verified both application sketches differ only in include references; native regression suites remain green.
+
+**References:** [Firmware integration guide](docs/guides/embed_rtostwin_in_stm32.md); [portable SDK plan A2-3](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
 
