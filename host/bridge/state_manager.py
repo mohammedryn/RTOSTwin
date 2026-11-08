@@ -148,7 +148,9 @@ class StateManager:
 
         if packet.packet_type == WF_TYPE_KEYFRAME:
             parsed = _parse_keyframe_payload(packet.payload)
-            if parsed is not None:
+            if (parsed is not None
+                    and struct.unpack_from("<HI", packet.payload) ==
+                    (packet.sequence_num, packet.timestamp_ticks)):
                 packet_count = self._state.packet_count
                 drop_count = self._state.drop_count
                 self._state = parsed

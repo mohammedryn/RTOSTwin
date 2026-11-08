@@ -189,3 +189,18 @@ def test_ambiguous_or_zero_interval_omits_share(timestamp, runtime):
     manager.update(keyframe())
     state = manager.update(delta(2, b"\x04" + struct.pack("<I", runtime), timestamp=timestamp))
     assert state.task_runtime_shares == {}
+
+
+@pytest.mark.parametrize("payload_offset, wire_format, mismatch", [(0, "<H", 99), (2, "<I", 999)])
+def test_keyframe_header_mismatch_is_atomic(payload_offset, wire_format, mismatch):
+    manager = StateManager()
+    before = deepcopy(manager.update(keyframe()))
+    packet = keyframe(2, 200, (("replacement", 900),))
+    payload = bytearray(packet.payload)
+    struct.pack_into(wire_format, payload, payload_offset, mismatch)
+    packet.payload = bytes(payload)
+    after = manager.update(packet)
+    assert after.tasks == before.tasks
+    assert after.timestamp_ticks == before.timestamp_ticks
+    assert not after.is_current
+    assert not manager.has_baseline
