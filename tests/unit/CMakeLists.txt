@@ -38,3 +38,10 @@ target_include_directories(rtostwin_dwt_port PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 target_compile_definitions(rtostwin_dwt_port PRIVATE RTOSTWIN_DWT_AVAILABLE=1 RTOSTWIN_DEVICE_HEADER="dwt_device.h")
 target_compile_options(rtostwin_dwt_port PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_dwt_port COMMAND rtostwin_dwt_port)
+
+
+add_executable(rtostwin_application_port test_application_port.c ${PROJECT_SOURCE_DIR}/sdk/ports/application/port.c)
+target_include_directories(rtostwin_application_port PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/sdk/ports/application)
+target_compile_definitions(rtostwin_application_port PRIVATE RTOSTWIN_APPLICATION_HEADER="bindings.example.h")
+target_compile_options(rtostwin_application_port PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_application_port COMMAND rtostwin_application_port)

@@ -65,3 +65,12 @@ cannot tear software state. The application must also make the physical guard
 read coherent. After an invalid interval: stop recording, reset the physical
 clock extension, announce its frequency/reason, then resume. Automatic recovery
 without an epoch announcement would conceal the unknown interval.
+
+
+For a fully application-owned port, compile `sdk/ports/application/port.c` with
+`RTOSTWIN_APPLICATION_HEADER` selecting the application's header. Start from
+`bindings.example.h` and implement its four callbacks. Missing headers/functions
+fail compilation/linking. This forwarding layer has no success stubs and does
+not claim to initialize hardware. Applications may instead implement the four
+port functions directly. An inline backend completion must mean its span is
+already safe to reuse; `BUSY` means it owns nothing.

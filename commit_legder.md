@@ -524,7 +524,7 @@ Commit: `07bce8cefe49`
 
 ## 38. feat(clock): add guarded timer and capability-gated DWT ports
 
-Commit: `pending: feat(clock): add guarded timer and capability-gated DWT ports`
+Commit: `12017d701287`
 
 **Intent and problem:** Provide explicit clock choices for both no-DWT and DWT Cortex-M devices without silently assuming cycle-counter support.
 
@@ -535,4 +535,18 @@ Commit: `pending: feat(clock): add guarded timer and capability-gated DWT ports`
 **Validation:** Timer test initially lacked the public clock-port header; DWT test failed to link its missing implementation. Native clock/port tests4/4 pass including wrap and unknown intervals. Arm GNU13.3.Rel1 compiles M0+ timer/core and real CMSIS5.9.0 M4 DWT probes; nm shows no atomic or ABI runtime helper references. Complete CTest19/19 and Python82/82 passed before this focused split.
 
 **References:** [Port contracts](docs/architecture/ports.md); [CMSIS5.9.0 core headers](https://github.com/ARM-software/CMSIS_5/tree/5.9.0/CMSIS/Core/Include); [PRD7.2](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
+
+## 39. feat(port): require explicit manual application bindings
+
+Commit: `pending: feat(port): require explicit manual application bindings`
+
+**Intent and problem:** Let unrelated applications supply clock, locking and nonblocking uplink functions without editing the core or inheriting hidden initialization.
+
+**What changed:** Add a small application callback forwarding port and declaration template, actual link/run smoke test and missing-header negative compile test.
+
+**Design rationale and trade-offs:** Link-time required callbacks keep ownership visible and make unsupported or missing integration fail clearly. Applications retain hardware, IRQ, scheduler and callback initialization. The template supplies declarations only, never working-looking success behavior.
+
+**Validation:** Manual binding negative compile fails with actionable missing-header diagnostic; actual port source forwards64bit time, saved-mask state and BUSY correctly in native test. Prior full suite19/19 CTest and82/82 Python includes these cases; no production change followed.
+
+**References:** [Manual application port guide](docs/architecture/ports.md); [Portable port contract](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
 
