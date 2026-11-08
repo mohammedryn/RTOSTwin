@@ -875,7 +875,7 @@ Commit: `e27ace901804`
 
 ## 63. ci(sdk): run package tests and pinned Arm consumer links
 
-Commit: `pending: ci(sdk): run package tests and pinned Arm consumer links`
+Commit: `5ba4b3db6ba7`
 
 **Intent and problem:** Make CI exercise the actual portable package boundaries in addition to the relocated bridge/native baseline.
 
@@ -886,4 +886,18 @@ Commit: `pending: ci(sdk): run package tests and pinned Arm consumer links`
 **Validation:** Local Windows native/package and seven Arm installed-consumer checks pass; official Linux archive checksum was verified against published metadata. Workflow syntax/diff reviewed. Remote Linux/Windows CI has not executed because nothing was pushed.
 
 **References:** [Dependency lock](dependencies.lock.json); [Local cross verification](tools/verify_cross_builds.py); [CI workflow](.github/workflows/ci.yml).
+
+## 64. docs(cli): capture the requested source integration advisor
+
+Commit: `pending: docs(cli): capture the requested source integration advisor`
+
+**Intent and problem:** Preserve the user request for CLI guidance on call placement and bottleneck investigation while the approved SDK work continues.
+
+**What changed:** Record a proposed local read-only advisor, evidence-based file/line suggestions, runtime-measurement limits and the requirement that telemetry never waits on transport in normal RTOS work.
+
+**Design rationale and trade-offs:** Static source clues can suggest where to measure but cannot prove runtime bottlenecks. Recording a separate extension prevents silently expanding the original22task completion claims or advertising unimplemented scanning. Firmware edits remain explicit and reviewable.
+
+**Validation:** Documentation-only capture checked against the conversation; no new scanner command or runtime behavior is claimed.
+
+**References:** [Source advisor request](docs/design/source-advisor-request.md); [Existing SDK plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
 
