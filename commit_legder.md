@@ -819,7 +819,7 @@ Commit: `b94e01d5080c`
 
 ## 59. build(sdk): install matching headers and exported CMake targets
 
-Commit: `pending: build(sdk): install matching headers and exported CMake targets`
+Commit: `f6ba189eff50`
 
 **Intent and problem:** Let an unrelated application consume a configured SDK archive through find_package or source integration without silently changing its ABI.
 
@@ -830,4 +830,18 @@ Commit: `pending: build(sdk): install matching headers and exported CMake target
 **Validation:** The external consumer initially failed to find the absent package. Installation now builds/links/runs through paths with spaces using a32slot package; wrong capacities/fingerprint fail. Correct expected fingerprint initially failed and is now green after32bit masking. Package tests4/4 and CTest20/20 pass; graph refreshed. Arm package matrix and explicit v1 target are the next A3-1 increments.
 
 **References:** [Build/consumer guide](docs/guides/building.md); [CMake package export documentation](https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html); [A3-1 plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
+
+## 60. fix(abi): use fixed-width public status storage
+
+Commit: `pending: fix(abi): use fixed-width public status storage`
+
+**Intent and problem:** Keep the public status/poll layout stable under Arm compilers that use short enums by default.
+
+**What changed:** Replace compiler-dependent public enum storage with uint32_t plus named enum constants, and add a short-enum compilation/layout regression.
+
+**Design rationale and trade-offs:** The earlier enum-width rejection prevented valid pinned Arm builds. Fixed-width storage provides the intended portable ABI without forcing enum compiler flags onto applications or kernel dependencies. Status numbers and runtime configuration semantics remain unchanged.
+
+**Validation:** Actual M0 package build failed the enum guard; native -fshort-enums test also failed status/poll layout assertions. After the fix all7native package tests pass and the seven-CPU installed-consumer matrix is rerunning.
+
+**References:** [Portable ABI contract](docs/architecture/portable-api.md); [C99 public widths](sdk/include/rtostwin/types.h); [A3 package validation](tests/cli/test_package.py).
 

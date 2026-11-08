@@ -30,8 +30,8 @@ If built, the installed optional adapter is `RTOSTwin::freertos`.
 The configured record/frame/category capacities travel with the target and
 installed headers. Conflicting application macros or a generated expected
 fingerprint fail compilation. Runtime ABI/size/token validation remains active.
-Short-enum compilation is rejected because public enum layout is part of the
-ABI. Arm package consumption additionally checks pointer width and selected
+Status storage is uint32_t, independent of compiler enum layout. Arm package
+consumption additionally checks pointer width and selected
 CPU/FPU/float ABI; use the matching toolchain/configuration for the consumer.
 Do not mix the modern and v1 lifecycle implementations in one image.
 

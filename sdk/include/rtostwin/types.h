@@ -9,7 +9,9 @@
 extern "C" {
 #endif
 
-typedef enum {
+/* Public ABI storage is fixed even when the compiler uses short enums. */
+typedef uint32_t rtostwin_status_t;
+enum {
     RTOSTWIN_STATUS_OK = 0,
     RTOSTWIN_STATUS_INVALID,
     RTOSTWIN_STATUS_NOT_READY,
@@ -17,8 +19,7 @@ typedef enum {
     RTOSTWIN_STATUS_FULL,
     RTOSTWIN_STATUS_UNSUPPORTED,
     RTOSTWIN_STATUS_CONFIG_MISMATCH
-} rtostwin_status_t;
-typedef char rtostwin_status_requires_32_bit_enum[(sizeof(rtostwin_status_t) == 4u) ? 1 : -1];
+};
 
 typedef struct {
     uint16_t abi_version;

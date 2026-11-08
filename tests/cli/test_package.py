@@ -65,3 +65,14 @@ def test_matching_generated_fingerprint_compiles(tmp_path):
                  "-DRTOSTWIN_EXPECTED_CONFIG_FINGERPRINT=" + str(fingerprint),
                  "-c", source, "-o", tmp_path / "probe.o")
     require_pass(result)
+
+
+def test_public_status_layout_is_fixed_with_short_enums(tmp_path):
+    compiler = shutil.which("gcc")
+    assert compiler
+    source = tmp_path / "status.c"
+    source.write_text('#include <rtostwin/types.h>\n'
+                      'typedef char status_width[(sizeof(rtostwin_status_t)==4)?1:-1];\n'
+                      'typedef char poll_width[(sizeof(rtostwin_poll_result_t)==8)?1:-1];\n', encoding="utf-8")
+    require_pass(run(compiler, "-std=c99", "-fshort-enums", "-I", ROOT / "sdk/include",
+                     "-c", source, "-o", tmp_path / "status.o"))
