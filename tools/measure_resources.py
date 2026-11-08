@@ -218,7 +218,17 @@ def _attribute_map(image, path, selectors):
     sections = []
     matched, seen, pending = set(), {}, None
     parsed = 0
+    output_section = None
     for line in text.splitlines():
+        # GNU ld output sections begin at column zero; input rows are indented.
+        output_match = re.match(r"^(\.[^\s]+)(?:\s+0x[0-9a-fA-F]+\s+0x[0-9a-fA-F]+(?:\s.*)?)?\s*$", line)
+        if output_match:
+            candidates = [s for s in image.sections if s.name == output_match.group(1)]
+            if len(candidates) > 1:
+                raise ValueError("Ambiguous ELF output-section identity in map")
+            output_section = candidates[0] if candidates else None
+            pending = None
+            continue
         match = row_pattern.match(line)
         if match:
             section_name, addr, size, obj = match.groups()
@@ -235,13 +245,21 @@ def _attribute_map(image, path, selectors):
         address, size = int(addr, 16), int(size, 16)
         if not size:
             continue
-        containers = [s for s in image.sections if s.flags & 2 and s.address <= address
-                      and address + size <= s.address + s.size]
-        if not containers:
+        if output_section is not None:
+            if not output_section.flags & 2:
+                continue  # A nonallocated output can overlap flash-at-zero VMAs.
+            container_candidates = [output_section]
+        else:
+            # Headerless fixture/maps cannot use address overlap to override an
+            # explicitly identified nonallocated section. Such rows have no cost.
             if any(not s.flags & 2 and (section_name == s.name or section_name.startswith(s.name + "."))
                    and s.address <= address and address + size <= s.address + s.size for s in image.sections):
-                continue  # Debug/attribute/comment sections have no load/runtime footprint.
-            raise ValueError(f"Map allocation outside ELF allocated sections: {section_name} {obj}")
+                continue
+            container_candidates = image.sections
+        containers = [s for s in container_candidates if s.flags & 2 and s.address <= address
+                      and address + size <= s.address + s.size]
+        if not containers:
+            raise ValueError(f"Map allocation outside ELF allocated output section: {section_name} {obj}")
         if len(containers) != 1:
             raise ValueError("Ambiguous map allocation in overlapping ELF sections")
         parsed += 1

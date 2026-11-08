@@ -327,3 +327,50 @@ SECTIONS {
     evidence = audit.audit_allocations([source], tmp_path / "enabled.elf")
     assert evidence.undefined_symbol_evidence["allocation_symbols"] == []
     assert evidence.runtime_interposition_evidence["status"] == "not-run"
+
+
+def elf32_at_zero_with_comment(path):
+    """Valid flash-zero image; nonallocated comment bytes share .text's address."""
+    elf32(path)
+    blob = bytearray(path.read_bytes())
+    names = b"\0.text\0.data\0.bss\0.noinit\0.shstrtab\0.comment\0"
+    blob[0x180:0x180 + len(names)] = names
+    blob[48:50] = struct.pack("<H", 7)
+    blob[24:28] = struct.pack("<I", 0)
+    blob[60:68] = struct.pack("<II", 0, 0)
+    blob[96:100] = struct.pack("<I", 16)
+    blob[0x200 + 40 + 12:0x200 + 40 + 16] = struct.pack("<I", 0)
+    blob[0x200 + 5 * 40 + 20:0x200 + 5 * 40 + 24] = struct.pack("<I", len(names))
+    blob.extend(struct.pack("<IIIIIIIIII", 36, 1, 0, 0, 0x170, 4, 0, 0, 1, 0))
+    path.write_bytes(blob)
+    return path
+
+
+@pytest.mark.parametrize("with_output_context", [False, True])
+def test_flash_zero_map_never_attributes_nonallocated_comment_bytes(tmp_path, with_output_context):
+    tool = load_tool("measure_resources")
+    image = elf32_at_zero_with_comment(tmp_path / "zero.elf")
+    map_path = tmp_path / "zero.map"
+    map_path.write_text("Linker script and memory map\n" +
+                        (".text 0x0 0x10\n" if with_output_context else "") +
+                        " .text.start 0x0 0x10 application.o\n" +
+                        (".comment 0x0 0x4\n" if with_output_context else "") +
+                        " .comment 0x0 0x4 sdk/lifecycle.o\n")
+    report = tool.measure_resources(image, image, map_path=map_path, baseline_map_path=map_path)
+    assert report.linked.flash_bytes == 20
+    assert report.attribution["enabled"]["usage"]["flash_bytes"] == 0
+    assert report.attribution["enabled"]["matched_objects"] == []
+
+
+def test_map_output_context_controls_nonallocated_input_rows(tmp_path):
+    tool = load_tool("measure_resources")
+    image = elf32_at_zero_with_comment(tmp_path / "zero.elf")
+    map_path = tmp_path / "zero.map"
+    map_path.write_text("""Linker script and memory map
+.text 0x0 0x10
+ .text.start 0x0 0x10 application.o
+.comment 0x0 0x4
+ .metadata.custom 0x0 0x4 sdk/lifecycle.o
+""")
+    report = tool.measure_resources(image, image, map_path=map_path, baseline_map_path=map_path)
+    assert report.attribution["enabled"]["usage"]["flash_bytes"] == 0
