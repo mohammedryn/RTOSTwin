@@ -749,7 +749,7 @@ Commit: `7db7b554ca67`
 
 ## 54. fix(tools): recognize dotless map output sections
 
-Commit: `pending: fix(tools): recognize dotless map output sections`
+Commit: `80f00e1e302c`
 
 **Intent and problem:** accept arbitrary nonwhitespace output-section names at column zero, then resolve their exact identity against ELF sections using the existing checked candidate/ambiguity logic. The input-row scope and all accounting semantics remain unchanged.
 
@@ -760,4 +760,18 @@ Commit: `pending: fix(tools): recognize dotless map output sections`
 **Validation:** RED command: `python -m pytest tests/cli/test_resource_tools.py -q -k dotless` — 2 failed, 24 deselected; both reproduced `ValueError: Map allocation outside ELF allocated output section: .data.control sdk/lifecycle.o`. GREEN command: external ARM_NONE_EABI_GCC configured, `python -m pytest tests/cli/test_resource_tools.py -q` — 26 passed in 1.38 s, including flash-at-zero nonallocation, ELF overflow boundaries, real Arm link/objdump and wrapper coverage. No full-suite repeat requested for this narrow map-header fix; prior final full suite remains 104 passed before these two new cases. Validation: `git diff --check` passed; `graphify update .` passed (525 nodes/839 edges); `python tools/check_repository.py --graph` passed (525 nodes/86 current source paths; 394 original paths/262 immutable files/62 links/11 native source lists). Worktree clean; generated graph ignored/unstaged.
 
 **References:** round-2 scoped Important finding; GNU ld arbitrary output-section naming; ELF section-name table identity.
+
+## 55. fix(build): include the reference M0 kernel assembly port
+
+Commit: `pending: fix(build): include the reference M0 kernel assembly port`
+
+**Intent and problem:** Link the actual FreeRTOS11.1.0 M0 port rather than relying on CM4-only source assumptions.
+
+**What changed:** Explicitly disable optional MPU in the reference configuration and include portasm.c when supplied by the pinned kernel port.
+
+**Design rationale and trade-offs:** The11.1 M0 port separates handler/mask assembly into a second source and requires an MPU choice. Explicit configuration and source coverage resolve the real link errors without inventing mask/scheduler stubs or modifying upstream sources.
+
+**Validation:** The MSPM0 build exposed missing configENABLE_MPU and unresolved ulSetInterruptMask/vClearInterruptMask/vStartFirstTask. With these corrections and the board DriverLib dependency, real M0+ ELF/BIN links. The existing F401 image rebuilds unchanged at5412text/12data/4408bss.
+
+**References:** [FreeRTOS11.1.0 ARM_CM0 port](https://github.com/FreeRTOS/FreeRTOS-Kernel/tree/V11.1.0/portable/GCC/ARM_CM0); [Reference configuration](examples/common/freertos/FreeRTOSConfig.h).
 

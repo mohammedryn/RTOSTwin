@@ -23,6 +23,9 @@ function(rtostwin_add_reference_kernel port_name)
   add_library(reference_kernel STATIC
     "${FREERTOS_KERNEL_PATH}/tasks.c" "${FREERTOS_KERNEL_PATH}/list.c"
     "${FREERTOS_KERNEL_PATH}/queue.c" "${FREERTOS_PORT_DIR}/port.c")
+  if(EXISTS "${FREERTOS_PORT_DIR}/portasm.c")
+    target_sources(reference_kernel PRIVATE "${FREERTOS_PORT_DIR}/portasm.c")
+  endif()
   target_include_directories(reference_kernel PUBLIC
     "${FREERTOS_KERNEL_PATH}/include" "${FREERTOS_PORT_DIR}" "${FREERTOS_CONFIG_DIR}")
   target_compile_definitions(reference_kernel PUBLIC

@@ -21,6 +21,7 @@
 #define configUSE_TRACE_FACILITY 1
 #define configSUPPORT_STATIC_ALLOCATION 1
 #define configSUPPORT_DYNAMIC_ALLOCATION 0
+#define configENABLE_MPU 0
 #define configCHECK_FOR_STACK_OVERFLOW 2
 #define configUSE_MUTEXES 1
 #define configUSE_RECURSIVE_MUTEXES 1
