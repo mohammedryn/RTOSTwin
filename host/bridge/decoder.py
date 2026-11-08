@@ -16,6 +16,8 @@ CRC_POLY = 0x1021
 CRC_INIT = 0xFFFF
 HEADER_INFO_SIZE = 10
 CRC_SIZE = 2
+MAX_FRAME_SIZE = 512
+MAX_PAYLOAD_SIZE = MAX_FRAME_SIZE - 2 - HEADER_INFO_SIZE - CRC_SIZE
 
 
 def crc16_ccitt(data: bytes, initial: int = CRC_INIT) -> int:
@@ -115,7 +117,10 @@ class PacketDecoder:
                     self._reset_machine()
                     return None
 
-                if version != PROTOCOL_VERSION:
+                if (version != PROTOCOL_VERSION
+                        or self._pkt_type not in (0x01, 0x02, 0x03)
+                        or self._expected_payload_len > MAX_PAYLOAD_SIZE):
+                    self._drop_count += 1
                     self._reset_machine()
                     return None
 

@@ -1,5 +1,8 @@
 import os
 import sys
+import struct
+
+import pytest
 
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
@@ -69,3 +72,32 @@ def test_decoder_resync_after_garbage(valid_packet_bytes):
 
     assert len(packets) == 1
     assert packets[0].sequence_num == 0x1235
+
+
+@pytest.mark.parametrize("advertised_length", [499, 65535])
+def test_oversize_rejected_before_buffer_growth(advertised_length, valid_packet_bytes):
+    decoder = PacketDecoder()
+    header = b"\xaa\x55" + struct.pack("<BBHIH", 1, 1, 10, 100, advertised_length)
+    assert decoder.feed_bytes(header) == []
+    assert decoder.drop_count == 1
+    for _ in range(600):
+        decoder.feed_byte(0)
+        assert len(decoder._payload_buffer) <= 498
+    assert len(decoder.feed_bytes(valid_packet_bytes)) == 1
+
+
+def test_maximum_device_info_frame_and_next_frame(valid_packet_bytes):
+    payload = bytes(498)
+    header = struct.pack("<BBHIH", 1, 3, 10, 100, len(payload))
+    frame = b"\xaa\x55" + header + payload + struct.pack("<H", crc16_ccitt(header + payload))
+    packets = PacketDecoder().feed_bytes(frame + valid_packet_bytes)
+    assert [packet.packet_type for packet in packets] == [3, 1]
+    assert packets[0].payload == payload
+
+
+@pytest.mark.parametrize("version, packet_type", [(2, 1), (1, 255)])
+def test_invalid_header_is_counted_and_recovers(version, packet_type, valid_packet_bytes):
+    decoder = PacketDecoder()
+    header = b"\xaa\x55" + struct.pack("<BBHIH", version, packet_type, 10, 100, 0)
+    assert len(decoder.feed_bytes(header + valid_packet_bytes)) == 1
+    assert decoder.drop_count == 1
