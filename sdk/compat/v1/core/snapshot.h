@@ -12,7 +12,13 @@
  * internal RTOS state and passed to the Encoder.
  */
 
-#define MAX_TASKS              16
+#ifndef RTOSTWIN_V1_MAX_TASKS
+#define RTOSTWIN_V1_MAX_TASKS 15
+#endif
+#if RTOSTWIN_V1_MAX_TASKS < 1 || RTOSTWIN_V1_MAX_TASKS > 15
+#error "v1 emitters support 1 through 15 tasks; nibble 0xF is reserved"
+#endif
+#define MAX_TASKS RTOSTWIN_V1_MAX_TASKS
 #define TASK_NAME_MAX_LEN      16
 
 /**

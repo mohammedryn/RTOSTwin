@@ -136,7 +136,7 @@ uint16_t encoder_encode(const full_snapshot_t *current,
     uint16_t ptr = 0u;
     uint8_t task_count;
 
-    if ((current == NULL) || (out_buf == NULL)) {
+    if ((current == NULL) || (out_buf == NULL) || (current->task_count > MAX_TASKS)) {
         return 0u;
     }
 

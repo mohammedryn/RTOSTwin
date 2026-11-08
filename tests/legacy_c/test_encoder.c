@@ -75,6 +75,16 @@ static void test_task_topology_change_forces_keyframe(void)
     assert(encoder_last_was_keyframe() == true);
 }
 
+static void test_v1_rejects_16_delta_tasks(void)
+{
+    full_snapshot_t snap;
+    uint8_t buf[512];
+    encoder_init();
+    zero_snapshot(&snap);
+    snap.task_count = 16u;
+    assert(encoder_encode(&snap, buf, sizeof(buf), true) == 0u);
+}
+
 int main(void)
 {
     printf("--- Running Encoder Unit Tests ---\n\n");
@@ -86,6 +96,7 @@ int main(void)
     printf("  [PASS] Delta memory tags\n");
 
     test_task_topology_change_forces_keyframe();
+    test_v1_rejects_16_delta_tasks();
     printf("  [PASS] Topology change forces keyframe\n");
 
     printf("\nALL ENCODER TESTS PASSED\n");

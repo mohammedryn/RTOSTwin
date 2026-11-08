@@ -146,7 +146,7 @@ Commit: `78759dbbd81b`
 
 ## 11. build(repo): run canonical host suites and repository contracts in CI
 
-Commit: `pending: build(repo): run canonical host suites and repository contracts in CI`
+Commit: `f7839e46e1fa`
 
 **Intent and problem:** Replace obsolete runtime paths and misleading compile checks with executable baseline automation.
 
@@ -157,4 +157,18 @@ Commit: `pending: build(repo): run canonical host suites and repository contract
 **Validation:** CMake/Ninja/CTest 8/8, Python 15/15, repository contracts and current source audit passed locally. Remote CI and Docker execution are not claimed.
 
 **References:** [Dependencies](docs/guides/dependencies.md); [manifest](tools/legacy_test_manifest.json); [Actions checkout](https://github.com/actions/checkout); [Actions Python](https://github.com/actions/setup-python).
+
+## 12. fix(v1): reject task counts reserved by system delta tags
+
+Commit: `pending: fix(v1): reject task counts reserved by system delta tags`
+
+**Intent and problem:** Prevent a sixteenth task from being accepted by a delta-capable emitter when its task nibble collides with system tags.
+
+**What changed:** Default the configured emitter limit to 15, reject invalid configured limits at compile time and reject oversized snapshots before encoding. Leave frozen protocol fixtures and historical 16-task reader compatibility intact.
+
+**Design rationale and trade-offs:** Rejecting an unrepresentable configuration is safer than emitting a task that silently stops receiving deltas. The frozen v1 specification is retained and implementation notes are separate. A larger index requires a new protocol.
+
+**Validation:** Both regressions failed before the fix: 16-task snapshot was encoded and invalid configuration compiled. After the fix: native suites 8/8, root pytest 16/16, repository checks and AST refresh passed.
+
+**References:** [Frozen v1 delta tags](docs/protocol/v1.md); [PRD A1](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [current notes](docs/protocol/v1-implementation.md).
 
