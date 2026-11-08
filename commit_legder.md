@@ -1155,7 +1155,7 @@ Commit: `2b1309c3f7bb`
 
 ## 83. fix(recorder): preserve clock epochs for queued records
 
-Commit: `pending: fix(recorder): preserve clock epochs for queued records`
+Commit: `e2623f13e360`
 
 **Intent and problem:** Prevent records acquired before a clock change from being decoded using a later frequency.
 
@@ -1166,4 +1166,18 @@ Commit: `pending: fix(recorder): preserve clock epochs for queued records`
 **Validation:** The new regression initially failed to compile because the required epoch interfaces were absent. Native CTest 25/25, full Python 204 passed/one Windows privilege skip, all four WSL ASan/UBSan recorder suites and repository checks pass. Raw old ticks/epochs survive two frequency changes without relabeling.
 
 **References:** [Queued clock-context contract](docs/protocol/v2.md); [Recorder storage](docs/architecture/recorder.md); [Epoch regression](tests/unit/test_record_epochs.c).
+
+## 84. refactor(transport): build frames outside interrupt-masked sections
+
+Commit: `pending: refactor(transport): build frames outside interrupt-masked sections`
+
+**Intent and problem:** Provide owned static frame construction without encoding, CRC or frame-length copying while interrupts are masked.
+
+**What changed:** Add explicit BUILDING reservation/commit/abort transitions to the two fixed slots. Preserve the queue API through an unmasked copy and retain immutable READY/IN_FLIGHT ownership. Reject reinitialization while construction owns storage.
+
+**Design rationale and trade-offs:** Small saved-mask transitions publish ownership; a single serialized task consumer builds bytes with interrupts enabled before READY publication. This follows the frozen ownership contract and avoids a third frame-sized stack/static buffer.
+
+**Validation:** New builder test initially failed for absent interfaces, then passed reservation, abort, double-reservation, invalid commit, in-flight immutability and second-slot ordering. All 26 native suites pass; full Python 204 passed/one Windows privilege skip. Repository and previous ownership regressions remain green.
+
+**References:** [Wire ownership contract](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [Builder regression](tests/unit/test_frame_builder.c); [Transfer state machine](sdk/src/core/transfer.c).
 
