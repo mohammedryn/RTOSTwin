@@ -805,7 +805,7 @@ Commit: `c30d8f447739`
 
 ## 58. docs(sdk): record reference builds and current software gates
 
-Commit: `pending: docs(sdk): record reference builds and current software gates`
+Commit: `b94e01d5080c`
 
 **Intent and problem:** Provide current, attributable build evidence without presenting native/link results as board or resource-budget proof.
 
@@ -816,4 +816,18 @@ Commit: `pending: docs(sdk): record reference builds and current software gates`
 **Validation:** Both pinned reference images rebuilt; GNU size/readelf and SHA256 captured; repository preservation/link/source checks pass. Current full software runs20CTest/117Python pass.
 
 **References:** [Current progress](docs/reports/portable-sdk-progress.md); [Initial A2 build evidence](evidence/portable-sdk/builds/2026-11-09-a2-initial.json).
+
+## 59. build(sdk): install matching headers and exported CMake targets
+
+Commit: `pending: build(sdk): install matching headers and exported CMake targets`
+
+**Intent and problem:** Let an unrelated application consume a configured SDK archive through find_package or source integration without silently changing its ABI.
+
+**What changed:** Install public/generated headers and archive, export RTOSTwin::rtostwin and optional FreeRTOS adapter, validate package architecture/configuration and add a real external consumer with space-path and mismatch tests.
+
+**Design rationale and trade-offs:** The generated build configuration travels with the archive; compile-time conflicts fail before a misleading image, with runtime validation retained. Explicit32bit fingerprint masking makes preprocessor and C arithmetic agree; a correct-fingerprint regression exposed that mismatch before correction. Public enum width is checked to reject short-enum ABI changes.
+
+**Validation:** The external consumer initially failed to find the absent package. Installation now builds/links/runs through paths with spaces using a32slot package; wrong capacities/fingerprint fail. Correct expected fingerprint initially failed and is now green after32bit masking. Package tests4/4 and CTest20/20 pass; graph refreshed. Arm package matrix and explicit v1 target are the next A3-1 increments.
+
+**References:** [Build/consumer guide](docs/guides/building.md); [CMake package export documentation](https://cmake.org/cmake/help/latest/guide/importing-exporting/index.html); [A3-1 plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
 

@@ -2,6 +2,9 @@
 #define RTOSTWIN_CONFIG_H
 
 #include <rtostwin/types.h>
+#if defined(RTOSTWIN_USE_BUILD_CONFIG) && RTOSTWIN_USE_BUILD_CONFIG
+#include <rtostwin/build_config.h>
+#endif
 
 #define RTOSTWIN_ABI_VERSION 1u
 #define RTOSTWIN_CATEGORY_APPLICATION UINT32_C(1)
@@ -24,9 +27,12 @@
 
 /* Versioned compile-time compatibility token, not a cryptographic identity.
  * The build manifest additionally records the full normalized config digest. */
-#define RTOSTWIN_CONFIG_FINGERPRINT (UINT32_C(0x52540101) ^ \
+#define RTOSTWIN_CONFIG_FINGERPRINT ((UINT32_C(0x52540101) ^ \
     (RTOSTWIN_RECORD_CAPACITY * UINT32_C(0x9e3779b1)) ^ \
-    (RTOSTWIN_FRAME_BYTES * UINT32_C(0x85ebca6b)) ^ RTOSTWIN_COMPILED_CATEGORIES)
+    (RTOSTWIN_FRAME_BYTES * UINT32_C(0x85ebca6b)) ^ RTOSTWIN_COMPILED_CATEGORIES) & UINT32_C(0xffffffff))
+#if defined(RTOSTWIN_EXPECTED_CONFIG_FINGERPRINT) && RTOSTWIN_EXPECTED_CONFIG_FINGERPRINT != RTOSTWIN_CONFIG_FINGERPRINT
+#error "Generated configuration fingerprint conflicts with the SDK build"
+#endif
 #define RTOSTWIN_CONFIG_INIT { RTOSTWIN_ABI_VERSION, \
     (uint16_t)sizeof(rtostwin_config_t), RTOSTWIN_CONFIG_FINGERPRINT, \
     RTOSTWIN_COMPILED_CATEGORIES }

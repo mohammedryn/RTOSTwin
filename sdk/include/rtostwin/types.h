@@ -18,6 +18,7 @@ typedef enum {
     RTOSTWIN_STATUS_UNSUPPORTED,
     RTOSTWIN_STATUS_CONFIG_MISMATCH
 } rtostwin_status_t;
+typedef char rtostwin_status_requires_32_bit_enum[(sizeof(rtostwin_status_t) == 4u) ? 1 : -1];
 
 typedef struct {
     uint16_t abi_version;

@@ -7,7 +7,11 @@ add_library(rtostwin_freertos STATIC src/adapter.c)
 add_library(RTOSTwin::freertos ALIAS rtostwin_freertos)
 target_link_libraries(rtostwin_freertos PUBLIC RTOSTwin::rtostwin)
 target_include_directories(rtostwin_freertos PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_include_directories(rtostwin_freertos PRIVATE
   "${FREERTOS_KERNEL_PATH}/include" "${FREERTOS_PORT_DIR}" "${FREERTOS_CONFIG_DIR}")
 target_compile_options(rtostwin_freertos PRIVATE -Wall -Wextra -Werror)
+set_target_properties(rtostwin_freertos PROPERTIES EXPORT_NAME freertos)
+install(TARGETS rtostwin_freertos EXPORT RTOSTwinTargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(FILES include/rtostwin_freertos.h DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})

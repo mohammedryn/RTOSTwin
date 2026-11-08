@@ -1,0 +1,42 @@
+# Building and consuming the SDK
+
+Use CMake3.24+, Ninja and the [pinned dependencies](dependencies.md). Normal
+builds are offline after provisioning. Native checks use `host-debug`; actual
+reference firmware commands are in the [F401](../../examples/stm32f401re/README.md)
+and [MSPM0](../../examples/ti_mspm0g3507/README.md) guides.
+
+For a native SDK package:
+
+```text
+cmake -S . -B "build/sdk build" -G Ninja -DBUILD_TESTING=OFF -DCMAKE_BUILD_TYPE=MinSizeRel -DRTOSTWIN_RECORD_CAPACITY=16 -DRTOSTWIN_FRAME_BYTES=128
+cmake --build "build/sdk build"
+cmake --install "build/sdk build" --prefix "build/sdk install"
+```
+
+The install contains the archive, public headers, matching generated build
+configuration and CMake package files. A consumer uses:
+
+```cmake
+find_package(RTOSTwin CONFIG REQUIRED)
+target_link_libraries(application PRIVATE RTOSTwin::rtostwin)
+```
+
+Supply the install prefix via `CMAKE_PREFIX_PATH`. For a source build, use
+`add_subdirectory(path/to/RTOSTwin/sdk)` and link the same target name. The
+application supplies the four [port functions](../architecture/ports.md).
+FreeRTOS is optional; its selected kernel/configuration remain application-owned.
+If built, the installed optional adapter is `RTOSTwin::freertos`.
+
+The configured record/frame/category capacities travel with the target and
+installed headers. Conflicting application macros or a generated expected
+fingerprint fail compilation. Runtime ABI/size/token validation remains active.
+Short-enum compilation is rejected because public enum layout is part of the
+ABI. Arm package consumption additionally checks pointer width and selected
+CPU/FPU/float ABI; use the matching toolchain/configuration for the consumer.
+Do not mix the modern and v1 lifecycle implementations in one image.
+
+The native integration tests install a32slot package, link and run a separate
+consumer through paths with spaces, and reject mismatching capacities/fingerprint.
+Core archives for seven Cortex-M selections have compiled; package/firmware
+linking, physical board behavior and resource measurements are separate evidence.
+The initial board guides clearly describe which physical backends are pending.

@@ -1,8 +1,44 @@
+set(RTOSTWIN_SDK_VERSION 0.2.0)
+set(RTOSTWIN_RECORD_CAPACITY 16 CACHE STRING "Compiled event slots")
+set(RTOSTWIN_FRAME_BYTES 128 CACHE STRING "Compiled frame buffer bytes")
+set(RTOSTWIN_COMPILED_CATEGORIES 1 CACHE STRING "Compiled category mask")
+foreach(setting RTOSTWIN_RECORD_CAPACITY RTOSTWIN_FRAME_BYTES RTOSTWIN_COMPILED_CATEGORIES)
+  if(NOT "${${setting}}" MATCHES "^(0x[0-9a-fA-F]+|[0-9]+)$")
+    message(FATAL_ERROR "${setting} must be an unsigned integer")
+  endif()
+  math(EXPR ${setting} "${${setting}}")
+endforeach()
+if(RTOSTWIN_RECORD_CAPACITY LESS 1 OR RTOSTWIN_RECORD_CAPACITY GREATER 65535 OR
+   RTOSTWIN_FRAME_BYTES LESS 54 OR RTOSTWIN_FRAME_BYTES GREATER 65535 OR
+   RTOSTWIN_COMPILED_CATEGORIES LESS 0 OR RTOSTWIN_COMPILED_CATEGORIES GREATER 4294967295)
+  message(FATAL_ERROR "SDK capacities/category mask exceed their public field limits")
+endif()
+set(RTOSTWIN_BUILD_IS_ARM 0)
+set(RTOSTWIN_BUILD_HARD_FLOAT 0)
+set(RTOSTWIN_PACKAGE_CPU native)
+set(RTOSTWIN_PACKAGE_FLOAT_ABI native)
+set(RTOSTWIN_PACKAGE_FPU "")
+if(DEFINED RTOSTWIN_CPU)
+  set(RTOSTWIN_BUILD_IS_ARM 1)
+  set(RTOSTWIN_PACKAGE_CPU "${RTOSTWIN_CPU}")
+  set(RTOSTWIN_PACKAGE_FLOAT_ABI "${RTOSTWIN_FLOAT_ABI}")
+  set(RTOSTWIN_PACKAGE_FPU "${RTOSTWIN_FPU}")
+  if(RTOSTWIN_FLOAT_ABI STREQUAL "hard")
+    set(RTOSTWIN_BUILD_HARD_FLOAT 1)
+  endif()
+endif()
+configure_file(cmake/build_config.h.in generated/include/rtostwin/build_config.h @ONLY)
+
+include(GNUInstallDirs)
+include(CMakePackageConfigHelpers)
 add_library(rtostwin STATIC
   src/core/lifecycle.c src/core/config.c src/core/stats.c src/core/transfer.c src/core/clock.c)
 add_library(RTOSTwin::rtostwin ALIAS rtostwin)
 target_include_directories(rtostwin PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/generated/include>
+  $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
+target_compile_definitions(rtostwin PUBLIC RTOSTWIN_USE_BUILD_CONFIG=1)
 target_compile_features(rtostwin PUBLIC c_std_99)
 target_compile_options(rtostwin PRIVATE -Wall -Wextra -Werror)
 
@@ -14,3 +50,17 @@ option(RTOSTWIN_BUILD_FREERTOS_ADAPTER "Build the optional versioned FreeRTOS ad
 if(RTOSTWIN_BUILD_FREERTOS_ADAPTER)
   add_subdirectory(adapters/freertos)
 endif()
+
+install(TARGETS rtostwin EXPORT RTOSTwinTargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
+install(DIRECTORY include/rtostwin DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/generated/include/rtostwin/build_config.h"
+  DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/rtostwin)
+configure_package_config_file(cmake/RTOSTwinConfig.cmake.in
+  "${CMAKE_CURRENT_BINARY_DIR}/RTOSTwinConfig.cmake"
+  INSTALL_DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/RTOSTwin)
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/RTOSTwinConfigVersion.cmake"
+  VERSION ${RTOSTWIN_SDK_VERSION} COMPATIBILITY SameMajorVersion)
+install(EXPORT RTOSTwinTargets NAMESPACE RTOSTwin:: DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/RTOSTwin)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/RTOSTwinConfig.cmake"
+  "${CMAKE_CURRENT_BINARY_DIR}/RTOSTwinConfigVersion.cmake"
+  DESTINATION ${CMAKE_INSTALL_LIBDIR}/cmake/RTOSTwin)

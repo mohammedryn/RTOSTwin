@@ -1,0 +1,36 @@
+#ifndef RTOSTWIN_BUILD_CONFIG_H
+#define RTOSTWIN_BUILD_CONFIG_H
+
+#if defined(RTOSTWIN_RECORD_CAPACITY) && RTOSTWIN_RECORD_CAPACITY != @RTOSTWIN_RECORD_CAPACITY@
+#error "Record capacity conflicts with the compiled SDK archive"
+#endif
+#if defined(RTOSTWIN_FRAME_BYTES) && RTOSTWIN_FRAME_BYTES != @RTOSTWIN_FRAME_BYTES@
+#error "Frame capacity conflicts with the compiled SDK archive"
+#endif
+#if defined(RTOSTWIN_COMPILED_CATEGORIES) && RTOSTWIN_COMPILED_CATEGORIES != @RTOSTWIN_COMPILED_CATEGORIES@
+#error "Categories conflict with the compiled SDK archive"
+#endif
+#ifndef RTOSTWIN_RECORD_CAPACITY
+#define RTOSTWIN_RECORD_CAPACITY @RTOSTWIN_RECORD_CAPACITY@u
+#endif
+#ifndef RTOSTWIN_FRAME_BYTES
+#define RTOSTWIN_FRAME_BYTES @RTOSTWIN_FRAME_BYTES@u
+#endif
+#ifndef RTOSTWIN_COMPILED_CATEGORIES
+#define RTOSTWIN_COMPILED_CATEGORIES @RTOSTWIN_COMPILED_CATEGORIES@u
+#endif
+
+#if @RTOSTWIN_BUILD_IS_ARM@
+#if !defined(__arm__) && !defined(__thumb__)
+#error "This SDK archive requires an Arm consumer"
+#endif
+#if @RTOSTWIN_BUILD_HARD_FLOAT@ && !defined(__ARM_PCS_VFP)
+#error "This SDK archive requires the hard float ABI"
+#endif
+#if !@RTOSTWIN_BUILD_HARD_FLOAT@ && defined(__ARM_PCS_VFP)
+#error "This SDK archive requires a base float ABI"
+#endif
+#elif defined(__arm__) || defined(__thumb__)
+#error "A native SDK archive cannot be used by an Arm consumer"
+#endif
+#endif
