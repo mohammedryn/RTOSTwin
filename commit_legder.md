@@ -314,7 +314,7 @@ Commit: `64e7e4a96f1b`
 
 ## 23. feat(sdk): enforce safe lifecycle and fixed transfer ownership
 
-Commit: `pending: feat(sdk): enforce safe lifecycle and fixed transfer ownership`
+Commit: `b6be60872690`
 
 **Intent and problem:** Make modern initialization, stop and completion obey the same immutable-span contract as nonblocking hardware.
 
@@ -325,4 +325,158 @@ Commit: `pending: feat(sdk): enforce safe lifecycle and fixed transfer ownership
 **Validation:** Initial test failed because the portable API was missing. Lifecycle regressions now cover bad config, repeated operations, refused starts, caller mutation, two slots, duplicate idle completion, error accounting and synchronous completion. CMake/Ninja/CTest passes 14/14 including legacy suites and C++ header/link smoke. Graph AST refreshed.
 
 **References:** [Portable ABI contract](docs/architecture/portable-api.md); [PRD sections 7.1-7.3](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
+
+## 24. — fix(decoder): bound v1 frame lengths before buffering
+
+Commit: `pending: — fix(decoder): bound v1 frame lengths before buffering`
+
+**Intent and problem:** reject impossible headers before growing payload storage and recover sync scanning.
+
+**What changed:** enforce 512-byte total/498-byte payload maximum, accepted v1 version/type set, count invalid headers; test boundary, 65535-byte advertisement, recovery and 512-byte device-info acceptance.
+
+**Design rationale and trade-offs:** validate at the framing boundary; retain reserved device-info framing and frozen packet bytes. Bounded storage does not establish hardware transport performance.
+
+**Validation:** test_decoder had four intended failures (oversize headers not rejected/counting absent; invalid type consumed following sync). GREEN: complete bridge suite, 20 passed.
+
+**References:** protocol/v1/wire_format.h framing constants; docs/protocol/v1.md sections 2–5; existing raw golden decoder fixtures. graphify update . completed (generated graph remains unstaged).
+
+## 25. — fix(bridge): validate delta payloads before atomic apply
+
+Commit: `pending: — fix(bridge): validate delta payloads before atomic apply`
+
+**Intent and problem:** make malformed deltas incapable of partially changing telemetry.
+
+**What changed:** parse all fields into a bounded temporary update list, reject invalid tag/field combinations, missing task indices, duplicate tags and truncated values, then apply all updates and timestamp together. Added real packet builders and historical 16-task framing/state compatibility check.
+
+**Design rationale and trade-offs:** validate-then-apply avoids a deep copy of every snapshot and retains exact frozen field widths. Diagnostics still count decoded packets; accepted telemetry is unchanged on failure. Recovery invalidation is the next focused change.
+
+**Validation:** seven regressions failed on partial heap/task mutation or duplicate acceptance; historical 16-task compatibility passed as an existing-behavior guard. GREEN: complete bridge suite 28 passed, including golden raw fixtures. graphify update . completed.
+
+**References:** docs/protocol/v1.md section 5.1/5.2, protocol/v1/wire_format.h tags, current state_manager parser.
+
+## 26. — fix(bridge): require keyframe recovery after discontinuities
+
+Commit: `pending: — fix(bridge): require keyframe recovery after discontinuities`
+
+**Intent and problem:** prevent sparse deltas reconstructing current state across lost/replayed packets.
+
+**What changed:** per-manager modulo-16-bit continuity checks, explicit is_current state, malformed payload invalidation, last_update_applied indicator, historical values retained only as invalid evidence until next valid keyframe. New registry connection starts without current state.
+
+**Design rationale and trade-offs:** forward gaps, duplicates and backward sequence transitions conservatively invalidate; 65535→0 remains contiguous. No boot identity is inferred. Loss diagnostics count observed events rather than estimated unavailable packet counts.
+
+**Validation:** six expected continuity/current-state regressions; GREEN: complete bridge suite 35 passed, including sequence wrap and existing raw fixtures. graphify update . completed.
+
+**References:** docs/protocol/v1.md sequence and keyframe/delta topology contract; task brief identity/recovery rulings; device_registry.remove lifecycle.
+
+## 27. — fix(bridge): derive task shares from contiguous runtime intervals
+
+Commit: `pending: — fix(bridge): derive task shares from contiguous runtime intervals`
+
+**Intent and problem:** replace misleading lifetime CPU fractions with coherent interval runtime shares.
+
+**What changed:** derive unsigned-32-bit runtime increments only after contiguous deltas, normalize by observed total runtime increment, omit first/keyframe/zero/ambiguous intervals, clear after loss. Tests cover sequence/timestamp/runtime wrap, task turnover, zero and backward samples.
+
+**Design rationale and trade-offs:** v1 has no runtime frequency, so runtime share is not calibrated CPU utilization; half-range ambiguity rejects large backward/reset-like counters. Every keyframe conservatively starts a new interval because task generations are unavailable. Unobservable same-name/slot identity changes remain a protocol limitation.
+
+**Validation:** five regressions demonstrated missing interval state; GREEN: complete bridge suite 40 passed. graphify update . completed.
+
+**References:** docs/protocol/v1.md uint32 runtime/timestamp fields and topology/keyframe rule; integration ruling on absent counter frequency/identity.
+
+## 28. — fix(metrics): retire stale labels and export interval runtime shares
+
+Commit: `pending: — fix(metrics): retire stale labels and export interval runtime shares`
+
+**Intent and problem:** stop exposing removed/untrusted tasks or lifetime runtime fractions as current metrics.
+
+**What changed:** both exporters retire invalid-device telemetry, retain only loss diagnostics while invalid, emit validated interval shares, add task_index labels so duplicate names do not collapse slots, and use a bounded observed-event fraction denominator. Prometheus removes disappeared labels; OTLP snapshots use a lock and local provider, support an injected real MetricReader and shut down their owned provider.
+
+**Design rationale and trade-offs:** real OTel InMemoryMetricReader exercises SDK collection without external network or runtime stubs. Current task slot+name is a label, not a boot/task-generation identity. Metric names retained; task label schema and ratio meanings intentionally corrected. Word-based stack metric retains existing 4-byte target assumption; v1 lacks word size.
+
+**Validation:** five Prometheus behavior regressions; initial OTLP setup exposed absent reader injection, then after enabling real SDK collection nine combined behavior failures (OTLP task removal was already correct). Test reader filtered its own SDK telemetry after an unrelated HistogramDataPoint was observed. GREEN: complete bridge suite 50 passed. graphify update . completed.
+
+**References:** existing exporter metric contract; docs/protocol/v1.md runtime and task field semantics; installed opentelemetry SDK MetricReader/MeterProvider and prometheus_client Gauge APIs; no external guidance was needed.
+
+## 29. — fix(bridge): propagate frame rejection boundaries through exporters
+
+Commit: `pending: — fix(bridge): propagate frame rejection boundaries through exporters`
+
+**Intent and problem:** make loss handling correct within batched reads and when corruption emits no decoded packet.
+
+**What changed:** attach cumulative rejection provenance to each decoded packet, consume counts exactly once in StateManager, remove batch-wide gap-count comparisons, retire metrics on trailing/all-corrupt reads, reset OOM history at loss/keyframe boundaries, and ignore reserved device-info payloads without adding fabricated fresh heap samples.
+
+**Design rationale and trade-offs:** per-packet provenance prevents a later batch error invalidating an earlier recovering keyframe. One corrupt frame and its later observed sequence discontinuity are separate observed events, not a claimed exact lost-frame count. Added OOMAnalyzer.reset is a narrow production lifecycle method used by the real bridge; forecasting algorithm is unchanged.
+
+**Validation:** four intended pipeline failures after correcting a test's mixed timestamp units (CRC-only stale samples, double batch gap attribution, missing rejection diagnostic, reserved-type OOM sample). GREEN: complete bridge suite 54 passed, real parser/state/Prometheus/OTel/OOM components. graphify update . completed.
+
+**References:** canonical v1 CRC and reserved-device-info contract; current bridge call chain; task brief loss/export invalidation requirement.
+
+## 30. — fix(bridge): reset current telemetry on reconnect and timeout
+
+Commit: `pending: — fix(bridge): reset current telemetry on reconnect and timeout`
+
+**Intent and problem:** prevent new serial connections and offline devices inheriting old decoder/state/exported values.
+
+**What changed:** reset partial bytes and decoder sequence diagnostics at session boundaries; retire registry/exporter/OOM state on serial read failure or offline timeout; retry serial open at 0.5-second intervals; close transport and owned OTLP provider on shutdown; stdin EOF ends the bridge cleanly.
+
+**Design rationale and trade-offs:** one loop owns one device connection. Actual reconnect and timeout paths are tested with real decoder/registry/exporters/OOM; only external serial actions and HTTP listener are replaced in labelled test fixtures. This is software lifecycle proof, not physical unplug/replug evidence. Returning deltas are ignored until a keyframe; diagnostics restart with the connection.
+
+**Validation:** three intended failures (serial exception terminated loop, timeout retained state, decoder lacked reset). GREEN: complete bridge suite 57 passed. graphify update . completed.
+
+**References:** DeviceRegistry offline-timeout policy in config.py; pyserial SerialException contract already used by bridge; task brief reconnect/current-label requirement.
+
+## 31. — fix(bridge): reject contradictory keyframe headers atomically
+
+Commit: `pending: — fix(bridge): reject contradictory keyframe headers atomically`
+
+**Intent and problem:** ensure outer framing and repeated keyframe snapshot metadata describe the same observation.
+
+**What changed:** reject repeated sequence/timestamp mismatches before replacing telemetry; preserve historical telemetry as invalid and await a valid keyframe.
+
+**Design rationale and trade-offs:** canonical producer repeats identical snapshot-owned metadata, so this rejects contradictory malformed inputs without changing frozen valid bytes or historical 16-task acceptance.
+
+**Validation:** both sequence and timestamp mismatch tests replaced valid state unexpectedly. GREEN: full repository Python collection 60 passed. graphify update . completed.
+
+**References:** docs/protocol/v1.md sections 4/5.1 and canonical emitter framing/snapshot metadata contract.
+
+## 32. — fix(decoder): rescan bounded rejected candidates for following frames
+
+Commit: `pending: — fix(decoder): rescan bounded rejected candidates for following frames`
+
+**Intent and problem:** recover the next valid keyframe when a truncated/bad candidate has consumed its sync bytes.
+
+**What changed:** after header/CRC rejection, replay only the bounded candidate suffix through sync search; queue multiple recovered frames in wire order. Valid outer frames keep embedded sync/frame-shaped payload bytes unchanged. Batch API drains recovery backlog, reset clears it.
+
+**Design rationale and trade-offs:** rescanning only after rejection preserves accepted binary payload semantics; speculative early sync would misdecode a valid device-info payload. A still-incomplete candidate must finish or expire before its embedded sync can be adjudicated; serial offline timeout clears such candidates. All candidate payload buffers remain capped at 498 bytes; host recovery work is bounded by the 512-byte candidate, not a hardware WCET claim.
+
+**Validation:** truncated candidate and CRC-failed outer candidate both lost valid inner/following frames. GREEN: complete bridge suite 62 passed; valid outer-frame payload compatibility guard passes. graphify update . completed.
+
+**References:** docs/protocol/v1.md framing/CRC coverage; task requirement to resynchronize at a valid keyframe without changing frozen v1 bytes.
+
+## 33. — docs(protocol): specify host recovery and metric contracts
+
+Commit: `pending: — docs(protocol): specify host recovery and metric contracts`
+
+**Intent and problem:** make changed recovery/metric semantics reviewable and preserve frozen raw compatibility evidence.
+
+**What changed:** recovery notes cover limits, historical16 compatibility, atomic rejection, session/currentness, task_index labels, interval shares, observed-event fraction, OOM reset and software-only evidence. Add literal frozen keyframe/delta/corrupt replay at four read sizes, including recovery.
+
+**Design rationale and trade-offs:** doc-only semantics and compatibility guards require no new production behavior. Original Python/dashboard authorship is not attributed to the user; historical evidence bytes remain untouched.
+
+**Validation:** full repository Python collection 71 passed (70 bridge tests + config test); fixed raw replay 8 cases passed; direct legacy runner 10/10 passed; repository checks passed (394 original paths / 262 immutable files / 62 active links / 10 native lists); host-debug configure/build succeeded and CTest 10/10 passed on base native branch. CMake initially absent from PATH; rerun with parent-provided D:/rtostwin-tools/p0/cmake/data/bin and D:/rtostwin-tools/p0/bin succeeded. Parent owns integrated 11-suite native gate with newer MCU commits.
+
+**References:** docs/protocol/v1.md literal section-6 vectors; protocol/v1/wire_format.h; implemented parser/state/exporter contracts.
+
+## 34. fix(bridge): preserve first-frame fragments until real timeout
+
+Commit: `pending: fix(bridge): preserve first-frame fragments until real timeout`
+
+**Intent and problem:** Keep valid initial/reconnect keyframes fragmented across serial reads until the actual offline deadline.
+
+**What changed:** Initialize the pending device timeout from registration time; add production-loop first/reconnect fragmentation and genuine stalled-partial expiry regressions.
+
+**Design rationale and trade-offs:** The first reviewed implementation used a zero last-seen timestamp before any complete packet, causing immediate expiry against host uptime. Arrival-based registration starts the deadline without extending freshness indefinitely on arbitrary noisy bytes. Independent scoped re-review accepted the fix.
+
+**Validation:** Eight production-loop failures reproduced RED; focused transport12/12 and bridge79/79 GREEN. After local integration root Python80/80 and repository checks passed.
+
+**References:** [Host recovery contract](docs/protocol/v1-recovery.md); DeviceRegistry registration/offline-timeout policy and real run_bridge tests.
 
