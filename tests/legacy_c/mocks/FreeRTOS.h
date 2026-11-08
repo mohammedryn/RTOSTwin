@@ -20,6 +20,10 @@ typedef int      BaseType_t;
 
 #define pdTRUE  ((BaseType_t)1)
 #define pdFALSE ((BaseType_t)0)
+#define configUSE_TRACE_FACILITY 1
+#define configGENERATE_RUN_TIME_STATS 1
+#define INCLUDE_xTaskGetIdleTaskHandle 1
+#define configNUMBER_OF_CORES 1
 
 /* Critical section macros — do nothing in the test environment */
 #define taskENTER_CRITICAL()

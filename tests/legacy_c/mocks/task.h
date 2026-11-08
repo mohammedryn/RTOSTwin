@@ -21,6 +21,8 @@ typedef enum {
 } eTaskState;
 
 typedef struct {
+    TaskHandle_t xHandle;
+    UBaseType_t xTaskNumber;
     const char  *pcTaskName;
     eTaskState   eCurrentState;
     UBaseType_t  uxCurrentPriority;
@@ -33,6 +35,10 @@ typedef struct {
 
 TickType_t   xTaskGetTickCount(void);
 UBaseType_t  uxTaskGetSystemState(TaskStatus_t *buf, UBaseType_t max, uint32_t *total);
+UBaseType_t uxTaskGetNumberOfTasks(void);
+TaskHandle_t xTaskGetIdleTaskHandle(void);
+void vTaskSuspendAll(void);
+BaseType_t xTaskResumeAll(void);
 size_t       xPortGetFreeHeapSize(void);
 size_t       xPortGetMinimumEverFreeHeapSize(void);
 

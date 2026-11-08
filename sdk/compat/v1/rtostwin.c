@@ -73,11 +73,13 @@ static void rtostwin_telemetry_task(void *pvParameters)
         profiler_record(&snap_stats, profiler_stop(t_start));
 
         {
+            bool sample_valid = snapshot_is_valid();
+            if (!sample_valid) encoder_init(); /* Next valid sample must resync. */
             bool force_keyframe = ((loop_count % WF_KEYFRAME_INTERVAL) == 0U);
-            uint16_t enc_len = encoder_encode(&s_current_snapshot,
+            uint16_t enc_len = sample_valid ? encoder_encode(&s_current_snapshot,
                                               s_payload_buffer,
                                               (uint16_t)sizeof(s_payload_buffer),
-                                              force_keyframe);
+                                              force_keyframe) : 0u;
 
             if (enc_len > 0U) {
                 uint8_t pkt_type = encoder_last_was_keyframe() ? WF_TYPE_KEYFRAME : WF_TYPE_DELTA;

@@ -35,6 +35,7 @@ void profiler_report(const profiler_stats_t *stats, const char *label)
 }
 
 void snapshot_init(void) { snapshot_init_calls++; }
+bool snapshot_is_valid(void) { return true; }
 void snapshot_capture(full_snapshot_t *out)
 {
     if (out != NULL) {

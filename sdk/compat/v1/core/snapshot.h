@@ -30,7 +30,9 @@ typedef struct {
     uint8_t  priority;                /**< Current task priority */
     uint16_t stack_hwm_words;         /**< Stack high watermark (words remaining) */
     uint32_t runtime_ticks;           /**< Total CPU runtime ticks for this task */
-} task_snapshot_t;                    /**< Size: 24 bytes per task */
+    uintptr_t identity;               /**< Internal handle; never serialized */
+    uint32_t generation;              /**< Internal RTOS task number */
+} task_snapshot_t;                    /**< Wire record remains 24 bytes */
 
 /**
  * @brief Current status of the system heap and CPU.
@@ -63,5 +65,7 @@ void snapshot_init(void);
  * @param out Pointer to the full_snapshot_t buffer to fill.
  */
 void snapshot_capture(full_snapshot_t *out);
+bool snapshot_is_valid(void);
+uint32_t snapshot_get_invalid_count(void);
 
 #endif /* RTOSTwin_SNAPSHOT_H */

@@ -230,7 +230,7 @@ Commit: `e7cfe65a741a`
 
 ## 17. fix(protocol): reject oversized v1 frames before length arithmetic
 
-Commit: `pending: fix(protocol): reject oversized v1 frames before length arithmetic`
+Commit: `0baf0202b929`
 
 **Intent and problem:** Enforce the frozen total-frame limit before arithmetic or caller memory access.
 
@@ -241,4 +241,18 @@ Commit: `pending: fix(protocol): reject oversized v1 frames before length arithm
 **Validation:** A safe oversized-buffer case failed on the old framer. Oversized, UINT16_MAX and unsupported-type cases now reject without modifying output; original CRC and golden packets remain. Native 10-suite regression run and graph update follow this change.
 
 **References:** [Frozen v1 maximum and types](docs/protocol/v1.md); [canonical constants](protocol/v1/wire_format.h); [PRD A1](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
+
+## 18. fix(snapshot): derive CPU load from valid runtime intervals
+
+Commit: `pending: fix(snapshot): derive CPU load from valid runtime intervals`
+
+**Intent and problem:** Replace idle-hook invocation ratios with elapsed runtime accounting and avoid publishing unmeasured CPU values.
+
+**What changed:** Use the actual idle handle/task generation and total runtime deltas, bound wrap/reset interpretation, reject incomplete task lists, copy borrowed names under scheduler suspension, expose sample validity/skipped count and force rebaseline after invalid samples. Remove idle-hook counters from load calculation.
+
+**Design rationale and trade-offs:** Hook frequency is unrelated to elapsed CPU time. A common runtime clock and stable idle identity support an honest interval fraction. Invalid windows cannot be represented as a fresh v1 CPU value, so the telemetry loop suppresses them and resynchronizes. Holding scheduler suspension through bounded name copying protects borrowed TCB memory; it adds low-rate health cost and is not a recorder-hook path.
+
+**Validation:** The known-load regression failed against old accounting. 75/25 percent intervals, unsigned wrap, reset, zero elapsed, idle reuse, borrowed names and capacity overflow now pass. Native 10/10 and Python 16/16 passed; graph refreshed. Real timing/load/clock validation remains a hardware gate.
+
+**References:** [FreeRTOS V11.1 task API and runtime contracts](https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/V11.1.0/include/task.h), TaskStatus_t, uxTaskGetSystemState, xTaskGetIdleTaskHandle; [runtime statistics](https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/08-Run-time-statistics); [implementation limits](docs/protocol/v1-implementation.md).
 

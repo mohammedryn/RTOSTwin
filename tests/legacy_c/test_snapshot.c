@@ -11,6 +11,7 @@
  */
 
 #include <assert.h>
+#include <stdbool.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <string.h>
@@ -29,6 +30,15 @@ static uint32_t g_mock_heap_free = 40000U;
 static uint32_t g_mock_heap_min_ever = 38000U;
 volatile uint32_t s_idle_ticks;
 volatile uint32_t s_period_ticks;
+static uint32_t total_runtime = 30000u;
+static UBaseType_t task_count = 3u;
+static unsigned scheduler_depth;
+static bool names_expire;
+
+UBaseType_t uxTaskGetNumberOfTasks(void) { return task_count; }
+TaskHandle_t xTaskGetIdleTaskHandle(void) { return (TaskHandle_t)(uintptr_t)3u; }
+void vTaskSuspendAll(void) { scheduler_depth++; }
+BaseType_t xTaskResumeAll(void) { assert(scheduler_depth); scheduler_depth--; return pdFALSE; }
 
 TickType_t xTaskGetTickCount(void) { return 5000U; }
 size_t xPortGetFreeHeapSize(void) { return g_mock_heap_free; }
@@ -37,10 +47,11 @@ size_t xPortGetMinimumEverFreeHeapSize(void) { return g_mock_heap_min_ever; }
 UBaseType_t uxTaskGetSystemState(TaskStatus_t *buf, UBaseType_t max, uint32_t *total)
 {
     (void)max;
-    (void)total;
+    if (total) *total = total_runtime;
     buf[0] = g_mock_tasks[0];
     buf[1] = g_mock_tasks[1];
     buf[2] = g_mock_tasks[2];
+    if (names_expire && !scheduler_depth) buf[0].pcTaskName = "DELETED";
     return 3U;
 }
 
@@ -87,25 +98,74 @@ static void test_snapshot_heap_fields(void)
 static void test_snapshot_cpu_utilisation(void)
 {
     snapshot_init();
-
-    for (int i = 0; i < 1000; i++) {
-        s_period_ticks++;
-    }
-    for (int i = 0; i < 200; i++) {
-        s_idle_ticks++;
-    }
-
     full_snapshot_t snap = {0};
+    total_runtime = 1000u;
+    g_mock_tasks[0].ulRunTimeCounter = 700u;
+    g_mock_tasks[1].ulRunTimeCounter = 50u;
+    g_mock_tasks[2].ulRunTimeCounter = 250u;
     snapshot_capture(&snap);
-
-    assert(snap.memory.cpu_utilization_pct == 80U);
-    PASS("cpu_utilization_80_percent");
+    total_runtime = 1400u;
+    g_mock_tasks[0].ulRunTimeCounter = 1000u;
+    g_mock_tasks[2].ulRunTimeCounter = 350u;
+    snapshot_capture(&snap);
+    assert(snap.memory.cpu_utilization_pct == 75u);
+    total_runtime = 1800u;
+    g_mock_tasks[0].ulRunTimeCounter = 1100u;
+    g_mock_tasks[2].ulRunTimeCounter = 650u;
+    snapshot_capture(&snap);
+    assert(snap.memory.cpu_utilization_pct == 25u);
+    PASS("runtime_intervals_75_and_25_percent");
 }
 
 static void test_null_pointer_safety(void)
 {
     snapshot_capture(NULL);
     PASS("null_pointer_safe");
+}
+
+static void test_runtime_wrap_reset_and_idle_reuse(void)
+{
+    full_snapshot_t snap;
+    snapshot_init();
+    total_runtime = 0xffffff80u;
+    g_mock_tasks[2].ulRunTimeCounter = 0xffffff00u;
+    snapshot_capture(&snap);
+    assert(!snapshot_is_valid());
+    total_runtime = 0x180u; /* 512 elapsed; 128 idle across unsigned wrap. */
+    g_mock_tasks[2].ulRunTimeCounter = 0xffffff80u;
+    snapshot_capture(&snap);
+    assert(snapshot_is_valid() && snap.memory.cpu_utilization_pct == 75u);
+    snapshot_capture(&snap); /* No elapsed evidence. */
+    assert(!snapshot_is_valid());
+    total_runtime = 10u;
+    g_mock_tasks[2].ulRunTimeCounter = 0u;
+    snapshot_capture(&snap); /* Reset is not a huge valid interval. */
+    assert(!snapshot_is_valid());
+    total_runtime = 110u;
+    g_mock_tasks[2].ulRunTimeCounter = 25u;
+    snapshot_capture(&snap);
+    assert(snapshot_is_valid() && snap.memory.cpu_utilization_pct == 75u);
+    g_mock_tasks[2].xTaskNumber++;
+    total_runtime += 100u;
+    g_mock_tasks[2].ulRunTimeCounter += 25u;
+    snapshot_capture(&snap);
+    assert(!snapshot_is_valid());
+    assert(snapshot_get_invalid_count() >= 4u);
+}
+
+static void test_capture_owns_names_and_rejects_capacity_overflow(void)
+{
+    full_snapshot_t snap;
+    names_expire = true;
+    snapshot_capture(&snap);
+    assert(strcmp(snap.tasks[0].name, "LED_Task") == 0);
+    assert(scheduler_depth == 0u);
+    task_count = MAX_TASKS + 1u;
+    snapshot_capture(&snap);
+    assert(!snapshot_is_valid() && snap.task_count == 0u);
+    assert(scheduler_depth == 0u);
+    task_count = 3u;
+    names_expire = false;
 }
 
 int main(void)
@@ -129,6 +189,8 @@ int main(void)
     g_mock_tasks[2].uxCurrentPriority = 1U;
     g_mock_tasks[2].usStackHighWaterMark = 120U;
     g_mock_tasks[2].ulRunTimeCounter = 8800U;
+    g_mock_tasks[2].xHandle = xTaskGetIdleTaskHandle();
+    g_mock_tasks[2].xTaskNumber = 3u;
 
     snapshot_init();
     test_snapshot_timestamp();
@@ -136,6 +198,8 @@ int main(void)
     test_snapshot_task_fields();
     test_snapshot_heap_fields();
     test_snapshot_cpu_utilisation();
+    test_runtime_wrap_reset_and_idle_reuse();
+    test_capture_owns_names_and_rejects_capacity_overflow();
     test_null_pointer_safety();
 
     printf("\nAll snapshot tests PASSED\n");

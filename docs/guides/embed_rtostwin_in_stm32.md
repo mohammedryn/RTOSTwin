@@ -62,6 +62,8 @@ Forwarders ignore other handles and retain memory while HAL reports active TX. A
 
 The existing implementation creates a FreeRTOS task with `xTaskCreate()`. Its startup allocation, task stack and actual platform dependencies must be accounted for. This compatibility implementation does not yet satisfy the future SDK's no-required-task contract.
 
+Current v1 health requires `configUSE_TRACE_FACILITY=1`, `configGENERATE_RUN_TIME_STATS=1` and `INCLUDE_xTaskGetIdleTaskHandle=1` in the application's FreeRTOS configuration, a single core and a 32-bit runtime counter. The application supplies the actual runtime clock configuration and validates its frequency, wrap and sleep behavior. Capture occurs in the running telemetry task; initialization does not query an idle handle before the scheduler starts. Initial or invalid intervals are not published as measured CPU values.
+
 Set `RTOSTWIN_ENABLE` to zero in application configuration to use the existing disabled lifecycle API. This does not prove that arbitrary separately compiled objects disappear from a firmware image; inspect the actual link map.
 
 ## Validation boundary

@@ -21,3 +21,11 @@ The single task producer copies an accepted frame into a fixed 512-byte transpor
 `transport_get_drop_count()` counts refused nonempty valid submissions; `transport_get_error_count()` counts accepted transfers later reported failed. Neither implies confirmed host delivery. The application must forward its UART completion/error/abort events after DMA releases memory. This copy adds fixed RAM and task-context copy cost, so historical footprint/timing figures are not inherited.
 
 `rtostwin_stop()` returns the appended `RTOSTWIN_STATUS_BUSY` value while a transfer owns memory; it does not delete the telemetry task or pretend cancellation completed. Existing status values retain their numeric values. The application can retry after completion or a confirmed abort. No blocking peripheral wait or implicit hardware abort is introduced.
+
+## Runtime accounting and valid samples
+
+The compatibility sampler uses differences of the same FreeRTOS runtime counter and the actual idle task's cumulative runtime. Idle-hook invocation counts are not elapsed time and no longer feed CPU output. The idle task is identified by its handle and RTOS task number, not its name. The task list and borrowed task names are copied while scheduling remains suspended; this extends scheduler suspension, not a global IRQ mask, and remains part of low-rate health cost.
+
+The first sample establishes a baseline. Zero elapsed time, a missing/replaced idle task, capacity overflow, an idle delta larger than total time, or an elapsed delta greater than half the 32-bit counter range is invalid. Such samples are counted and suppressed by the telemetry loop, and the next valid sample forces a keyframe. No invented validity byte or sentinel is added to v1. Counter servicing must occur within half a wrap; resets/sleep/clock changes need application validation. This rejects common discontinuities but cannot prove elapsed time after an arbitrary unobserved number of wraps.
+
+This is the non-idle fraction under the configured runtime-clock semantics. It does not independently measure ISR CPU or prove application deadline impact. Real-board clock/CPU validation remains open. Extra task-identity metadata is internal and never serialized as native structures.

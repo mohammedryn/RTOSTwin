@@ -16,26 +16,9 @@
 #include "task.h"
 #include <stdint.h>
 
-/* 
- * Global counters for CPU utilization measurement.
- * Updated in the Idle Hook and read/reset in snapshot_capture().
- */
-volatile uint32_t s_idle_ticks = 0;
-volatile uint32_t s_period_ticks = 0;
-
-/**
- * @brief FreeRTOS Application Idle Hook.
- * 
- * Called automatically by the FreeRTOS Scheduler whenever the Idle task runs 
- * (i.e., when no other task is in the Ready state). We use this to count 
- * how many cycles the CPU spends doing "nothing".
- * 
- * IMPORTANT: This function must never block.
- */
-void vApplicationIdleHook(void) {
-    s_idle_ticks++;
-    s_period_ticks++;
-}
+/* CPU accounting uses runtime-counter intervals, never idle-hook invocation ratios.
+ * Applications may chain their existing nonblocking idle hook here. */
+void vApplicationIdleHook(void) {}
 
 /* 
  * A static buffer to hold crash information. We use a static array instead 
