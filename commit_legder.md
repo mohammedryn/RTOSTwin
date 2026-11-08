@@ -104,7 +104,7 @@ Commit: `da00004cf31b`
 
 ## 08. docs(learning): separate tracked exercises from product source
 
-Commit: `pending: docs(learning): separate tracked exercises from product source`
+Commit: `d39dabbdc7a3`
 
 **Intent and problem:** Retain project learning material without allowing it into product builds or default test collection.
 
@@ -115,4 +115,18 @@ Commit: `pending: docs(learning): separate tracked exercises from product source
 **Validation:** Inventory coverage, original content preservation and explicit native/pytest discovery boundaries checked.
 
 **References:** [Layout guide](docs/architecture/repository-layout.md); [native source manifest](tools/legacy_test_manifest.json).
+
+## 09. docs(reports): preserve validation provenance in canonical locations
+
+Commit: `pending: docs(reports): preserve validation provenance in canonical locations`
+
+**Intent and problem:** Keep distinct hardware/review records and exact captured context while consolidating active report navigation.
+
+**What changed:** Move VNV hardware/completion reports and historical entry documents; consolidate the identical PDF; retain original guide copies and unique review programs/headers/notes.
+
+**Design rationale and trade-offs:** Reports describe a specific historical build. Separate provenance avoids implying that old measurements certify later packaging. Unique validation source is not treated as disposable build output.
+
+**Validation:** Original report/archive hashes match; distinct Markdown reports and unique review sources survive; the consolidated PDF was byte-identical.
+
+**References:** [Historical validation](docs/reports/hardware_validation_2026-05-10.md); [P0 review](docs/reports/repository-cleanup-review-2026-11-09.md).
 
