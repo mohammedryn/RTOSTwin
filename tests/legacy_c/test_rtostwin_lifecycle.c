@@ -57,6 +57,7 @@ uint16_t encoder_encode(const full_snapshot_t *current,
     return 1U;
 }
 bool encoder_last_was_keyframe(void) { return true; }
+bool encoder_commit(void) { return true; }
 
 uint16_t frame_packet(const uint8_t *payload,
                       uint16_t payload_len,

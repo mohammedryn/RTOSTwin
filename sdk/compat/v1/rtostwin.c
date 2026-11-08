@@ -90,7 +90,9 @@ static void rtostwin_telemetry_task(void *pvParameters)
                                                   (uint16_t)sizeof(s_framed_buffer));
 
                 if (frame_len > 0U) {
-                    transport_send(s_framed_buffer, frame_len);
+                    if (transport_send(s_framed_buffer, frame_len) == 0) {
+                        (void)encoder_commit();
+                    }
                 }
             }
         }

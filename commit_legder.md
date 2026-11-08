@@ -160,7 +160,7 @@ Commit: `f7839e46e1fa`
 
 ## 12. fix(v1): reject task counts reserved by system delta tags
 
-Commit: `pending: fix(v1): reject task counts reserved by system delta tags`
+Commit: `71e21f451ff4`
 
 **Intent and problem:** Prevent a sixteenth task from being accepted by a delta-capable emitter when its task nibble collides with system tags.
 
@@ -171,4 +171,18 @@ Commit: `pending: fix(v1): reject task counts reserved by system delta tags`
 **Validation:** Both regressions failed before the fix: 16-task snapshot was encoded and invalid configuration compiled. After the fix: native suites 8/8, root pytest 16/16, repository checks and AST refresh passed.
 
 **References:** [Frozen v1 delta tags](docs/protocol/v1.md); [PRD A1](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [current notes](docs/protocol/v1-implementation.md).
+
+## 13. fix(encoder): commit delta history only after transport acceptance
+
+Commit: `pending: fix(encoder): commit delta history only after transport acceptance`
+
+**Intent and problem:** A refused frame must not make the next delta depend on state that the receiver never received.
+
+**What changed:** Separate prepared candidate storage from committed encoder history; add one-shot acceptance commit; wire lifecycle submission to commit only on accepted transport. Empty/failed encodes invalidate the candidate token.
+
+**Design rationale and trade-offs:** Preparing bytes is not delivery. A candidate snapshot preserves the exact proposed state until queue acceptance; one producer owns the encode-submit-commit transaction. Fixed extra storage is explicit and requires fresh footprint measurement. Host gap recovery still handles failures after acceptance.
+
+**Validation:** An unaccepted-first-frame regression failed against old code. Retry, unchanged, duplicate-commit and too-small-buffer cases now pass; eight C suites and 16 Python tests passed; AST refreshed.
+
+**References:** [PRD A1.3](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [v1 acceptance notes](docs/protocol/v1-implementation.md).
 

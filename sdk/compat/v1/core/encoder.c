@@ -11,6 +11,8 @@
 #include <string.h>
 
 static full_snapshot_t s_last_snapshot;
+static full_snapshot_t s_candidate_snapshot;
+static bool s_candidate_valid;
 static bool s_is_initialized = false;
 static bool s_last_encode_was_keyframe = false;
 
@@ -121,6 +123,18 @@ void encoder_init(void)
     memset(&s_last_snapshot, 0, sizeof(full_snapshot_t));
     s_is_initialized = false;
     s_last_encode_was_keyframe = false;
+    s_candidate_valid = false;
+}
+
+bool encoder_commit(void)
+{
+    if (!s_candidate_valid) {
+        return false;
+    }
+    s_last_snapshot = s_candidate_snapshot;
+    s_is_initialized = true;
+    s_candidate_valid = false;
+    return true;
 }
 
 bool encoder_last_was_keyframe(void)
@@ -136,6 +150,8 @@ uint16_t encoder_encode(const full_snapshot_t *current,
     uint16_t ptr = 0u;
     uint8_t task_count;
 
+    s_candidate_valid = false;
+
     if ((current == NULL) || (out_buf == NULL) || (current->task_count > MAX_TASKS)) {
         return 0u;
     }
@@ -148,9 +164,9 @@ uint16_t encoder_encode(const full_snapshot_t *current,
             return 0u;
         }
 
-        memcpy(&s_last_snapshot, current, sizeof(full_snapshot_t));
-        s_last_snapshot.task_count = task_count;
-        s_is_initialized = true;
+        s_candidate_snapshot = *current;
+        s_candidate_snapshot.task_count = task_count;
+        s_candidate_valid = true;
         s_last_encode_was_keyframe = true;
         return size;
     }
@@ -227,7 +243,10 @@ uint16_t encoder_encode(const full_snapshot_t *current,
         }
     }
 
-    memcpy(&s_last_snapshot, current, sizeof(full_snapshot_t));
-    s_last_snapshot.task_count = task_count;
+    if (ptr > 0u) {
+        s_candidate_snapshot = *current;
+        s_candidate_snapshot.task_count = task_count;
+        s_candidate_valid = true;
+    }
     return ptr;
 }

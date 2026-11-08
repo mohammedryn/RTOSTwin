@@ -36,4 +36,10 @@ uint16_t encoder_encode(const full_snapshot_t *current,
 
 bool encoder_last_was_keyframe(void);
 
+/* Commit only the most recently prepared nonempty frame after queue acceptance.
+ * Encoding, a BUSY refusal and a too-small output buffer never commit history.
+ * The single producer must encode/submit/commit before preparing another frame.
+ */
+bool encoder_commit(void);
+
 #endif /* AGENT_CORE_ENCODER_H */
