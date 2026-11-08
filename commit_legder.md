@@ -202,7 +202,7 @@ Commit: `2c333da57226`
 
 ## 15. fix(uart): forward completion only after HAL releases transmit memory
 
-Commit: `pending: fix(uart): forward completion only after HAL releases transmit memory`
+Commit: `39de49253ebc`
 
 **Intent and problem:** Close the real STM32 completion path without freeing a DMA span on an unrelated receive error.
 
@@ -213,4 +213,18 @@ Commit: `pending: fix(uart): forward completion only after HAL releases transmit
 **Validation:** The missing forwarding API first failed to link. Real adapter plus fake HAL now tests wrong handle, premature completion, RX error during TX, normal completion and confirmed failure. Native suites 10/10 and Python 16/16 passed; graph refreshed. Hardware remains pending.
 
 **References:** [ST HAL UART v1.8.3](https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/v1.8.3/Src/stm32f4xx_hal_uart.c), especially UART_DMAError and UART_EndTransmit_IT; [application integration](docs/guides/embed_rtostwin_in_stm32.md).
+
+## 16. fix(sdk): refuse legacy stop while a transfer owns memory
+
+Commit: `pending: fix(sdk): refuse legacy stop while a transfer owns memory`
+
+**Intent and problem:** Stopping the telemetry task must not imply an in-flight DMA span has been released.
+
+**What changed:** Append a BUSY lifecycle status without renumbering existing values; retain the task during active transport ownership and allow stop after confirmed release.
+
+**Design rationale and trade-offs:** A stop request is not a completed cancellation. Returning BUSY keeps the API bounded and avoids guessing peripheral state or calling blocking abort code. The application explicitly retries after the real completion/abort callback.
+
+**Validation:** The lifecycle regression failed when stop deleted the task during active ownership. It now verifies BUSY, running state and no delete, then successful stop after release. Native 10-suite and Python regression runs are recorded below.
+
+**References:** [PRD lifecycle/ownership contracts](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [current v1 notes](docs/protocol/v1-implementation.md).
 

@@ -169,6 +169,10 @@ rtostwin_status_t rtostwin_stop(void)
         return RTOSTWIN_STATUS_OK;
     }
 
+    if (transport_is_busy()) {
+        return RTOSTWIN_STATUS_BUSY;
+    }
+
     vTaskDelete(s_telemetry_task_handle);
     s_telemetry_task_handle = NULL;
     return RTOSTWIN_STATUS_OK;

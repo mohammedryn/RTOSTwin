@@ -17,6 +17,7 @@ static unsigned encoder_init_calls;
 static unsigned transport_init_calls;
 static unsigned x_task_create_calls;
 static unsigned v_task_delete_calls;
+static bool driver_busy;
 static TaskHandle_t created_task_handle = (TaskHandle_t)0x1234;
 
 void profiler_init(void) { profiler_init_calls++; }
@@ -86,6 +87,7 @@ int transport_send(const uint8_t *packet, uint16_t len)
     return len > 0U ? 0 : -1;
 }
 uint32_t transport_get_drop_count(void) { return 0U; }
+bool transport_is_busy(void) { return driver_busy; }
 
 TickType_t xTaskGetTickCount(void) { return 0U; }
 UBaseType_t uxTaskGetSystemState(TaskStatus_t *buf, UBaseType_t max, uint32_t *total)
@@ -151,6 +153,11 @@ int main(void)
     assert(rtostwin_start() == RTOSTWIN_STATUS_ALREADY_STARTED);
     assert(x_task_create_calls == 1U);
 
+    driver_busy = true;
+    assert(rtostwin_stop() == RTOSTWIN_STATUS_BUSY);
+    assert(rtostwin_is_running());
+    assert(v_task_delete_calls == 0U);
+    driver_busy = false;
     assert(rtostwin_stop() == RTOSTWIN_STATUS_OK);
     assert(rtostwin_is_running() == false);
     assert(v_task_delete_calls == 1U);
