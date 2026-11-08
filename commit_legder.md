@@ -1113,7 +1113,7 @@ Commit: `5da04f6bd271`
 
 ## 80. docs(protocol): bound completed transaction replay history
 
-Commit: `pending: docs(protocol): bound completed transaction replay history`
+Commit: `363ff4853617`
 
 **Intent and problem:** Resolve the memory cost of rejecting metadata transaction reuse across a long-running session.
 
@@ -1124,4 +1124,18 @@ Commit: `pending: docs(protocol): bound completed transaction replay history`
 **Validation:** Specification, schema and freeze receipt agree; no codec behavior or hardware gate is claimed by this clarification. Host implementation task carries explicit stale/latest/conflict/late-completion tests.
 
 **References:** [Transaction contract](docs/protocol/v2.md); [Machine-readable schema](protocol/v2/schema.json).
+
+## 81. feat(protocol): serialize bounded v2 frames and event payloads
+
+Commit: `pending: feat(protocol): serialize bounded v2 frames and event payloads`
+
+**Intent and problem:** Implement the frozen v2 producer bytes without native-structure transmission or allocation.
+
+**What changed:** Add explicit little-endian SESSION, BUILD, EVENTS, LOSS and chunk payload writers plus the seven-type envelope/CRC framer. Add native boundary checks and compare actual C output to independent frozen vectors.
+
+**Design rationale and trade-offs:** Every length is checked before arithmetic/copying. Aliased payload framing uses memmove so future producer code can build directly in owned frame storage. Recording remains separate from encoding and transport work; future HEALTH/TRIGGER/PANIC producers can use the fixed envelope/chunk contract.
+
+**Validation:** The initial protocol test could not build because the new module/interface did not exist. After implementation all 15 independent C-vector comparisons pass; native CTest 24/24, full Python 204 passed/one platform privilege skip, WSL GCC ASan/UBSan protocol test PASS, repository checks pass.
+
+**References:** [Frozen v2 contract](docs/protocol/v2.md); [Independent vectors](protocol/v2/fixtures/golden.json); [C encoder tests](tests/cli/test_v2_c_encoder.py).
 
