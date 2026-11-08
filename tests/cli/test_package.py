@@ -78,6 +78,22 @@ def test_public_status_layout_is_fixed_with_short_enums(tmp_path):
                      "-c", source, "-o", tmp_path / "status.o"))
 
 
+def test_installed_archive_has_no_wall_clock_member_timestamps(sdk_package):
+    _, _, install = sdk_package
+    archive = (install / "lib/librtostwin.a").read_bytes()
+    assert archive.startswith(b"!<arch>\n")
+    position = 8
+    members = 0
+    while position < len(archive):
+        header = archive[position:position + 60]
+        assert len(header) == 60 and header[58:60] == b"`\n"
+        assert int(header[16:28].strip() or b"0") == 0, "Archive embeds wall-clock build time"
+        size = int(header[48:58])
+        position += 60 + size + (size % 2)
+        members += 1
+    assert position == len(archive) and members >= 5
+
+
 def test_source_sdk_runs_through_the_same_target(sdk_package):
     cmake, build = configure_consumer(sdk_package, "source build", "-DRTOSTWIN_SOURCE_DIR=" + str(ROOT),
                                       "-DRTOSTWIN_RECORD_CAPACITY=32", "-DCONSUMER_EXPECTED_CAPACITY=32")

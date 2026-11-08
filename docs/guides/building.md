@@ -35,6 +35,12 @@ consumption additionally checks pointer width and selected
 CPU/FPU/float ABI; use the matching toolchain/configuration for the consumer.
 Do not mix the modern and v1 lifecycle implementations in one image.
 
+SDK archives explicitly use deterministic GNU/LLVM archive mode, including the
+symbol index; platform defaults must not inject wall-clock member timestamps.
+Absolute paths and compiler command spelling remain provenance, not functional
+artifact identity. The CLI additionally records normalized configuration/source
+identity and the actual archive hash.
+
 The native integration tests install a32slot package, link and run a separate
 consumer through paths with spaces, and reject mismatching capacities/fingerprint.
 Core archives for seven Cortex-M selections have compiled; package/firmware

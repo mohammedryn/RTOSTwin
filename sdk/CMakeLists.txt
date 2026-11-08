@@ -31,6 +31,13 @@ configure_file(cmake/build_config.h.in generated/include/rtostwin/build_config.h
 
 include(GNUInstallDirs)
 include(CMakePackageConfigHelpers)
+# GNU/LLVM ar defaults differ across provisioned platforms. Keep SDK member and
+# symbol-index timestamps deterministic without changing application targets.
+if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
+  set(CMAKE_C_ARCHIVE_CREATE "<CMAKE_AR> qcD <TARGET> <LINK_FLAGS> <OBJECTS>")
+  set(CMAKE_C_ARCHIVE_APPEND "<CMAKE_AR> qD <TARGET> <LINK_FLAGS> <OBJECTS>")
+  set(CMAKE_C_ARCHIVE_FINISH "<CMAKE_RANLIB> -D <TARGET>")
+endif()
 add_library(rtostwin STATIC
   src/core/lifecycle.c src/core/config.c src/core/stats.c src/core/transfer.c src/core/clock.c)
 add_library(RTOSTwin::rtostwin ALIAS rtostwin)

@@ -889,7 +889,7 @@ Commit: `5ba4b3db6ba7`
 
 ## 64. docs(cli): capture the requested source integration advisor
 
-Commit: `pending: docs(cli): capture the requested source integration advisor`
+Commit: `29aa2c7d323a`
 
 **Intent and problem:** Preserve the user request for CLI guidance on call placement and bottleneck investigation while the approved SDK work continues.
 
@@ -900,4 +900,18 @@ Commit: `pending: docs(cli): capture the requested source integration advisor`
 **Validation:** Documentation-only capture checked against the conversation; no new scanner command or runtime behavior is claimed.
 
 **References:** [Source advisor request](docs/design/source-advisor-request.md); [Existing SDK plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
+
+## 65. fix(build): remove wall-clock timestamps from SDK archives
+
+Commit: `pending: fix(build): remove wall-clock timestamps from SDK archives`
+
+**Intent and problem:** Make repeated configured SDK builds produce the same archive content across fresh output directories.
+
+**What changed:** Force deterministic GNU/LLVM archive creation/append and ranlib index modes within SDK target scope; add an installed-archive member-header timestamp regression.
+
+**Design rationale and trade-offs:** Pinned Windows ar defaults embedded build time, which a real CLI offline repeat exposed. Fixing the SDK build rules gives source and CLI consumers the same behavior without a CLI-only workaround; application target rules remain untouched.
+
+**Validation:** The native archive regression failed on a real wall-clock member timestamp before the fix. All8package tests now pass, including timestamp-free members and source/archive/ABI checks. CLI implementer independently verified identical archive/file identities across fresh plain/spaced outputs with the equivalent temporary flags; parent prerequisite replaces those flags. Graph refreshed.
+
+**References:** [SDK build guide](docs/guides/building.md); [GNU ar deterministic mode](https://sourceware.org/binutils/docs/binutils/ar-cmdline.html); [Installed archive regression](tests/cli/test_package.py).
 
