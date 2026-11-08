@@ -608,7 +608,7 @@ Commit: `72559a5ea71e`
 
 ## 44. build(examples): add a static FreeRTOS reference application foundation
 
-Commit: `pending: build(examples): add a static FreeRTOS reference application foundation`
+Commit: `06fc4d70fa35`
 
 **Intent and problem:** Make reference firmware use explicit pinned dependencies and application-owned static task/hook storage.
 
@@ -619,4 +619,18 @@ Commit: `pending: build(examples): add a static FreeRTOS reference application f
 **Validation:** The F401 firmware build first failed because the complete example did not exist. With this foundation plus board sources, the actual FreeRTOS11.1.0/CM4F image links under pinnedArmGNU13.3.Rel1. Full source versions match the dependency lock; physical behavior remains pending.
 
 **References:** [Pinned dependencies](dependencies.lock.json); [FreeRTOS integration](docs/guides/freertos-integration.md); upstream FreeRTOS static allocation interfaces and ST startup constructor contract.
+
+## 45. build(f401): link complete reference firmware from pinned sources
+
+Commit: `pending: build(f401): link complete reference firmware from pinned sources`
+
+**Intent and problem:** Replace dependence on an absent external CubeIDE project with a reproducible command-line F401 firmware image.
+
+**What changed:** Add application-owned clock/LED/UART interrupt bindings, SRAM/flash/linker layout, explicit F401 hard-float build configuration and complete build/integration instructions using pinned upstream startup/system sources.
+
+**Design rationale and trade-offs:** Clock, vectors and hardware ownership remain in the reference application. Ready loops are bounded; unsupported bootloader clock state fails clearly. UART bytes are released only on transmission complete. This first image is explicitly lifecycle/build smoke; event production and DMA are later task work, with physical capture/performance unclaimed.
+
+**Validation:** Initial example configure failed because the source directory was absent. Actual Arm13.3.Rel1/FreeRTOS11.1.0/CMSIS5.9.0/ST2.6.10 build now links ELF/BIN/map with GNU build ID. Latest whole-image size is5412text/12data/4408bss including application/kernel/stacks; it is not an incremental SDK footprint measurement. Graph refreshed.
+
+**References:** [F401 build guide](examples/stm32f401re/README.md); [ST RM0368](https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcus-stmicroelectronics.pdf); [Pinned source identities](dependencies.lock.json).
 

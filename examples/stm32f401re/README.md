@@ -1,0 +1,47 @@
+# STM32F401RE reference firmware
+
+Status: command-line ELF/BIN build verified; board execution and capture pending.
+This initial application exercises SDK lifecycle, static FreeRTOS tasks, clock
+servicing and an LED. Event production/polling is added by A4. A compiled UART
+backend alone is not evidence of a captured stream or the release CPU budget.
+
+Provision the exact dependencies in [the lock](../../dependencies.lock.json)
+using [the dependency guide](../../docs/guides/dependencies.md). With CMake/Ninja
+on PATH, substitute absolute paths for `<repo>`, `<tools>` and `<deps>`:
+
+```text
+cmake -S examples/stm32f401re -B build/stm32f401re -G Ninja -DCMAKE_BUILD_TYPE=MinSizeRel "-DCMAKE_TOOLCHAIN_FILE=<repo>/cmake/toolchains/arm-none-eabi.cmake" "-DRTOSTWIN_TOOLCHAIN_BIN=<tools>/bin" -DRTOSTWIN_CPU=cortex-m4 -DRTOSTWIN_FLOAT_ABI=hard -DRTOSTWIN_FPU=fpv4-sp-d16 "-DFREERTOS_KERNEL_PATH=<deps>/FreeRTOS-Kernel" "-DCMSIS_ROOT=<deps>/CMSIS_5" "-DSTM32_DEVICE_ROOT=<deps>/cmsis-device-f4"
+cmake --build build/stm32f401re
+```
+
+Outputs: `firmware.elf`, `firmware.bin`, `firmware.map` and a GNU build ID. Startup
+and system initialization are the pinned ST sources; the linker script and board
+configuration are application-owned. No CubeIDE workspace, generated private
+path or network access is required after provisioning. The linker reserves a
+2048-byte main-stack allowance; actual stack high-water use remains unmeasured.
+
+The board code assumes a fresh-reset NUCLEO-F401RE, 2.7-3.6V supply and default
+HSI16 source. It configures PLL84, APB1=42MHz, PA5 LED and PA2/AF7 USART2 TX.
+Clock-ready loops have finite iteration budgets and fail into the assertion
+marker; a bootloader clock handoff is rejected rather than silently reconfigured.
+USART2 TX/vector belong exclusively to this example. Use common ground and a
+compatible 3.3V UART receiver; target baud921600,8N1. Integer baud division and
+HSI tolerance require actual capture validation. Do not flash automatically.
+
+The initial UART backend uses TX-empty/completion interrupts. It returns BUSY
+before accepting another span and releases bytes only after transmission complete.
+DMA and its distinct performance gate are completed with the transport task.
+No host acknowledgment is inferred from the UART completion flag.
+
+DWT timestamps are active CPU cycles at84MHz; no tickless/deep sleep is enabled.
+The separate64bit RTOS millisecond guard is read coherently under PRIMASK and
+serviced every application tick, with a one-second bound. The contract assumes
+tick interrupts are serviced and no unannounced clock/reset/debug/sleep interval.
+Hardware validation must check that assumption and missed-interrupt behavior;
+an interrupt-derived guard cannot prove time during arbitrary prolonged global
+masking. Reset the clock extension and announce a new epoch after discontinuity.
+
+References: [ST RM0368](https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xbc-and-stm32f401xde-advanced-armbased-32bit-mcus-stmicroelectronics.pdf),
+[ST device/startup sources](https://github.com/STMicroelectronics/cmsis-device-f4/tree/v2.6.10),
+and [port contract](../../docs/architecture/ports.md). Upstream notices remain
+with the provisioned source; retain them when redistributing firmware.
