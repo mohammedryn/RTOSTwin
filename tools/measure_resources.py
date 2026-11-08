@@ -230,8 +230,9 @@ def _attribute_map(image, path, selectors):
     parsed = 0
     output_section = None
     for line in text.splitlines():
-        # GNU ld output sections begin at column zero; input rows are indented.
-        output_match = re.match(r"^(\.[^\s]+)(?:\s+0x[0-9a-fA-F]+\s+0x[0-9a-fA-F]+(?:\s.*)?)?\s*$", line)
+        # GNU ld output sections begin at column zero; names need no leading dot.
+        # Resolve their identities against ELF sections before classifying inputs.
+        output_match = re.match(r"^([^\s]+)(?:\s+0x[0-9a-fA-F]+\s+0x[0-9a-fA-F]+(?:\s.*)?)?\s*$", line)
         if output_match:
             candidates = [s for s in image.sections if s.name == output_match.group(1)]
             if len(candidates) > 1:

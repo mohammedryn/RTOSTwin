@@ -447,3 +447,22 @@ def test_elf64_last_addressable_byte_is_valid(tmp_path):
     report = tool.measure_resources(path, path)
     assert report.linked.flash_bytes == 20
     assert report.linked.static_and_retained_ram_bytes == 24
+
+
+@pytest.mark.parametrize("wrapped_header", [False, True])
+def test_dotless_map_output_section_updates_allocated_context(tmp_path, wrapped_header):
+    tool = load_tool("measure_resources")
+    image = elf32(tmp_path / "dotless.elf")
+    blob = bytearray(image.read_bytes())
+    blob[0x180 + 7:0x180 + 13] = b"data\0\0"  # Preserve all later string offsets.
+    image.write_bytes(blob)
+    map_path = tmp_path / "dotless.map"
+    data_header = "data\n  0x20000000 0x4 load address 0x08000010" if wrapped_header else "data 0x20000000 0x4 load address 0x08000010"
+    map_path.write_text("Linker script and memory map\n"
+                        ".text 0x08000000 0x10\n"
+                        " .text.start 0x08000000 0x10 application.o\n" +
+                        data_header + "\n .data.control 0x20000000 0x4 sdk/lifecycle.o\n")
+    report = tool.measure_resources(image, image, map_path=map_path, baseline_map_path=map_path)
+    assert report.attribution["enabled"]["usage"]["initialized_ram_bytes"] == 4
+    assert report.attribution["enabled"]["usage"]["flash_bytes"] == 4
+    assert report.attribution["enabled"]["matched_objects"] == ["sdk/lifecycle.o"]
