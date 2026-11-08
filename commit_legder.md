@@ -580,7 +580,7 @@ Commit: `84378d4f2e9a`
 
 ## 42. build(arm): validate pinned Cortex-M architecture selections
 
-Commit: `pending: build(arm): validate pinned Cortex-M architecture selections`
+Commit: `082550a6a450`
 
 **Intent and problem:** Provide the reproducible compiler flags needed to build complete reference firmware without an IDE.
 
@@ -591,4 +591,18 @@ Commit: `pending: build(arm): validate pinned Cortex-M architecture selections`
 **Validation:** CMake first failed because the toolchain file was absent. Current core archives build for M0/M0+/M3/M4/M7/M23/M33 with pinnedGCC13.3.1. Four negative architecture tests pass; no hardware execution claimed.
 
 **References:** [ArmGNU13.3.Rel1 release](https://support.arm.com/documentation/109845/13-3-Rel1); [A2/A3 dependency plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
+
+## 43. build(deps): pin reference compiler and firmware source identities
+
+Commit: `pending: build(deps): pin reference compiler and firmware source identities`
+
+**Intent and problem:** Make reference firmware reproducible from public dependencies instead of an unrecorded local IDE workspace.
+
+**What changed:** Record exact peeled kernel/CMSIS/STM32/TI commits, reference toolchain archives and official SHA256 values; document explicit provisioning, license notices and offline build boundaries.
+
+**Design rationale and trade-offs:** Exact commit/archive identities survive mutable tags and distinguish provisioned tooling from shipped SDK code. Windows tools are locally verified; the Linux checksum alone does not claim a Linux build. No normal configure/build automatically downloads dependencies.
+
+**Validation:** Windows compiler archive matches official SHA256 and reportsGCC13.3.1; public git tags were resolved to peeled commits and the provisioned kernel/CMSIS/STM32/TI checkouts match. JSON parse and whitespace checks pass.
+
+**References:** [Dependency lock](dependencies.lock.json); [Provisioning guide](docs/guides/dependencies.md); official Arm13.3.Rel1 checksum metadata and upstream repository license files.
 

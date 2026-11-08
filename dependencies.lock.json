@@ -1,0 +1,57 @@
+{
+  "schema_version": 1,
+  "reference_toolchain": {
+    "name": "Arm GNU Toolchain",
+    "release": "13.3.Rel1",
+    "gcc_version": "13.3.1",
+    "upstream": "https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads",
+    "archives": {
+      "windows-x86_64": {
+        "url": "https://developer.arm.com/-/media/Files/downloads/gnu/13.3.rel1/binrel/arm-gnu-toolchain-13.3.rel1-mingw-w64-i686-arm-none-eabi.zip",
+        "sha256": "e46fda043c0ce83582bc8db4b3ef85f77f4beb7333344c2f4193c17e1167a095"
+      },
+      "linux-x86_64": {
+        "url": "https://developer.arm.com/-/media/Files/downloads/gnu/13.3.rel1/binrel/arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi.tar.xz",
+        "sha256": "95c011cee430e64dd6087c75c800f04b9c49832cc1000127a92a97f9c8d83af4"
+      }
+    }
+  },
+  "sources": [
+    {
+      "name": "FreeRTOS-Kernel",
+      "version": "11.1.0",
+      "repository": "https://github.com/FreeRTOS/FreeRTOS-Kernel.git",
+      "tag": "V11.1.0",
+      "commit": "dbf70559b27d39c1fdb68dfb9a32140b6a6777a0",
+      "license": "MIT",
+      "use": "Reference kernel and GCC ports"
+    },
+    {
+      "name": "CMSIS-Core",
+      "version": "5.9.0",
+      "repository": "https://github.com/ARM-software/CMSIS_5.git",
+      "tag": "5.9.0",
+      "commit": "2b7495b8535bdcb306dac29b9ded4cfb679d7e5c",
+      "license": "Apache-2.0",
+      "use": "Cortex-M core headers"
+    },
+    {
+      "name": "STM32 CMSIS device F4",
+      "version": "2.6.10",
+      "repository": "https://github.com/STMicroelectronics/cmsis-device-f4.git",
+      "tag": "v2.6.10",
+      "commit": "5f41fb29d22773896c780052bf61e47fc924d524",
+      "license": "Apache-2.0 (see upstream file notices)",
+      "use": "F401 device headers and startup"
+    },
+    {
+      "name": "MSPM0 SDK",
+      "version": "2.05.00.05",
+      "repository": "https://github.com/TexasInstruments/mspm0-sdk.git",
+      "tag": "mspm0_sdk_2_05_00_05",
+      "commit": "8939ff5f42beb756ff42bdb2495ba9c0cfc3b8b8",
+      "license": "Per-file BSD-3-Clause and bundled third-party notices",
+      "use": "MSPM0G3507 device, DriverLib, CMSIS and startup sources"
+    }
+  ]
+}
