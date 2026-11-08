@@ -763,7 +763,7 @@ Commit: `80f00e1e302c`
 
 ## 55. fix(build): include the reference M0 kernel assembly port
 
-Commit: `pending: fix(build): include the reference M0 kernel assembly port`
+Commit: `d57b6ca5008e`
 
 **Intent and problem:** Link the actual FreeRTOS11.1.0 M0 port rather than relying on CM4-only source assumptions.
 
@@ -774,4 +774,18 @@ Commit: `pending: fix(build): include the reference M0 kernel assembly port`
 **Validation:** The MSPM0 build exposed missing configENABLE_MPU and unresolved ulSetInterruptMask/vClearInterruptMask/vStartFirstTask. With these corrections and the board DriverLib dependency, real M0+ ELF/BIN links. The existing F401 image rebuilds unchanged at5412text/12data/4408bss.
 
 **References:** [FreeRTOS11.1.0 ARM_CM0 port](https://github.com/FreeRTOS/FreeRTOS-Kernel/tree/V11.1.0/portable/GCC/ARM_CM0); [Reference configuration](examples/common/freertos/FreeRTOSConfig.h).
+
+## 56. build(mspm0): link the no-DWT second-vendor reference image
+
+Commit: `pending: build(mspm0): link the no-DWT second-vendor reference image`
+
+**Intent and problem:** Verify portable clock/locking and real kernel integration on a second vendor and Cortex-M0+ instruction set.
+
+**What changed:** Add pinned TI startup/DriverLib build, application-owned SYSOSC/TIMG12/LED configuration, explicit SRAM/flash linker symbols and command-line guide. Physical transport returns UNSUPPORTED until its A6 implementation.
+
+**Design rationale and trade-offs:** The32bit TIMG12 clock avoids assuming DWT on M0+. Kernel/vendor sources remain external pinned dependencies; selected DriverLib is a separate target with original notices and source unchanged. The initial lifecycle image is labeled honestly, including its pending physical backend and guard/hardware limitations.
+
+**Validation:** The real build exposed missing MPU selection, split kernel assembly and TI delay dependency; each actual failure was resolved through declared sources/configuration. Final Arm13.3.Rel1 image links with4716text/8data/4384bss including application/kernel/stacks, not an SDK-only measurement. AST refreshed; hardware operation remains pending.
+
+**References:** [MSPM0 build guide](examples/ti_mspm0g3507/README.md); [TI data sheet](https://www.ti.com/lit/gpn/mspm0g3507); [Pinned source identities](dependencies.lock.json).
 
