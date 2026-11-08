@@ -1,0 +1,7 @@
+# Historical proof is stored verbatim, including mixed line endings.
+# Scoped raw index updates are recorded in checkout-byte-policy.json.
+evidence/** -text
+archive/** -text
+docs/reports/** -text
+docs/protocol/v1.md -text
+protocol/v1/wire_format.h -text
