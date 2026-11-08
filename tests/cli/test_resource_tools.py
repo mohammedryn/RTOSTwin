@@ -14,9 +14,9 @@ ROOT = Path(__file__).resolve().parents[2]
 def load_tool(name):
     path = ROOT / "tools" / (name + ".py")
     assert path.is_file(), f"Missing resource tool: {path}"
-    spec = importlib.util.spec_from_file_location(name, path)
+    spec = importlib.util.spec_from_file_location("tools." + name, path)
     module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
+    sys.modules["tools." + name] = module
     spec.loader.exec_module(module)
     return module
 
@@ -136,3 +136,59 @@ def test_optional_map_attribution_cannot_silently_claim_coverage(tmp_path):
     invalid.write_text("unrecognized map content")
     with pytest.raises(ValueError):
         tool.measure_resources(elf, elf, map_path=invalid, baseline_map_path=invalid)
+
+
+def elf32_symbols(path):
+    """Add an actual undefined malloc symbol table to the exact linked fixture."""
+    elf32(path)
+    payload = bytearray(path.read_bytes())
+    names = b"\0.text\0.data\0.bss\0.noinit\0.shstrtab\0.symtab\0.strtab\0"
+    strings = b"\0malloc\0application_callback\0"
+    payload[0x180:0x180 + len(names)] = names
+    # Existing section rows stay in place, with two new headers and data after them.
+    payload[48:50] = struct.pack("<H", 8)
+    payload[0x200 + 5 * 40 + 20:0x200 + 5 * 40 + 24] = struct.pack("<I", len(names))
+    payload.extend(struct.pack("<IIIIIIIIII", 36, 2, 0, 0, 0x380, 48, 7, 1, 4, 16))
+    payload.extend(struct.pack("<IIIIIIIIII", 44, 3, 0, 0, 0x3c0, len(strings), 0, 0, 1, 0))
+    payload.extend(b"\0" * (0x380 - len(payload)))
+    payload.extend(b"\0" * 16)
+    payload.extend(struct.pack("<IIIBBH", 1, 0, 0, 0x12, 0, 0))
+    payload.extend(struct.pack("<IIIBBH", 8, 0, 0, 0x12, 0, 0))
+    payload.extend(b"\0" * (0x3c0 - len(payload)))
+    payload.extend(strings)
+    path.write_bytes(payload)
+    return path
+
+
+def test_source_audit_ignores_comments_strings_and_preserves_explicit_coverage(tmp_path):
+    tool = load_tool("audit_allocations")
+    source = tmp_path / "lifecycle.c"
+    source.write_text('/* malloc(8); */\nconst char *s = "free(ptr)";\n// calloc(1, 2)\nvoid start(void) {\n  pvPortMalloc(8);\n}\n')
+    result = tool.audit_allocations([source], None, source_only=True)
+    assert result.scope == "source-only"
+    assert result.source_evidence["files"] == [str(source.resolve())]
+    assert result.source_evidence["findings"] == [
+        {"path": str(source.resolve()), "line": 5, "name": "pvPortMalloc"}]
+    assert result.undefined_symbol_evidence["status"] == "not-run"
+    assert result.runtime_interposition_evidence["status"] == "not-run"
+    with pytest.raises(ValueError):
+        tool.audit_allocations([], None, source_only=True)
+    with pytest.raises(FileNotFoundError):
+        tool.audit_allocations([tmp_path / "missing.c"], None, source_only=True)
+
+
+def test_full_audit_separates_source_undefined_and_runtime_evidence(tmp_path):
+    tool = load_tool("audit_allocations")
+    source = tmp_path / "transfer.c"
+    source.write_text("void transfer(void) {}\n")
+    result = tool.audit_allocations([source], elf32_symbols(tmp_path / "image.elf"))
+    assert result.source_evidence["findings"] == []
+    assert result.undefined_symbol_evidence["allocation_symbols"] == ["malloc"]
+    assert result.undefined_symbol_evidence["undefined_symbols"] == ["application_callback", "malloc"]
+    assert result.runtime_interposition_evidence["status"] == "not-run"
+    with pytest.raises((ValueError, FileNotFoundError)):
+        tool.audit_allocations([source], tmp_path / "missing.elf")
+    with pytest.raises(ValueError):
+        tool.audit_allocations([source], None)
+    with pytest.raises(ValueError):
+        tool.audit_allocations([source], elf32(tmp_path / "stripped.elf"))
