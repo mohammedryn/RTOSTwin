@@ -3,6 +3,7 @@ from dataclasses import dataclass
 import hashlib
 import json
 import re
+import struct
 from pathlib import Path, PurePosixPath, PureWindowsPath
 
 from .config import ABI_VERSION, SDK_VERSION, ProjectConfig, canonical_bytes, validate_config
@@ -88,7 +89,97 @@ def _configuration(identity):
     return config
 
 
-def _verify_archive(path):
+def _verify_arm_attributes(elf, config):
+    """Validate bounded AEABI file attributes without invoking a toolchain."""
+    def fail():
+        raise ManifestError('Invalid or incompatible Arm ELF attributes/ABI')
+
+    def u32(data, offset):
+        if offset + 4 > len(data):
+            fail()
+        return struct.unpack_from('<I', data, offset)[0]
+
+    def uleb(data, offset, end):
+        value = 0
+        for shift in range(0, 35, 7):
+            if offset >= end:
+                fail()
+            byte = data[offset]; offset += 1
+            value |= (byte & 127) << shift
+            if byte < 128:
+                return value, offset
+        fail()
+
+    def string(data, offset, end):
+        stop = data.find(b'\0', offset, end)
+        if stop < 0:
+            fail()
+        return data[offset:stop], stop + 1
+
+    flags = u32(elf, 36)
+    float_flags = flags & 0x600
+    hard = config.float_abi == 'hard'
+    if float_flags == 0x600 or (hard and float_flags == 0x200) or (not hard and float_flags == 0x400):
+        fail()
+    shoff = u32(elf, 32)
+    shentsize, shnum = struct.unpack_from('<HH', elf, 46)
+    if shentsize < 40 or not shnum or shoff + shentsize * shnum > len(elf):
+        fail()
+    found = []
+    for i in range(shnum):
+        sh = shoff + i * shentsize
+        if u32(elf, sh + 4) != 0x70000003:
+            continue
+        offset, size = u32(elf, sh + 16), u32(elf, sh + 20)
+        if offset + size > len(elf) or size < 1:
+            fail()
+        data = elf[offset:offset + size]
+        if data[0] != 65:
+            fail()
+        cursor = 1
+        while cursor < len(data):
+            length = u32(data, cursor); end = cursor + length
+            if length < 5 or end > len(data):
+                fail()
+            vendor, at = string(data, cursor + 4, end)
+            if vendor == b'aeabi':
+                while at < end:
+                    subsection = at
+                    tag, at = uleb(data, at, end)
+                    length = u32(data, at); at += 4
+                    stop = subsection + length
+                    if stop > end or stop < at:
+                        fail()
+                    if tag != 1:
+                        fail()  # No unchecked section/symbol overrides.
+                    values = {}
+                    while at < stop:
+                        attr, at = uleb(data, at, stop)
+                        if attr in (4, 5) or (attr >= 32 and attr % 2):
+                            _, at = string(data, at, stop)
+                        elif attr == 32:
+                            _, at = uleb(data, at, stop)
+                            _, at = string(data, at, stop)
+                        else:
+                            value, at = uleb(data, at, stop)
+                            if attr in values:
+                                fail()
+                            values[attr] = value
+                    found.append(values)
+                    at = stop
+            cursor = end
+    architectures = {'cortex-m0': 12, 'cortex-m0plus': 12, 'cortex-m3': 10,
+                     'cortex-m4': 13, 'cortex-m7': 13, 'cortex-m23': 16, 'cortex-m33': 17}
+    if not found:
+        fail()
+    for attrs in found:
+        vfp = attrs.get(28, 0)
+        if (attrs.get(6) != architectures[config.cpu] or attrs.get(7) != ord('M') or
+                vfp not in ((1, 3) if hard else (0, 3))):
+            fail()
+
+
+def _verify_archive(path, config):
     data = path.read_bytes()
     if not data.startswith(b'!<arch>\n'):
         raise ManifestError('SDK archive has invalid archive signature')
@@ -112,6 +203,7 @@ def _verify_archive(path):
                     int.from_bytes(payload[16:18], 'little') != 1 or
                     int.from_bytes(payload[18:20], 'little') != 40):
                 raise ManifestError('SDK archive member must be an Arm ELF32 relocatable object')
+            _verify_arm_attributes(payload, config)
             objects += 1
         offset = end + (size % 2)
     if offset != len(data) or objects == 0:
@@ -167,7 +259,7 @@ def inspect_artifact(path: Path) -> BuildManifest:
             raise ManifestError('SDK artifact identity digest mismatch')
         for name in files:
             if name.endswith('.a'):
-                _verify_archive(path.parent / name)
+                _verify_archive(path.parent / name, config)
         inputs = json.loads((path.parent / 'inputs.json').read_text(encoding='utf-8'))
         if (inputs['configuration'] != identity['configuration'] or
                 digest_object(inputs['configuration']) != identity['config_digest'] or
