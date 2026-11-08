@@ -188,7 +188,7 @@ Commit: `c24aa0903633`
 
 ## 14. fix(transport): retain immutable bytes until transfer completion
 
-Commit: `pending: fix(transport): retain immutable bytes until transfer completion`
+Commit: `2c333da57226`
 
 **Intent and problem:** Prevent DMA from observing a producer rewriting its source bytes.
 
@@ -199,4 +199,18 @@ Commit: `pending: fix(transport): retain immutable bytes until transfer completi
 **Validation:** Caller mutation failed before the fix. BUSY, reinitialization, asynchronous error, duplicate completion, refused start and inline completion pass. Native/CTest 9/9, Python 16/16, repository checks and graph refresh passed.
 
 **References:** [PRD transfer contract](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [ST HAL UART v1.8.3](https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/v1.8.3/Src/stm32f4xx_hal_uart.c).
+
+## 15. fix(uart): forward completion only after HAL releases transmit memory
+
+Commit: `pending: fix(uart): forward completion only after HAL releases transmit memory`
+
+**Intent and problem:** Close the real STM32 completion path without freeing a DMA span on an unrelated receive error.
+
+**What changed:** Add application-forwarded completion/error functions, ignore other handles and active TX states, correct stale header declarations, document exclusive normal-DMA ownership and register a HAL-boundary test.
+
+**Design rationale and trade-offs:** The application retains its HAL callbacks and initialization. A receive error is not proof that TX stopped; only READY or receive-only BUSY states release TX storage. Circular DMA remains unsupported. These checks retain memory conservatively rather than guessing cancellation completed.
+
+**Validation:** The missing forwarding API first failed to link. Real adapter plus fake HAL now tests wrong handle, premature completion, RX error during TX, normal completion and confirmed failure. Native suites 10/10 and Python 16/16 passed; graph refreshed. Hardware remains pending.
+
+**References:** [ST HAL UART v1.8.3](https://github.com/STMicroelectronics/stm32f4xx-hal-driver/blob/v1.8.3/Src/stm32f4xx_hal_uart.c), especially UART_DMAError and UART_EndTransmit_IT; [application integration](docs/guides/embed_rtostwin_in_stm32.md).
 

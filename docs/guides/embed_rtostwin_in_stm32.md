@@ -39,6 +39,18 @@ Do not add test mocks to a firmware build. `main.c` in the compatibility directo
 
 The application supplies FreeRTOS, its configuration/port, STM32F4 HAL, startup/linker code, initialized UART/DMA and `huart2`. Coordinate ownership of idle/overflow hooks with `freertos/hooks.c`; do not define competing hooks or overwrite application behavior. Coordinate UART callbacks and keep diagnostic text separate from binary telemetry.
 
+The transmitter requires exclusive USART2 transmit ownership, byte-oriented framing and normal (not circular) DMA. Do not share this stream with `printf` or another transmitter. Preserve application callback bodies and forward their events:
+
+```c
+#include "uart_dma.h"
+/* Inside the existing HAL_UART_TxCpltCallback: */
+rtostwin_stm32_uart_tx_complete(huart);
+/* Inside HAL_UART_ErrorCallback or confirmed HAL_UART_AbortTransmitCpltCallback: */
+rtostwin_stm32_uart_tx_error(huart);
+```
+
+Forwarders ignore other handles and retain memory while HAL reports active TX. A receive error alone cannot release TX memory. An abort request is not completion: forward only after HAL stops DMA and releases transmit ownership. Without forwarding, subsequent sends remain BUSY. Host tests do not establish physical DMA correctness on a board.
+
 ```c
 #include "rtostwin.h"
 

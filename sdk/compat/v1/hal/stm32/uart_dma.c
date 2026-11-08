@@ -5,6 +5,8 @@
 
 #include "stm32f4xx_hal.h"
 #include <stdint.h>
+#include "transport.h"
+#include "uart_dma.h"
 
 /* 
  * The UART handle is typically defined and initialized by 
@@ -49,4 +51,25 @@ int stm32_uart_send_dma(const uint8_t *data, uint16_t len) {
     }
 
     return 0;
+}
+
+static int uart_tx_released(UART_HandleTypeDef *uart)
+{
+    HAL_UART_StateTypeDef state = HAL_UART_GetState(uart);
+    return state == HAL_UART_STATE_READY || state == HAL_UART_STATE_BUSY_RX;
+}
+
+void rtostwin_stm32_uart_tx_complete(UART_HandleTypeDef *uart)
+{
+    if (uart == &huart2 && uart_tx_released(uart)) {
+        transport_tx_complete(true);
+    }
+}
+
+void rtostwin_stm32_uart_tx_error(UART_HandleTypeDef *uart)
+{
+    /* RX errors and circular/unfinished TX cannot release the DMA span. */
+    if (uart == &huart2 && uart_tx_released(uart)) {
+        transport_tx_complete(false);
+    }
 }

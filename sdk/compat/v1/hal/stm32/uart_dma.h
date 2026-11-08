@@ -12,14 +12,15 @@
 #define RTOSTWIN_UART_DMA_H
 
 #include <stdint.h>
+#include "stm32f4xx_hal.h"
 
 /**
  * @brief Initialize USART2 + DMA for telemetry output.
  *
- * Configures USART2 at 115200 8N1 and links it to its DMA stream.
- * Must be called once before any uart_dma_send() calls.
+ * Hardware initialization remains application-owned; this hook does not
+ * reconfigure clocks, pins, UART or DMA.
  */
-void uart_dma_init(void);
+void stm32_uart_init(void);
 
 /**
  * @brief Non-blocking transmit via DMA.
@@ -33,13 +34,15 @@ void uart_dma_init(void);
  * @return  0  on success (DMA transfer started).
  * @return -1  if DMA is already busy with a previous transfer.
  */
-int uart_dma_send(const uint8_t *buf, uint16_t len);
+int stm32_uart_send_dma(const uint8_t *buf, uint16_t len);
 
 /**
  * @brief Check if the DMA UART peripheral is currently busy.
  *
  * @return 1 if busy (transfer in progress), 0 if idle.
  */
-int uart_dma_is_busy(void);
+/* Forward application callbacks only after HAL releases the DMA span. */
+void rtostwin_stm32_uart_tx_complete(UART_HandleTypeDef *uart);
+void rtostwin_stm32_uart_tx_error(UART_HandleTypeDef *uart);
 
 #endif /* RTOSTWIN_UART_DMA_H */
