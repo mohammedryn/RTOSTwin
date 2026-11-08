@@ -1,6 +1,6 @@
 # Bounded application recording
 
-The single-core recorder stores complete records of 24 bytes: in a fixed ring. The fields are
+The single-core recorder stores complete records of 24 bytes in a fixed ring. The fields are
 a 64 bit timestamp, 32 bit sequence, 16 bit ID/flags and two 32 bit arguments. The C slot
 size is checked at compile time. Wire encoding is separate and never transmits
 the native struct. Application IDs are 0x8000..0xffff; lower IDs are reserved for
@@ -39,8 +39,9 @@ boundaries for both initially enabled and already masked callers. Protected
 requests are deferred until restoration, and no partial record is observed.
 A deterministic 10000 operation reference queue verifies overflow and repeated
 index wraps. These are software invariants, not hardware preemption/timing proof.
-The current Windows compiler lacks ASan/UBSan runtime libraries; sanitizer
-execution requires a supported host toolchain/CI and is recorded separately.
+The Windows compiler lacks ASan/UBSan runtime libraries. All three suites also
+pass under Ubuntu 22.04 in WSL with GCC 11.4 and ASan/UBSan, using
+`bash tools/verify_recorder_sanitized.sh`. CI repeats that check on Linux.
 
 Framing/polling, epoch-aware queued-record handling, kernel event families,
 profiles and retained flight history are subsequent tasks. They must preserve

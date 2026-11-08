@@ -945,7 +945,7 @@ Commit: `912d1987d93d`
 
 ## 68. fix(audit): include the recorder source module in coverage
 
-Commit: `pending: fix(audit): include the recorder source module in coverage`
+Commit: `40a42f851107`
 
 **Intent and problem:** Keep allocation-source evidence current when the modern recorder module becomes active.
 
@@ -956,4 +956,18 @@ Commit: `pending: fix(audit): include the recorder source module in coverage`
 **Validation:** The extended fixture first failed because recorder.c was absent from the selection. After the fix it passes, and the real modern source audit covers 11 files with zero call-like allocation findings.
 
 **References:** [Allocation evidence scopes](docs/guides/measurement.md); [Recorder source](sdk/src/recording/recorder.c).
+
+## 69. test(recorder): run address and undefined-behavior sanitizers
+
+Commit: `pending: test(recorder): run address and undefined-behavior sanitizers`
+
+**Intent and problem:** Validate recorder memory/undefined-behavior invariants with a real supported sanitizer toolchain.
+
+**What changed:** Add an explicit Linux host recorder verification script, enforce LF for owned shell tools and wire the check into Linux CI. Record actual WSL results rather than leaving sanitizer execution as an unavailable Windows check.
+
+**Design rationale and trade-offs:** The MinGW compiler lacks sanitizer runtimes, but the installed Ubuntu environment supplies GCC and ASan/UBSan. Direct explicit-source builds exercise the same recorder tests without requiring the older Linux CMake to configure the whole project. This remains host software evidence, not hardware timing.
+
+**Validation:** Ubuntu 22.04 WSL, GCC 11.4.0: recorder, overflow/reference queue and preemption suites all PASS with -fsanitize=address,undefined and halt-on-error. Native CTest remains 23/23. Remote CI is configured but has not run.
+
+**References:** [Sanitizer runner](tools/verify_recorder_sanitized.sh); [Recorder concurrency contract](docs/architecture/recorder.md).
 

@@ -5,3 +5,4 @@ archive/** -text
 docs/reports/** -text
 docs/protocol/v1.md -text
 protocol/v1/wire_format.h -text
+/tools/*.sh text eol=lf

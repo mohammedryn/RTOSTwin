@@ -33,6 +33,9 @@ jobs:
         run: cmake --build --preset host-debug
       - name: Run registered tests (empty selections fail)
         run: ctest --preset host-debug --no-tests=error
+      - name: Run recorder address and undefined-behavior checks
+        if: runner.os == 'Linux'
+        run: bash tools/verify_recorder_sanitized.sh
       - name: Run bridge, CLI and package software tests
         run: python -m pytest -q -p no:cacheprovider
       - name: Check repository contracts, paths and historical evidence
