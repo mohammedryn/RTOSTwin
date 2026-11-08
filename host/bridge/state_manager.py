@@ -134,11 +134,13 @@ class StateManager:
         self._has_keyframe = False
         self._last_sequence: Optional[int] = None
         self.last_update_applied = False
+        self._decoder_rejections = 0
 
     def update(self, packet: DecodedPacket) -> DeviceState:
         self.last_update_applied = False
         self._state.packet_count += 1
         self._state.last_seen_s = time.monotonic()
+        self.observe_decoder_rejections(packet.rejected_frames)
         if (self._last_sequence is not None
                 and packet.sequence_num != ((self._last_sequence + 1) & 0xFFFF)):
             self.record_drop()
@@ -188,6 +190,14 @@ class StateManager:
         self._state.is_current = False
         self._state.task_runtime_shares = {}
         self._has_keyframe = False
+
+    def observe_decoder_rejections(self, total: int) -> bool:
+        """Consume a decoder's monotonic rejection count exactly once."""
+        if total <= self._decoder_rejections:
+            return False
+        self.record_drop(total - self._decoder_rejections)
+        self._decoder_rejections = total
+        return True
 
     @property
     def current_state(self) -> DeviceState:

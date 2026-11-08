@@ -67,15 +67,22 @@ def handle_packets(
 ) -> int:
     """Apply decoded packets to device state and fan out exporter updates."""
     processed = 0
+    manager = registry.get_or_create(device_id)
 
     for packet in packets:
         processed += 1
-        manager = registry.get_or_create(device_id)
-
-        if decoder.sequence_gap_count > manager.current_state.drop_count:
-            manager.record_drop()
-
+        previous_drops = manager.current_state.drop_count
         state = manager.update(packet)
+        if state.drop_count != previous_drops or packet.packet_type == 0x02:
+            oom.reset()
+
+        if not state.is_current:
+            prom.update_metrics(device_id, state)
+            if otlp_enabled and otlp is not None:
+                otlp.export_metrics(device_id, state)
+            continue
+        if not manager.last_update_applied:
+            continue
 
         now_s = time.monotonic_ns() / 1_000_000_000.0
         oom.add_sample(timestamp_s=now_s, heap_free_bytes=state.heap_free_bytes)
@@ -91,6 +98,14 @@ def handle_packets(
         prom.update_metrics(device_id, state, oom_seconds)
         if otlp_enabled and otlp is not None:
             otlp.export_metrics(device_id, state, oom_seconds)
+
+    # A rejected frame at the end of a read emits no packet. It still retires
+    # current metrics immediately, even when the entire read was corrupted.
+    if manager.observe_decoder_rejections(decoder.drop_count):
+        oom.reset()
+        prom.update_metrics(device_id, manager.current_state)
+        if otlp_enabled and otlp is not None:
+            otlp.export_metrics(device_id, manager.current_state)
 
     return processed
 

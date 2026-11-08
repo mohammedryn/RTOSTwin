@@ -62,6 +62,12 @@ class OOMAnalyzer:
     # Public API (TECH_SPEC §4.2)
     # ------------------------------------------------------------------
 
+    def reset(self) -> None:
+        """Discard derived history at a telemetry continuity boundary."""
+        self._history.clear()
+        self._slope = 0.0
+        self._r_squared = 0.0
+
     def add_sample(self, timestamp_s: float, heap_free_bytes: int) -> None:
         """
         Add a new heap measurement to the sliding window.

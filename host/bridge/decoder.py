@@ -53,6 +53,7 @@ class DecodedPacket:
     sequence_num: int
     timestamp_ticks: int
     payload: bytes
+    rejected_frames: int = 0
 
 
 class DecoderState(enum.Enum):
@@ -161,6 +162,7 @@ class PacketDecoder:
                     sequence_num=self._seq_num,
                     timestamp_ticks=self._timestamp_ticks,
                     payload=bytes(self._payload_buffer),
+                    rejected_frames=self._drop_count,
                 )
                 self._reset_machine()
                 return packet
