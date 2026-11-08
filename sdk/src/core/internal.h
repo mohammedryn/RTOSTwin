@@ -1,0 +1,12 @@
+#ifndef RTOSTWIN_INTERNAL_H
+#define RTOSTWIN_INTERNAL_H
+#include <rtostwin/rtostwin.h>
+#include <rtostwin/port.h>
+
+extern rtostwin_stats_t rtostwin_stats;
+void rtostwin_stats_add(uint32_t *counter, uint32_t amount);
+bool rtostwin_core_running(void);
+bool rtostwin_core_initialized(void);
+uint32_t rtostwin_core_categories(void);
+rtostwin_status_t rtostwin_config_validate(const rtostwin_config_t *config);
+#endif

@@ -286,7 +286,7 @@ Commit: `9c63179770af`
 
 ## 21. docs(sdk): record the legacy MCU software verification gate
 
-Commit: `pending: docs(sdk): record the legacy MCU software verification gate`
+Commit: `7985253db932`
 
 **Intent and problem:** Separate completed cleanup and MCU software evidence from open hardware and later SDK tasks.
 
@@ -297,4 +297,18 @@ Commit: `pending: docs(sdk): record the legacy MCU software verification gate`
 **Validation:** Native CMake/Ninja/CTest passed 11/11 and repository checks passed; the latest root Python run passed 16/16.
 
 **References:** [A1 plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md); [v1 implementation contracts](docs/protocol/v1-implementation.md).
+
+## 22. feat(sdk): define the portable configuration ABI
+
+Commit: `pending: feat(sdk): define the portable configuration ABI`
+
+**Intent and problem:** Establish a kernel-independent modern SDK interface and reject incompatible application/archive configuration.
+
+**What changed:** Add C/C++ public types, fixed ABI prefix, compile-time capacity checks and compatibility token, port declarations, configuration validation, separate static CMake target and native validation test.
+
+**Design rationale and trade-offs:** A namespaced header path and separate target keep the no-argument v1 ABI distinct. Runtime categories can disable compiled features; they cannot enable missing capabilities. The versioned token is a compatibility check, while later manifests provide full content identity. Lifecycle declarations are implemented by the following focused commit.
+
+**Validation:** The initial lifecycle/config regression could not compile because the modern headers were absent. The configuration target now builds under C99 strict warnings and rtostwin_config passes invalid ABI/size/token/category and NULL cases. Existing native suites and root Python tests passed before splitting the change into reviewable commits.
+
+**References:** [PRD sections 7.1/7.2 and A2](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [A2-1 plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
 

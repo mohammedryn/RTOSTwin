@@ -1,0 +1,5 @@
+add_executable(rtostwin_config test_config.c)
+target_link_libraries(rtostwin_config PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_config PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src/core)
+target_compile_options(rtostwin_config PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_config COMMAND rtostwin_config)

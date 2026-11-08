@@ -1,0 +1,11 @@
+add_library(rtostwin STATIC
+  src/core/config.c)
+add_library(RTOSTwin::rtostwin ALIAS rtostwin)
+target_include_directories(rtostwin PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
+target_compile_features(rtostwin PUBLIC c_std_99)
+target_compile_options(rtostwin PRIVATE -Wall -Wextra -Werror)
+
+# Same lifecycle symbol names, different ABI: CMake consumers may select one.
+set_property(TARGET rtostwin PROPERTY INTERFACE_RTOSTWIN_API modern)
+set_property(TARGET rtostwin APPEND PROPERTY COMPATIBLE_INTERFACE_STRING RTOSTWIN_API)
