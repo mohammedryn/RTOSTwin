@@ -1,5 +1,6 @@
 import struct
 import time
+import pytest
 
 from opentelemetry.sdk.metrics.export import InMemoryMetricReader
 from prometheus_client import CollectorRegistry
@@ -12,6 +13,16 @@ from oom_analyzer import OOMAnalyzer
 from otlp_exporter import OTLPExporter
 from prometheus_exporter import PrometheusExporter
 from wire_helpers import delta, frame, keyframe
+
+
+# Frozen docs/protocol/v1.md vectors, including their literal CRC bytes.
+FROZEN_KEYFRAME = bytes.fromhex(
+    "aa 55 01 02 34 12 04 03 02 01 28 00 "
+    "34 12 04 03 02 01 01 49 44 4c 45 00 00 00 00 00 00 00 00 00 00 00 00 "
+    "00 00 20 00 64 00 00 00 40 1f 00 00 00 1e 00 00 07 96 85"
+)
+FROZEN_DELTA = bytes.fromhex("aa 55 01 01 35 12 68 03 02 01 07 00 f5 20 1e 00 00 f7 0a 36 2d")
+FROZEN_CORRUPT = bytes.fromhex("aa 55 01 01 35 12 68 03 02 01 07 00 f5 20 1e 00 00 f7 0a 36 d2")
 
 
 def current_samples(prom):
@@ -87,3 +98,25 @@ def test_reserved_device_info_does_not_add_fresh_oom_sample():
     before = list(oom._history)
     process(frame(DecodedPacket(3, 2, 200, b"reserved")), decoder, registry, prom, oom)
     assert list(oom._history) == before
+
+
+@pytest.mark.parametrize("chunk_size", [1, 7, 54, 512])
+@pytest.mark.parametrize("with_loss", [False, True])
+def test_fixed_raw_replay_across_read_boundaries(chunk_size, with_loss):
+    decoder, registry = PacketDecoder(), DeviceRegistry()
+    prom = PrometheusExporter(registry=CollectorRegistry())
+    oom = OOMAnalyzer()
+    raw = FROZEN_KEYFRAME + FROZEN_DELTA
+    if with_loss:
+        raw = FROZEN_KEYFRAME + FROZEN_CORRUPT + FROZEN_DELTA + raw
+    for offset in range(0, len(raw), chunk_size):
+        process(raw[offset:offset + chunk_size], decoder, registry, prom, oom)
+    state = registry.get_state("board")
+    assert state.is_current
+    assert state.heap_free_bytes == 7712
+    assert state.cpu_utilization_pct == 10
+    assert state.tasks[0].name == "IDLE"
+    assert state.tasks[0].runtime_ticks == 100
+    assert state.packet_count == (4 if with_loss else 2)
+    assert decoder.drop_count == (1 if with_loss else 0)
+    assert current_samples(prom)
