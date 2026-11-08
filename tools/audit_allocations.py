@@ -30,10 +30,30 @@ DEFAULT_ALLOCATION_NAMES = (
 
 # Explicit source coverage, never recursive globbing into examples or archives.
 REPO_ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_SOURCES = tuple(REPO_ROOT / "sdk/compat/v1" / name for name in (
+COMPATIBILITY_V1_SOURCES = tuple(REPO_ROOT / "sdk/compat/v1" / name for name in (
     "rtostwin.c", "core/measurement.c", "core/snapshot.c", "core/encoder.c", "core/framer.c",
     "core/transport.c", "core/profiler.c", "freertos/hooks.c", "hal/stm32/dwt.c", "hal/stm32/uart_dma.c",
 ))
+
+
+DEFAULT_SOURCE_ROOTS = ("sdk/src/core", "sdk/ports/cortex_m", "sdk/ports/application")
+
+
+def default_source_coverage(repo_root=REPO_ROOT):
+    """Enumerate only .c files directly within the explicitly supported module roots."""
+    roots = [Path(repo_root).resolve() / name for name in DEFAULT_SOURCE_ROOTS]
+    files, missing, empty = [], [], []
+    for root in roots:
+        if not root.is_dir():
+            missing.append(str(root))
+            continue
+        selected = sorted(root.glob("*.c"))
+        if not selected:
+            empty.append(str(root))
+        files.extend(str(path) for path in selected if path.is_file())
+    return {"roots": [str(path) for path in roots], "files": files,
+            "missing_roots": missing, "empty_roots": empty,
+            "scope": "supported modern SDK source roots; excludes compatibility, tests, examples, archives and third-party subtrees"}
 
 
 @dataclass(frozen=True)
@@ -127,18 +147,32 @@ def audit_allocations(source_paths, elf_path, *, source_only=False,
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, action="append", help="exact source path; repeat; defaults to explicit compatibility v1 list")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--source", type=Path, action="append", help="exact source path; repeat; default discovers direct .c files in supported modern roots")
+    selection.add_argument("--compatibility-v1", action="store_true", help="use the explicit compatibility lifecycle/core/STM32 source list")
     parser.add_argument("--elf", type=Path)
     parser.add_argument("--source-only", action="store_true")
     parser.add_argument("--allocation-name", action="append", help="override allocation identifier list; repeat for every name")
     args = parser.parse_args(argv)
     try:
-        result = audit_allocations(DEFAULT_SOURCES if args.source is None else args.source, args.elf,
+        coverage = None
+        if args.source is not None:
+            sources = args.source
+        elif args.compatibility_v1:
+            sources = COMPATIBILITY_V1_SOURCES
+        else:
+            coverage = default_source_coverage()
+            sources = coverage["files"]
+        result = audit_allocations(sources, args.elf,
                                    source_only=args.source_only,
                                    allocation_names=DEFAULT_ALLOCATION_NAMES if args.allocation_name is None else args.allocation_name)
     except (OSError, ValueError, struct.error) as exc:
         parser.error(str(exc))
+    if coverage is not None:
+        result.source_evidence["selection_coverage"] = coverage
     print(json.dumps(asdict(result), indent=2))
+    if coverage and (coverage["missing_roots"] or coverage["empty_roots"]):
+        return 2
     return 1 if result.source_evidence["findings"] or result.undefined_symbol_evidence.get("allocation_symbols") else 0
 
 

@@ -3,6 +3,7 @@ from pathlib import Path
 import importlib.util
 import json
 import struct
+import shutil
 import subprocess
 import sys
 
@@ -192,3 +193,64 @@ def test_full_audit_separates_source_undefined_and_runtime_evidence(tmp_path):
         tool.audit_allocations([source], None)
     with pytest.raises(ValueError):
         tool.audit_allocations([source], elf32(tmp_path / "stripped.elf"))
+
+
+def test_map_common_storage_is_not_omitted(tmp_path):
+    tool = load_tool("measure_resources")
+    elf = elf32(tmp_path / "image.elf")
+    map_file = tmp_path / "image.map"
+    map_file.write_text("""Linker script and memory map
+ .text.start 0x08000000 0x10 app.o
+ COMMON 0x20000004 0x8 sdk/lifecycle.o
+""")
+    report = tool.measure_resources(elf, elf, map_path=map_file, baseline_map_path=map_file)
+    assert report.attribution["enabled"]["usage"]["zeroed_ram_bytes"] == 8
+
+
+def test_stm32_wrappers_delegate_measurement_and_keep_source_scope_explicit(tmp_path):
+    powershell = shutil.which("powershell") or shutil.which("pwsh")
+    if not powershell:
+        pytest.skip("PowerShell is required for Windows compatibility wrapper validation")
+    enabled = elf32(tmp_path / "enabled.elf")
+    baseline = elf32(tmp_path / "baseline.elf", text=8, data=2, bss=3, retained=1)
+    result = subprocess.run([powershell, "-NoProfile", "-File",
+                             str(ROOT / "tools/stm32/measure_agent_size.ps1"),
+                             "-ElfFile", str(enabled), "-BaselineElfFile", str(baseline)],
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["incremental"]["flash_bytes"] == 10
+    result = subprocess.run([powershell, "-NoProfile", "-File",
+                             str(ROOT / "tools/stm32/no_malloc_audit.ps1")], capture_output=True, text=True)
+    assert result.returncode == 1  # compatibility startup has an allocating xTaskCreate
+    assert json.loads(result.stdout)["scope"] == "source-only"
+    assert "xTaskCreate" in result.stdout
+
+
+def test_flash_counts_linked_load_segment_padding(tmp_path):
+    tool = load_tool("measure_resources")
+    path = elf32(tmp_path / "padded.elf")
+    blob = bytearray(path.read_bytes())
+    blob[68:76] = struct.pack("<II", 24, 24)  # 16 text bytes + 8 loaded padding
+    blob[96:100] = struct.pack("<I", 0x08000020)  # data in a separate flash load range
+    path.write_bytes(blob)
+    report = tool.measure_resources(path, path)
+    assert report.linked.flash_bytes == 28
+    assert report.linked.allocated_section_load_bytes == 20
+    assert report.linked.load_segment_padding_bytes == 8
+
+
+def test_default_source_coverage_uses_only_supported_modern_roots(tmp_path):
+    tool = load_tool("audit_allocations")
+    core = tmp_path / "sdk/src/core"
+    cortex = tmp_path / "sdk/ports/cortex_m"
+    core.mkdir(parents=True)
+    cortex.mkdir(parents=True)
+    (core / "lifecycle.c").write_text("void lifecycle(void) {}\n")
+    (core / "clock.c").write_text("void clock(void) {}\n")
+    (cortex / "clock_timer.c").write_text("void timer(void) {}\n")
+    (core / "third_party").mkdir()
+    (core / "third_party/malloc.c").write_text("malloc(1);\n")
+    coverage = tool.default_source_coverage(tmp_path)
+    assert [Path(path).name for path in coverage["files"]] == ["clock.c", "lifecycle.c", "clock_timer.c"]
+    assert coverage["missing_roots"] == [str((tmp_path / "sdk/ports/application").resolve())]
+    assert coverage["scope"] == "supported modern SDK source roots; excludes compatibility, tests, examples, archives and third-party subtrees"

@@ -38,6 +38,7 @@ class ElfImage:
     machine: int
     sections: tuple[Section, ...]
     data: bytes
+    load_segments: tuple[tuple[int, int], ...] = ()
 
 
 def _slice(data, offset, size):
@@ -122,7 +123,8 @@ def read_elf(path) -> ElfImage:
     if not any(s.flags & 2 and s.size for s in sections):
         raise ValueError("ELF has no allocated section evidence")
     return ElfImage(str(path.resolve()), hashlib.sha256(data).hexdigest(), bits,
-                    "little" if order == "<" else "big", machine, tuple(sections), data)
+                    "little" if order == "<" else "big", machine, tuple(sections), data,
+                    tuple((lma, lma + filesz) for _, _, lma, filesz, _ in segments if filesz))
 
 
 def _union_size(intervals):
@@ -137,6 +139,8 @@ def _union_size(intervals):
 @dataclass(frozen=True)
 class ResourceUsage:
     flash_bytes: int
+    allocated_section_load_bytes: int
+    load_segment_padding_bytes: int
     initialized_ram_bytes: int
     zeroed_ram_bytes: int
     static_ram_bytes: int
@@ -165,7 +169,8 @@ def _usage(image):
             regions[kind].append((section.address, section.address + section.size))
     sizes = {key: _union_size(value) for key, value in regions.items()}
     static = sizes["initialized"] + sizes["zeroed"]
-    return ResourceUsage(sizes["flash"], sizes["initialized"], sizes["zeroed"], static,
+    flash = _union_size(image.load_segments) if image.load_segments else sizes["flash"]
+    return ResourceUsage(flash, sizes["flash"], flash - sizes["flash"], sizes["initialized"], sizes["zeroed"], static,
                          sizes["retained"], static + sizes["retained"])
 
 
@@ -201,7 +206,7 @@ def _attribute_map(image, path, selectors):
     if marker not in text:
         raise ValueError(f"GNU ld map lacks linked-section heading: {path}")
     text = text.split(marker, 1)[1]
-    row_pattern = re.compile(r"^\s+(\.[^\s]+)\s+(0x[0-9a-fA-F]+)\s+(0x[0-9a-fA-F]+)\s+(.+?)\s*$")
+    row_pattern = re.compile(r"^\s+((?:\.[^\s]+)|COMMON)\s+(0x[0-9a-fA-F]+)\s+(0x[0-9a-fA-F]+)\s+(.+?)\s*$")
     continued = re.compile(r"^\s+(0x[0-9a-fA-F]+)\s+(0x[0-9a-fA-F]+)\s+(.+?)\s*$")
     sections = []
     matched, seen, pending = set(), {}, None
@@ -214,7 +219,7 @@ def _attribute_map(image, path, selectors):
             section_name = pending
             addr, size, obj = continued.match(line).groups()
         else:
-            pending_match = re.match(r"^\s+(\.[^\s]+)\s*$", line)
+            pending_match = re.match(r"^\s+((?:\.[^\s]+)|COMMON)\s*$", line)
             pending = pending_match.group(1) if pending_match else None
             continue
         pending = None

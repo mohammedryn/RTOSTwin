@@ -1,28 +1,19 @@
-$ErrorActionPreference = "Stop"
-
-$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$targets = @(
-    (Join-Path $repoRoot 'sdk\compat\v1\rtostwin.c'),
-    (Join-Path $repoRoot 'sdk\compat\v1\core\snapshot.c'),
-    (Join-Path $repoRoot 'sdk\compat\v1\core\encoder.c'),
-    (Join-Path $repoRoot 'sdk\compat\v1\core\framer.c'),
-    (Join-Path $repoRoot 'sdk\compat\v1\core\transport.c')
+param(
+    [string[]]$Source,
+    [string]$ElfFile,
+    [switch]$SourceOnly,
+    [string[]]$AllocationName,
+    [string]$Python = "python"
 )
 
-$allocationCallPattern = '\b(malloc|calloc|realloc|free|pvPortMalloc|pvPortFree)\s*\('
-$matchesFound = $false
-
-foreach ($file in $targets) {
-    $hits = Select-String -Path $file -Pattern $allocationCallPattern
-    if ($hits) {
-        $matchesFound = $true
-        $hits | ForEach-Object { Write-Host $_ }
-    }
-}
-
-if ($matchesFound) {
-    throw "Allocation calls were found in the telemetry hot path."
-}
-
-Write-Host "No dynamic-allocation calls found in the telemetry hot path."
-Write-Host "Source scan only: this does not establish startup, linked-library, stack or total RAM costs."
+$ErrorActionPreference = "Stop"
+$repoRoot = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
+$arguments = @((Join-Path $repoRoot 'tools/audit_allocations.py'))
+if (-not $Source) { $arguments += '--compatibility-v1' }
+foreach ($path in $Source) { $arguments += @('--source', $path) }
+foreach ($name in $AllocationName) { $arguments += @('--allocation-name', $name) }
+if ($ElfFile) { $arguments += @('--elf', $ElfFile) }
+# The historical no-argument invocation remains explicitly source-only in JSON.
+if ($SourceOnly -or -not $ElfFile) { $arguments += '--source-only' }
+& $Python @arguments
+exit $LASTEXITCODE
