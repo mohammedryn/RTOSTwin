@@ -101,3 +101,32 @@ def test_invalid_header_is_counted_and_recovers(version, packet_type, valid_pack
     header = b"\xaa\x55" + struct.pack("<BBHIH", version, packet_type, 10, 100, 0)
     assert len(decoder.feed_bytes(header + valid_packet_bytes)) == 1
     assert decoder.drop_count == 1
+
+
+def test_truncated_candidate_preserves_next_keyframe(valid_keyframe_packet_bytes):
+    decoder = PacketDecoder()
+    truncated = b"\xaa\x55" + struct.pack("<BBHIH", 1, 1, 0, 0, 40) + b"\x00" * 5
+    packets = decoder.feed_bytes(truncated + valid_keyframe_packet_bytes)
+    assert len(packets) == 1
+    assert packets[0].packet_type == 2
+    assert decoder.drop_count == 1
+
+
+def test_crc_failure_recovers_multiple_embedded_frames(valid_keyframe_packet_bytes, valid_packet_bytes):
+    payload = valid_keyframe_packet_bytes + valid_packet_bytes
+    header = struct.pack("<BBHIH", 1, 3, 0, 0, len(payload))
+    outer = b"\xaa\x55" + header + payload + struct.pack("<H", crc16_ccitt(header + payload) ^ 1)
+    decoder = PacketDecoder()
+    packets = decoder.feed_bytes(outer)
+    assert [packet.packet_type for packet in packets] == [2, 1]
+    assert all(packet.rejected_frames == 1 for packet in packets)
+
+
+def test_valid_outer_frame_keeps_embedded_sync_as_payload(valid_keyframe_packet_bytes):
+    payload = valid_keyframe_packet_bytes
+    header = struct.pack("<BBHIH", 1, 3, 0, 0, len(payload))
+    outer = b"\xaa\x55" + header + payload + struct.pack("<H", crc16_ccitt(header + payload))
+    packets = PacketDecoder().feed_bytes(outer)
+    assert len(packets) == 1
+    assert packets[0].packet_type == 3
+    assert packets[0].payload == payload

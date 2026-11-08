@@ -5,6 +5,7 @@ Packet decoding and validation for the RTOSTwin Python bridge.
 """
 
 from dataclasses import dataclass
+from collections import deque
 import enum
 import struct
 from typing import List, Optional
@@ -81,6 +82,7 @@ class PacketDecoder:
         self._drop_count = 0
         self._sequence_gap_count = 0
         self._last_seq = -1
+        self._pending_packets = deque()
 
     @property
     def drop_count(self) -> int:
@@ -96,9 +98,16 @@ class PacketDecoder:
         self._last_seq = -1
         self._drop_count = 0
         self._sequence_gap_count = 0
+        self._pending_packets.clear()
 
     def feed_byte(self, byte: int) -> Optional[DecodedPacket]:
         """Process a single byte and return a packet if one completes."""
+        packet = self._consume_byte(byte)
+        if packet is not None:
+            self._pending_packets.append(packet)
+        return self._pending_packets.popleft() if self._pending_packets else None
+
+    def _consume_byte(self, byte: int) -> Optional[DecodedPacket]:
         if self._state == DecoderState.WAIT_SYNC_0:
             if byte == SYNC_0:
                 self._state = DecoderState.WAIT_SYNC_1
@@ -129,7 +138,7 @@ class PacketDecoder:
                         or self._pkt_type not in (0x01, 0x02, 0x03)
                         or self._expected_payload_len > MAX_PAYLOAD_SIZE):
                     self._drop_count += 1
-                    self._reset_machine()
+                    self._recover_rejected_candidate()
                     return None
 
                 self._payload_buffer = bytearray()
@@ -155,7 +164,7 @@ class PacketDecoder:
 
                 if received_crc != calculated_crc:
                     self._drop_count += 1
-                    self._reset_machine()
+                    self._recover_rejected_candidate()
                     return None
 
                 if self._last_seq != -1:
@@ -184,7 +193,20 @@ class PacketDecoder:
             packet = self.feed_byte(byte)
             if packet is not None:
                 packets.append(packet)
+        packets.extend(self._pending_packets)
+        self._pending_packets.clear()
         return packets
+
+    def _recover_rejected_candidate(self) -> None:
+        # A truncated candidate may have consumed the following frame's sync.
+        # Replay its bounded suffix only after rejection, so valid binary
+        # payloads containing sync/whole frames retain their original meaning.
+        suffix = bytes(self._buffer + self._payload_buffer + self._buffer_for_crc)
+        self._reset_machine()
+        for byte in suffix:
+            packet = self._consume_byte(byte)
+            if packet is not None:
+                self._pending_packets.append(packet)
 
     def _reset_machine(self) -> None:
         self._state = DecoderState.WAIT_SYNC_0
