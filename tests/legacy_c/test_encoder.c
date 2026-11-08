@@ -133,6 +133,22 @@ static void test_busy_does_not_commit_baseline(void)
     assert(buf[1] == 25u);
 }
 
+static void test_same_name_new_task_generation_forces_keyframe(void)
+{
+    full_snapshot_t snap;
+    uint8_t buf[64];
+    encoder_init();
+    zero_snapshot(&snap);
+    snap.task_count = 1u;
+    memcpy(snap.tasks[0].name, "WORK", 5u);
+    snap.tasks[0].identity = 0x1234u;
+    snap.tasks[0].generation = 1u;
+    assert(encode_accepted(&snap, buf, sizeof(buf), false) == 40u);
+    snap.tasks[0].generation = 2u;
+    assert(encoder_encode(&snap, buf, sizeof(buf), false) == 40u);
+    assert(encoder_last_was_keyframe());
+}
+
 int main(void)
 {
     printf("--- Running Encoder Unit Tests ---\n\n");
@@ -147,6 +163,7 @@ int main(void)
     test_v1_rejects_16_delta_tasks();
     test_unaccepted_first_frame_does_not_commit_baseline();
     test_busy_does_not_commit_baseline();
+    test_same_name_new_task_generation_forces_keyframe();
     printf("  [PASS] Topology change forces keyframe\n");
 
     printf("\nALL ENCODER TESTS PASSED\n");

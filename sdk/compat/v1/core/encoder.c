@@ -62,7 +62,9 @@ static bool topology_requires_keyframe(const full_snapshot_t *current)
     }
 
     for (uint8_t i = 0u; i < task_count; i++) {
-        if (task_name_differs(&current->tasks[i], &s_last_snapshot.tasks[i])) {
+        if (current->tasks[i].identity != s_last_snapshot.tasks[i].identity ||
+            current->tasks[i].generation != s_last_snapshot.tasks[i].generation ||
+            task_name_differs(&current->tasks[i], &s_last_snapshot.tasks[i])) {
             return true;
         }
     }

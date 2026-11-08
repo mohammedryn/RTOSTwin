@@ -244,7 +244,7 @@ Commit: `0baf0202b929`
 
 ## 18. fix(snapshot): derive CPU load from valid runtime intervals
 
-Commit: `pending: fix(snapshot): derive CPU load from valid runtime intervals`
+Commit: `5011fe03c72b`
 
 **Intent and problem:** Replace idle-hook invocation ratios with elapsed runtime accounting and avoid publishing unmeasured CPU values.
 
@@ -255,4 +255,18 @@ Commit: `pending: fix(snapshot): derive CPU load from valid runtime intervals`
 **Validation:** The known-load regression failed against old accounting. 75/25 percent intervals, unsigned wrap, reset, zero elapsed, idle reuse, borrowed names and capacity overflow now pass. Native 10/10 and Python 16/16 passed; graph refreshed. Real timing/load/clock validation remains a hardware gate.
 
 **References:** [FreeRTOS V11.1 task API and runtime contracts](https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/V11.1.0/include/task.h), TaskStatus_t, uxTaskGetSystemState, xTaskGetIdleTaskHandle; [runtime statistics](https://www.freertos.org/Documentation/02-Kernel/02-Kernel-features/08-Run-time-statistics); [implementation limits](docs/protocol/v1-implementation.md).
+
+## 19. fix(encoder): force a keyframe when task identity is reused
+
+Commit: `pending: fix(encoder): force a keyframe when task identity is reused`
+
+**Intent and problem:** A task recreated with the same name must not inherit the previous task's delta baseline.
+
+**What changed:** Compare internally captured RTOS handle/task-number identities as well as names when deciding whether a complete keyframe is required.
+
+**Design rationale and trade-offs:** Name equality is not object identity. Internal generation tracking can force a safe v1 reconstruction boundary without putting pointer values on the wire. The host cannot recover precise generations from v1 bytes and therefore conservatively rebaselines at keyframes.
+
+**Validation:** The same-name/new-generation regression failed with name-only topology matching. It now emits the literal expected complete keyframe; original golden payloads and native suite remain passing.
+
+**References:** [FreeRTOS V11.1 TaskStatus_t](https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/V11.1.0/include/task.h); [PRD task identity requirements](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
 
