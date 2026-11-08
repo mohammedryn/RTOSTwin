@@ -90,7 +90,7 @@ Commit: `77f7edb25ae0`
 
 ## 07. docs(history): archive superseded requirements and ownership records
 
-Commit: `pending: docs(history): archive superseded requirements and ownership records`
+Commit: `da00004cf31b`
 
 **Intent and problem:** Make current requirements unambiguous while retaining distinct historical decisions and contribution records.
 
@@ -101,4 +101,18 @@ Commit: `pending: docs(history): archive superseded requirements and ownership r
 **Validation:** Every source has a recorded destination and original SHA-256 match; no personal ignored notes are included.
 
 **References:** [Migration inventory](evidence/portable-sdk/migration/inventory.json); [current PRD](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
+
+## 08. docs(learning): separate tracked exercises from product source
+
+Commit: `pending: docs(learning): separate tracked exercises from product source`
+
+**Intent and problem:** Retain project learning material without allowing it into product builds or default test collection.
+
+**What changed:** Move the 25 tracked learning files to docs/learning with their internal hierarchy preserved. Ignored original study notes remain untouched.
+
+**Design rationale and trade-offs:** Explicit build/test source lists prevent similarly named exercises from being mistaken for the active encoder, CRC or runtime. Moving only tracked files avoids sweeping personal notes into source control.
+
+**Validation:** Inventory coverage, original content preservation and explicit native/pytest discovery boundaries checked.
+
+**References:** [Layout guide](docs/architecture/repository-layout.md); [native source manifest](tools/legacy_test_manifest.json).
 
