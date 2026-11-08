@@ -216,7 +216,7 @@ Commit: `39de49253ebc`
 
 ## 16. fix(sdk): refuse legacy stop while a transfer owns memory
 
-Commit: `pending: fix(sdk): refuse legacy stop while a transfer owns memory`
+Commit: `e7cfe65a741a`
 
 **Intent and problem:** Stopping the telemetry task must not imply an in-flight DMA span has been released.
 
@@ -227,4 +227,18 @@ Commit: `pending: fix(sdk): refuse legacy stop while a transfer owns memory`
 **Validation:** The lifecycle regression failed when stop deleted the task during active ownership. It now verifies BUSY, running state and no delete, then successful stop after release. Native 10-suite and Python regression runs are recorded below.
 
 **References:** [PRD lifecycle/ownership contracts](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [current v1 notes](docs/protocol/v1-implementation.md).
+
+## 17. fix(protocol): reject oversized v1 frames before length arithmetic
+
+Commit: `pending: fix(protocol): reject oversized v1 frames before length arithmetic`
+
+**Intent and problem:** Enforce the frozen total-frame limit before arithmetic or caller memory access.
+
+**What changed:** Reject payloads exceeding 512 minus framing overhead and unsupported types; preserve reserved device-info framing. Validate before writing output or adding lengths.
+
+**Design rationale and trade-offs:** A 16-bit payload length can wrap the computed total and bypass a capacity check. Checking against the protocol bound first prevents that overflow and aligns producer and bounded-reader contracts without changing valid wire bytes.
+
+**Validation:** A safe oversized-buffer case failed on the old framer. Oversized, UINT16_MAX and unsupported-type cases now reject without modifying output; original CRC and golden packets remain. Native 10-suite regression run and graph update follow this change.
+
+**References:** [Frozen v1 maximum and types](docs/protocol/v1.md); [canonical constants](protocol/v1/wire_format.h); [PRD A1](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
 

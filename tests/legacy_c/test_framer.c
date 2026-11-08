@@ -52,6 +52,18 @@ int main(void)
     printf("  [PASS] Golden delta packet bytes\n");
 
     test_null_payload_rules();
+    {
+        uint8_t payload[WF_MAX_PACKET_SIZE] = {0};
+        uint8_t output[600];
+        memset(output, 0x5a, sizeof(output));
+        assert(frame_packet(payload, sizeof(payload), WF_TYPE_DELTA, 0, 0,
+                            output, sizeof(output)) == 0u);
+        assert(output[0] == 0x5a);
+        assert(frame_packet(payload, UINT16_MAX, WF_TYPE_DELTA, 0, 0,
+                            output, sizeof(output)) == 0u);
+        assert(frame_packet(payload, 1u, 0xffu, 0, 0, output, sizeof(output)) == 0u);
+        assert(output[0] == 0x5a);
+    }
     printf("  [PASS] NULL/error path rules\n");
 
     printf("\nALL FRAMER TESTS PASSED\n");

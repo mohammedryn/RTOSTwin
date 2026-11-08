@@ -28,7 +28,14 @@ uint16_t frame_packet(const uint8_t *payload,
                       uint8_t *out_buf,
                       uint16_t out_buf_size)
 {
-    uint16_t total_len = (uint16_t)(WF_OVERHEAD + payload_len);
+    uint16_t total_len;
+
+    if (payload_len > (WF_MAX_PACKET_SIZE - WF_OVERHEAD) ||
+        (packet_type != WF_TYPE_DELTA && packet_type != WF_TYPE_KEYFRAME &&
+         packet_type != WF_TYPE_DEVICE_INFO)) {
+        return 0u;
+    }
+    total_len = (uint16_t)(WF_OVERHEAD + payload_len);
 
     if ((out_buf == NULL) || (out_buf_size < total_len)) {
         return 0u;
