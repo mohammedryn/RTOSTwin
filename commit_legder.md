@@ -903,7 +903,7 @@ Commit: `29aa2c7d323a`
 
 ## 65. fix(build): remove wall-clock timestamps from SDK archives
 
-Commit: `pending: fix(build): remove wall-clock timestamps from SDK archives`
+Commit: `1d886aa00d07`
 
 **Intent and problem:** Make repeated configured SDK builds produce the same archive content across fresh output directories.
 
@@ -914,4 +914,18 @@ Commit: `pending: fix(build): remove wall-clock timestamps from SDK archives`
 **Validation:** The native archive regression failed on a real wall-clock member timestamp before the fix. All8package tests now pass, including timestamp-free members and source/archive/ABI checks. CLI implementer independently verified identical archive/file identities across fresh plain/spaced outputs with the equivalent temporary flags; parent prerequisite replaces those flags. Graph refreshed.
 
 **References:** [SDK build guide](docs/guides/building.md); [GNU ar deterministic mode](https://sourceware.org/binutils/docs/binutils/ar-cmdline.html); [Installed archive regression](tests/cli/test_package.py).
+
+## 66. feat(recorder): publish bounded fixed-slot application events
+
+Commit: `pending: feat(recorder): publish bounded fixed-slot application events`
+
+**Intent and problem:** Record task/ordinary-IRQ application events without heap allocation, transport work or partial publication.
+
+**What changed:** Add a fixed24byte logical ring, saved-mask protected publication, application event IDs, task/ISR APIs, filtering before timestamp work, saturating loss accounting and lifecycle reset. Wire the actual private SDK include root into build/repository checks.
+
+**Design rationale and trade-offs:** Complete-slot copy precedes count publication; readers observe only committed slots. Full capacity rejects the newest event while preserving earlier records. Valid attempted records consume sequence even on FULL/unknown time so loss is visible; intentional filtering and stopped calls do not invent loss. The ring resets indices rather than clearing a large array while masked.
+
+**Validation:** Initial recorder test could not compile because the interface was absent. Recorder and overflow cases now pass capacity16/17, field/ISR bytes, filter-before-clock, unknown time and saturation. All23CTest suites passed before splitting additional concurrency/randomized tests into their own commit. Source include checker was corrected for the configured modern private include root. Hardware duration and sanitizer execution remain separate gates.
+
+**References:** [A4-1 plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md); [PRD7.3](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [Port locking contract](docs/architecture/ports.md).
 

@@ -2,6 +2,7 @@
 #include <rtostwin/clock.h>
 
 static rtostwin_clock_info_t s_clock;
+uint32_t rtostwin_clock_frequency(void) { return s_clock.frequency_hz; }
 
 void rtostwin_clock_reset(void)
 {

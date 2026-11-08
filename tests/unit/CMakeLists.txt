@@ -53,3 +53,13 @@ target_include_directories(rtostwin_freertos_adapter PRIVATE
   ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/include ${CMAKE_CURRENT_SOURCE_DIR}/fakes/freertos)
 target_compile_options(rtostwin_freertos_adapter PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_freertos_adapter COMMAND rtostwin_freertos_adapter)
+
+foreach(suite recorder overflow)
+  add_executable(rtostwin_${suite} test_${suite}.c fakes/fake_port.c)
+  target_link_libraries(rtostwin_${suite} PRIVATE RTOSTwin::rtostwin)
+  target_include_directories(rtostwin_${suite} PRIVATE
+    ${PROJECT_SOURCE_DIR}/sdk/src/core ${PROJECT_SOURCE_DIR}/sdk/src/recording)
+  target_compile_options(rtostwin_${suite} PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+  add_test(NAME rtostwin_${suite} COMMAND rtostwin_${suite})
+endforeach()
+

@@ -21,6 +21,7 @@ rtostwin_status_t rtostwin_init(const rtostwin_config_t *config)
     }
     rtostwin_transfer_reset();
     rtostwin_clock_reset();
+    rtostwin_recorder_reset();
     memset(&rtostwin_stats, 0, sizeof(rtostwin_stats));
     s_categories = config->enabled_categories;
     s_initialized = true;

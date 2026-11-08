@@ -39,7 +39,9 @@ if(CMAKE_C_COMPILER_ID MATCHES "GNU|Clang")
   set(CMAKE_C_ARCHIVE_FINISH "<CMAKE_RANLIB> -D <TARGET>")
 endif()
 add_library(rtostwin STATIC
-  src/core/lifecycle.c src/core/config.c src/core/stats.c src/core/transfer.c src/core/clock.c)
+  src/core/lifecycle.c src/core/config.c src/core/stats.c src/core/transfer.c src/core/clock.c
+  src/recording/ring.c src/recording/recorder.c)
+target_include_directories(rtostwin PRIVATE src)
 add_library(RTOSTwin::rtostwin ALIAS rtostwin)
 target_include_directories(rtostwin PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
