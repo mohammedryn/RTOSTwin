@@ -27,7 +27,7 @@ class ValidationReport:
     errors: list[str] = field(default_factory=list)
     warnings: list[str] = field(default_factory=list)
     unavailable_hardware_checks: list[str] = field(default_factory=lambda: [
-        'Board, clock, transport, DMA, timing and physical hardware checks are unavailable in A3.'])
+        'Board operation, clock accuracy, transport, DMA and timing require hardware measurements.'])
     tools: dict = field(default_factory=dict)
 
     @property
@@ -142,7 +142,7 @@ def load_config(path: Path) -> ProjectConfig:
 def validate_config(config: ProjectConfig) -> ValidationReport:
     report = ValidationReport()
     if config.profile != 'minimal':
-        report.errors.append('Only profile minimal is implemented; other profiles require A5.')
+        report.errors.append('Only profile minimal is available in this version.')
     if config.cpu not in CPUS:
         report.errors.append(f'Unreviewed CPU: {config.cpu}')
     if config.float_abi not in ('soft', 'softfp', 'hard'):
@@ -157,7 +157,7 @@ def validate_config(config: ProjectConfig) -> ValidationReport:
         if not low <= getattr(config, key) <= high:
             report.errors.append(f'{key} must be in [{low}, {high}]')
     if config.compiled_categories not in (0, 1):
-        report.errors.append('Only the application category (mask 1, or 0 disabled) is implemented; other categories require A4/A5.')
+        report.errors.append('Only the application category (mask 1, or 0 disabled) is available in this version.')
     if config.rtos_kind not in ('none', 'freertos'):
         report.errors.append('rtos.kind must be none or freertos')
     if config.rtos_kind == 'none':
@@ -169,5 +169,5 @@ def validate_config(config: ProjectConfig) -> ValidationReport:
         for key in ('kernel_path', 'port_dir', 'config_dir'):
             if getattr(config, key) is None:
                 report.errors.append(f'FreeRTOS requires explicit {key}')
-    report.warnings.append('SDK archive only; linked firmware resource use and release licensing remain unmeasured/undecided.')
+    report.warnings.append('An SDK archive does not measure linked firmware flash, RAM or stack use.')
     return report

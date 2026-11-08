@@ -1,0 +1,24 @@
+schema_version = 1
+
+[project]
+name = "minimal example"
+source = "../../.."
+
+[build]
+cpu = "cortex-m4"
+profile = "minimal"
+float_abi = "soft"
+fpu = ""
+# Provision pinned tools and place them on PATH, or specify explicit paths:
+# toolchain_bin = "D:/tools/arm/bin"
+# cmake = "D:/tools/cmake/bin/cmake.exe"
+# ninja = "D:/tools/ninja.exe"
+
+[sdk]
+abi_version = 1
+record_capacity = 16
+frame_bytes = 128
+compiled_categories = 1
+
+[rtos]
+kind = "none"

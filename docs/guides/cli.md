@@ -1,0 +1,55 @@
+# SDK command-line tools
+
+Python3.11+ is required. The CLI runtime uses only the standard library. Provision
+the versions in `host/cli/tooling.lock.json` explicitly. An isolated installation
+after provisioning can run without network access:
+
+```text
+python -m pip install --no-index --no-build-isolation --no-deps -e .
+rtostwin --help
+```
+
+Start from `host/cli/examples/minimal.toml`. `project.source` names the RTOSTwin
+SDK repository, not the application's firmware directory. Paths are relative to
+the configuration file; spaces are supported. Compiler, CMake and Ninja may be
+given as explicit paths or discovered on PATH. Normal commands never download
+tools or dependencies.
+
+```text
+rtostwin validate --config rtostwin.toml --json
+rtostwin doctor --config rtostwin.toml --json
+rtostwin build --config rtostwin.toml --output "build/my SDK"
+rtostwin inspect --artifact "build/my SDK/manifest.json"
+```
+
+`validate` checks the strict versioned TOML schema and semantic choices. Unknown
+fields, invalid ranges, boolean integer values and incompatible CPU/FPU/ABI
+selections fail. This version supports the minimal profile and application
+category. Hardware selection, interactive configuration, generated bindings and
+capture/report commands are added separately; they are not success stubs.
+
+`doctor` also checks actual provisioned compiler/build-tool versions and source
+provenance. Explicit FreeRTOS builds require version11.1.0, the exact clean pinned
+kernel checkout, actual port headers and an application-owned `FreeRTOSConfig.h`.
+The initial attachment validates configuration; selected event hooks arrive with
+the event adapter. Hardware accuracy, transport operation and timings remain
+separate unavailable checks in the report.
+
+`build` requires an empty output directory and invokes CMake/Ninja using argument
+arrays. It installs matching headers/archive/CMake package files and writes
+`manifest.json`, `inputs.json`, `NOTICE.txt` and `resource-report.json`. Failed
+builds retain diagnostic outputs without a successful manifest. Use a fresh
+directory when changing CPU/ABI/configuration. Application code and generated
+peripheral ownership are not silently rewritten.
+
+The manifest records normalized configuration, source/dependency digests, exact
+compiler/tool identities, normalized compile flags and installed file hashes.
+SDK identity excludes output paths, project labels and archive wall-clock
+timestamps. It is distinct from the final firmware ELF build ID. Inspection
+checks content/schema/header/archive consistency; it is not a release signature
+or proof that a board runs. Flash/RAM/stack remain explicitly unmeasured without
+the linked enabled/baseline firmware evidence required by the resource tools.
+
+The project license has not been specified. Package notices preserve that status
+and applicable upstream dependency notices rather than inventing a license.
+Bridge dependencies and optional monitoring are separate from this CLI runtime.
