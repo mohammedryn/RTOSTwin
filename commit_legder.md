@@ -62,7 +62,7 @@ Commit: `101a0c7f31a9`
 
 ## 05. refactor(examples): separate legacy FreeRTOS application sketches
 
-Commit: `pending: refactor(examples): separate legacy FreeRTOS application sketches`
+Commit: `d9580c0fdb6d`
 
 **Intent and problem:** Separate application sketches from reusable library sources without presenting them as complete board projects.
 
@@ -73,4 +73,18 @@ Commit: `pending: refactor(examples): separate legacy FreeRTOS application sketc
 **Validation:** C token preservation verified both application sketches differ only in include references; native regression suites remain green.
 
 **References:** [Firmware integration guide](docs/guides/embed_rtostwin_in_stm32.md); [portable SDK plan A2-3](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
+
+## 06. refactor(metrics): consolidate the optional monitoring integration
+
+Commit: `pending: refactor(metrics): consolidate the optional monitoring integration`
+
+**Intent and problem:** Keep optional deployment assets outside the MCU library and maintain one dashboard authority.
+
+**What changed:** Move Compose/provisioning and the experimental metrics proposal; remove only the byte-identical redundant dashboard copy. Existing image versions, datasource UID, labels and queries remain.
+
+**Design rationale and trade-offs:** The metrics stack is an integration, not a required SDK dependency. Keeping its relative mounts together avoids hidden current-directory assumptions and reduces dashboard drift.
+
+**Validation:** Dashboard JSON, relative Compose mount paths and exact duplicate identity checked; live Docker config execution remains pending because Docker is unavailable.
+
+**References:** [Metrics integration](integrations/metrics/README.md); [experimental proposal](docs/protocol/rtos_metrics.md); [migration map](docs/architecture/repository-migration.md).
 
