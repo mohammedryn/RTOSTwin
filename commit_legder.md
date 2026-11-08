@@ -272,7 +272,7 @@ Commit: `8665498ec74d`
 
 ## 20. fix(protocol): number only frames accepted by the transport
 
-Commit: `pending: fix(protocol): number only frames accepted by the transport`
+Commit: `9c63179770af`
 
 **Intent and problem:** Suppressed samples and BUSY submissions must not look like missing transmitted frames to the receiver.
 
@@ -283,4 +283,18 @@ Commit: `pending: fix(protocol): number only frames accepted by the transport`
 **Validation:** A real encoder/framer/transport task test first failed with capture-based numbering. Four deterministic iterations now cover refused initial keyframe, accepted retry, unchanged suppression and accepted delta, expecting accepted sequences 0 and 1. All native suites and Python tests are rerun.
 
 **References:** [PRD A1.3](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [v1 acceptance notes](docs/protocol/v1-implementation.md).
+
+## 21. docs(sdk): record the legacy MCU software verification gate
+
+Commit: `pending: docs(sdk): record the legacy MCU software verification gate`
+
+**Intent and problem:** Separate completed cleanup and MCU software evidence from open hardware and later SDK tasks.
+
+**What changed:** Update the current progress table while preserving the original P0 gate narrative as historical evidence.
+
+**Design rationale and trade-offs:** Current status must not repeat the earlier uncommitted/not-started state after authorized implementation. Hardware evidence remains explicit and cannot be inferred from mocks.
+
+**Validation:** Native CMake/Ninja/CTest passed 11/11 and repository checks passed; the latest root Python run passed 16/16.
+
+**References:** [A1 plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md); [v1 implementation contracts](docs/protocol/v1-implementation.md).
 

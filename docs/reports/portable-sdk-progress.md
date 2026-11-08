@@ -2,14 +2,21 @@
 
 > SDK execution was authorized after P0 approval on 2026-11-09. Work proceeds on `feat/portable-sdk` in focused local commits; see [commit_legder.md](../../commit_legder.md). The P0 sections below record the gate state before that authorization.
 
-Updated 2026-11-09. **P0 cleanup software/evidence gate passed in D:/digital_twin.** Execution covered the approved structural cleanup only. A1-A8 have not started. No commit, push, publication or Ponytail use occurred.
+Updated 2026-11-09. P0 cleanup passed before SDK work began. Focused local implementation commits now exist on `feat/portable-sdk`; nothing has been pushed or published.
 
-| Task | Status | Verification |
+| Task | Current status | Verification |
 |---|---|---|
-| P0-1 inventory and baseline | Complete | 394 original tracked paths classified; original C 8/8 and bridge 15/15 passed; dirty/untracked/ignored inputs protected by external snapshot |
-| P0-2 physical migration | Complete | 129 moves, two exact duplicates consolidated, 26 generated files untracked with local bytes retained; one active compatibility implementation/header/dashboard |
-| P0-3 automation and final gate | Complete | Actual destination native runner 8/8, CMake/Ninja/CTest 8/8, root pytest 15/15, repository freeze/graph/link checks and user-preservation checks passed; independent review's important finding resolved |
-| A1-A8 | Not started | Runtime correctness and portable SDK additions remain subsequent work |
+| P0-1/P0-2/P0-3 | Complete | Inventory, physical migration, preservation and baseline automation passed; historical details below |
+| A1-1 MCU correctness | Software gate passed | 11/11 native runner and CTest suites; 16 Python tests; frozen v1 fixtures and repository checks pass |
+| A1-2 host recovery | In progress in isolated task worktree | Bounded parsing, atomic validation, interval semantics and reconnect tests under review |
+| A1-3 audit attribution | Next | No new linked resource or hardware measurement claimed |
+| A2-A8 | Implementation follows A1 software gates | Hardware-dependent acceptance stays separately pending |
+
+A1-1 now limits new delta emitters to 15 tasks, preserves accepted DMA bytes, commits encoder history and wire sequence only after acceptance, handles task generation reuse, and derives CPU from valid runtime intervals. Invalid/startup/reset observations are suppressed. See [implementation contracts](../protocol/v1-implementation.md) and [commit ledger](../../commit_legder.md). Host mocks do not prove physical DMA, clock accuracy or CPU overhead.
+
+## Historical P0 gate record
+
+The following sections describe the state at P0 approval, before subsequent commits and behavior fixes.
 
 ## Fresh destination results
 
