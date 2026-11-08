@@ -84,3 +84,23 @@ def test_symlink_metadata_is_checked_before_file_filter(tmp_path, monkeypatch):
     monkeypatch.setattr(Path, 'is_symlink', lambda path: path == directory or original(path))
     with pytest.raises(BuildError, match='Symlink'):
         list(_tree_files(root))
+
+@pytest.mark.parametrize('root_name', ['kernel_path', 'port_dir', 'config_dir'])
+@pytest.mark.parametrize('overlap', ['same', 'child', 'parent'])
+def test_dependency_output_overlap_rejected_before_any_command_or_write(tmp_path, monkeypatch, root_name, overlap):
+    from dataclasses import replace
+    from rtostwin_cli.config import load_config
+    from rtostwin_cli.build import BuildError, build_sdk
+    from test_config import write_config
+    import rtostwin_cli.build as build
+    config = load_config(write_config(tmp_path))
+    root = tmp_path / 'dependencies' / root_name / 'input'
+    root.mkdir(parents=True)
+    config = replace(config, rtos_kind='freertos', **{root_name: root})
+    output = {'same': root, 'child': root / 'new', 'parent': root.parent}[overlap]
+    monkeypatch.setattr(build, 'doctor', lambda *_: pytest.fail('preflight executed'))
+    monkeypatch.setattr(build, 'run_command', lambda *_: pytest.fail('command executed'))
+    before = set(tmp_path.rglob('*'))
+    with pytest.raises(BuildError, match='overlap'):
+        build_sdk(config, output)
+    assert set(tmp_path.rglob('*')) == before

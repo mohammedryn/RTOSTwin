@@ -91,15 +91,20 @@ def _compiled_flags(config, output):
 
 
 def build_sdk(config: ProjectConfig, output: Path) -> BuildManifest:
-    report = doctor(config)
-    if not report.ok:
-        raise BuildError('; '.join(report.errors))
-    config = replace(config, toolchain_bin=Path(report.tools['compiler']['path']).parent)
     output = Path(output).resolve()
     for protected in (config.source, config.source / 'sdk', config.source / 'cmake'):
         if (output == protected or output in protected.parents or
                 (protected in output.parents and protected != config.source)):
             raise BuildError('Output must not overlap SDK/CMake source inputs')
+    for root in (config.kernel_path, config.port_dir, config.config_dir):
+        if root is not None:
+            root = root.resolve()
+            if output == root or output in root.parents or root in output.parents:
+                raise BuildError('Output must not overlap dependency inputs')
+    report = doctor(config)
+    if not report.ok:
+        raise BuildError('; '.join(report.errors))
+    config = replace(config, toolchain_bin=Path(report.tools['compiler']['path']).parent)
     if output.exists() and any(output.iterdir()):
         raise BuildError('Output must be empty; use a fresh directory for reproducible CPU/ABI/config selection')
     output.mkdir(parents=True, exist_ok=True)
