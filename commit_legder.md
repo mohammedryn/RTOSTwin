@@ -931,7 +931,7 @@ Commit: `02a2b6ffddba`
 
 ## 67. test(recorder): exercise interrupt boundaries and queue wraparound
 
-Commit: `pending: test(recorder): exercise interrupt boundaries and queue wraparound`
+Commit: `912d1987d93d`
 
 **Intent and problem:** Verify that nested ordinary IRQ recording cannot expose partial slots or alter the caller interrupt mask.
 
@@ -942,4 +942,18 @@ Commit: `pending: test(recorder): exercise interrupt boundaries and queue wrapar
 **Validation:** Three recorder suites pass, including 18 IRQ boundary/mask cases and the bounded reference model. All 23 native suites passed. The local MinGW compiler has no ASan/UBSan runtime libraries; supported sanitizer execution remains pending, not a passing mock.
 
 **References:** [Recorder contract](docs/architecture/recorder.md); [Saved-mask port](docs/architecture/ports.md); [A4-1 verification plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
+
+## 68. fix(audit): include the recorder source module in coverage
+
+Commit: `pending: fix(audit): include the recorder source module in coverage`
+
+**Intent and problem:** Keep allocation-source evidence current when the modern recorder module becomes active.
+
+**What changed:** Add sdk/src/recording to explicit supported roots and extend the real source-selection fixture.
+
+**Design rationale and trade-offs:** An audit of selected core/port roots must not silently omit the newly added recording path. Selection remains explicit and excludes tests, archives and third-party subtrees; a source pass still does not establish linked/runtime allocation behavior.
+
+**Validation:** The extended fixture first failed because recorder.c was absent from the selection. After the fix it passes, and the real modern source audit covers 11 files with zero call-like allocation findings.
+
+**References:** [Allocation evidence scopes](docs/guides/measurement.md); [Recorder source](sdk/src/recording/recorder.c).
 
