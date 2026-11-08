@@ -777,7 +777,7 @@ Commit: `d57b6ca5008e`
 
 ## 56. build(mspm0): link the no-DWT second-vendor reference image
 
-Commit: `pending: build(mspm0): link the no-DWT second-vendor reference image`
+Commit: `7980fd747f44`
 
 **Intent and problem:** Verify portable clock/locking and real kernel integration on a second vendor and Cortex-M0+ instruction set.
 
@@ -788,4 +788,32 @@ Commit: `pending: build(mspm0): link the no-DWT second-vendor reference image`
 **Validation:** The real build exposed missing MPU selection, split kernel assembly and TI delay dependency; each actual failure was resolved through declared sources/configuration. Final Arm13.3.Rel1 image links with4716text/8data/4384bss including application/kernel/stacks, not an SDK-only measurement. AST refreshed; hardware operation remains pending.
 
 **References:** [MSPM0 build guide](examples/ti_mspm0g3507/README.md); [TI data sheet](https://www.ti.com/lit/gpn/mspm0g3507); [Pinned source identities](dependencies.lock.json).
+
+## 57. docs(ledger): explain resource audits and review corrections
+
+Commit: `c30d8f447739`
+
+**Intent and problem:** Keep each integrated resource/audit commit and review fix individually navigable.
+
+**What changed:** Backfill detailed root ledger entries for all9focused audit commits, including malformed ELF and map-identity regressions.
+
+**Design rationale and trade-offs:** The code history stays focused; this separate checkpoint records evidence and trade-offs without rewriting those commits.
+
+**Validation:** Subjects reconcile to integrated local history; independent scoped review approved round2 and root Python117/117 passed with real Arm fixture.
+
+**References:** [Measurement guide](docs/guides/measurement.md); [A1 implementation plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
+
+## 58. docs(sdk): record reference builds and current software gates
+
+Commit: `pending: docs(sdk): record reference builds and current software gates`
+
+**Intent and problem:** Provide current, attributable build evidence without presenting native/link results as board or resource-budget proof.
+
+**What changed:** Update task status and preserve initial F401/MSPM0 ELF hashes, source hashes, build IDs, compiler/dependency provenance and whole-image sizes.
+
+**Design rationale and trade-offs:** Initial lifecycle image linking is a real reproducibility result; event streaming, physical transports and hardware timing remain separate pending work. Explicit gates prevent inheriting old footprint/CPU claims.
+
+**Validation:** Both pinned reference images rebuilt; GNU size/readelf and SHA256 captured; repository preservation/link/source checks pass. Current full software runs20CTest/117Python pass.
+
+**References:** [Current progress](docs/reports/portable-sdk-progress.md); [Initial A2 build evidence](evidence/portable-sdk/builds/2026-11-09-a2-initial.json).
 

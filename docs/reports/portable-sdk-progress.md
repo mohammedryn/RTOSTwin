@@ -7,12 +7,19 @@ Updated 2026-11-09. P0 cleanup passed before SDK work began. Focused local imple
 | Task | Current status | Verification |
 |---|---|---|
 | P0-1/P0-2/P0-3 | Complete | Inventory, physical migration, preservation and baseline automation passed; historical details below |
-| A1-1 MCU correctness | Software gate passed | 11/11 native runner and CTest suites; 16 Python tests; frozen v1 fixtures and repository checks pass |
-| A1-2 host recovery | In progress in isolated task worktree | Bounded parsing, atomic validation, interval semantics and reconnect tests under review |
-| A1-3 audit attribution | Next | No new linked resource or hardware measurement claimed |
-| A2-A8 | Implementation follows A1 software gates | Hardware-dependent acceptance stays separately pending |
+| A1-1 MCU correctness | Software gate passed | 11/11 legacy suites; physical DMA/CPU validation remains open |
+| A1-2 host recovery | Software gate passed after review correction | 79 bridge tests, frozen raw replay and production reconnect/fragmentation coverage |
+| A1-3 audit attribution | Software gate passed after two review rounds | 26 resource tests including real Arm link/objdump; modern source coverage explicit; runtime interposition unmeasured |
+| A2-1 API/lifecycle | Software gate passed | Configuration/ownership tests and C++ link smoke; separate modern target |
+| A2-2 clock/ports | Software gate passed | Saved PRIMASK nesting, wrap/guard/epoch tests; M0+/M4 actual compiler probes |
+| A2-3 kernel/reference builds | Initial compile/link gate passed | Actual FreeRTOS11.1.0; F401 and MSPM0 ELF/BIN/map; event production/A6 physical backends and hardware gates remain pending |
+| A3-1 packaging | In progress | Seven core archives compiled; install/export/consumer checks next |
+| A3-2 and A4-A8 | Pending | No complete CLI/event/profile/transport/flight/generator claim |
+
 
 A1-1 now limits new delta emitters to 15 tasks, preserves accepted DMA bytes, commits encoder history and wire sequence only after acceptance, handles task generation reuse, and derives CPU from valid runtime intervals. Invalid/startup/reset observations are suppressed. See [implementation contracts](../protocol/v1-implementation.md) and [commit ledger](../../commit_legder.md). Host mocks do not prove physical DMA, clock accuracy or CPU overhead.
+
+Current full software runs: CTest20/20 and Python117/117 with the external Arm fixture enabled. [Initial reference image hashes/build IDs](../../evidence/portable-sdk/builds/2026-11-09-a2-initial.json) record compile-only provenance and whole-image sizes; these include kernel/application/stacks and are not incremental SDK cost. Modern source audit covers its named core/port roots and found no call-like allocation references; linked/runtime evidence and future adapter/profile roots must be evaluated separately. Hardware captures, physical time accuracy, DMA, retention and numerical budgets remain open.
 
 ## Historical P0 gate record
 

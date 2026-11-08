@@ -1,0 +1,60 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-09",
+  "kind": "compile-and-link-only",
+  "source_head": "7980fd747f44e93c0c3554337a877df9a0150ddf",
+  "compiler": "arm-none-eabi-gcc.exe (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614",
+  "dependencies_lock_sha256": "575a6127d6d52dd15c37bcce5e141943f902439b3ad6afc60a2260fa1e75c4b6",
+  "images": [
+    {
+      "board": "stm32f401re",
+      "elf_sha256": "e55cfeac4c00b2f97d814903a357449e43ce28b541338389aab6f292d422e441",
+      "gnu_build_id": "2cfab84930fd7ca32d33d9c4902c36e9d344b279",
+      "whole_image_size_bytes": {
+        "text": 5412,
+        "data": 12,
+        "bss": 4408
+      },
+      "sources": {
+        "examples/stm32f401re/board.c": "6568062d96ba31728de5b619f01576fbf8a85ca0f9055d67399e7d72ebd69896",
+        "examples/stm32f401re/CMakeLists.txt": "8fcbf629548fd57505c695af53e0ff08fc401b97e3f3bd1033259ca2ae6e0f15",
+        "examples/stm32f401re/firmware.ld": "dbc1fa4b6f8b40ccaa922308580f1412344b8f9c28f1daafdde3690e4c349181",
+        "examples/stm32f401re/README.md": "39f1a8877597c6f0d46200da34a1a0eb5ec5b778dd69237b28e9d3d17f81fd8e",
+        "examples/common/board.h": "980efe2d08debadae6386ca434637f955187a0d41af537415a1fed7ea3cada5b",
+        "examples/common/main.c": "d947b7b48f170d6281a5581e9fa9a4ce7a7e453d6183ca7882002a3ffa096408",
+        "examples/common/freertos/FreeRTOSConfig.h": "b2486234916f29d3a76b5f7fbe73af0a96f16347aa7d8485aff4062d1c4d3bcf"
+      },
+      "limits": [
+        "Initial lifecycle/static-task/clock-service image; event production follows A4",
+        "No board execution, physical capture, measured timing or stack high-water proof",
+        "Initial UART uses interrupts; DMA and its measured budget remain A6/R1"
+      ]
+    },
+    {
+      "board": "ti_mspm0g3507",
+      "elf_sha256": "8d1c64a3672936ace5e9ac994df53a2d6c3ccfee9ec852c78f698019bfb83e5c",
+      "gnu_build_id": "1774be5c5640b36042710c2d1763897d14c1d680",
+      "whole_image_size_bytes": {
+        "text": 4716,
+        "data": 8,
+        "bss": 4384
+      },
+      "sources": {
+        "examples/ti_mspm0g3507/board.c": "7bd96940ead17fd82d147698bcd90285a5bed88801b151d2fee3d43010ab576c",
+        "examples/ti_mspm0g3507/CMakeLists.txt": "4cd0795de2114f78ae4dc54fa1e7879adfd034c0cdaded11f88af6839558d229",
+        "examples/ti_mspm0g3507/firmware.ld": "a074ef131785483deb4d9c9f00b74b0e35974a0cd66616a2b99f218a99932fd3",
+        "examples/ti_mspm0g3507/README.md": "296af087defa30fd490d6538374992a2d77449350f8f4d565cff570cf18b247d",
+        "examples/common/board.h": "980efe2d08debadae6386ca434637f955187a0d41af537415a1fed7ea3cada5b",
+        "examples/common/main.c": "d947b7b48f170d6281a5581e9fa9a4ce7a7e453d6183ca7882002a3ffa096408",
+        "examples/common/freertos/FreeRTOSConfig.h": "b2486234916f29d3a76b5f7fbe73af0a96f16347aa7d8485aff4062d1c4d3bcf"
+      },
+      "limits": [
+        "Initial lifecycle/static-task/clock-service image; event production follows A4",
+        "No board execution, physical capture, measured timing or stack high-water proof",
+        "MSPM0 physical backend explicitly unsupported until A6"
+      ]
+    }
+  ],
+  "hardware_executed": false,
+  "sdk_incremental_resources_measured": false
+}
