@@ -121,6 +121,8 @@ def load_config(path: Path) -> ProjectConfig:
             raise ConfigError(f'{key} must be an integer (not boolean)')
     if not project['name'].strip():
         raise ConfigError('project.name must not be empty')
+    if project.get('source', '.') == '':
+        raise ConfigError('project.source must not be empty; use . for the configuration directory')
 
     def resolve(value):
         return (path.parent / value).resolve() if value else None
@@ -154,6 +156,8 @@ def validate_config(config: ProjectConfig) -> ValidationReport:
                            ('compiled_categories', 0, 0xffffffff)):
         if not low <= getattr(config, key) <= high:
             report.errors.append(f'{key} must be in [{low}, {high}]')
+    if config.compiled_categories not in (0, 1):
+        report.errors.append('Only the application category (mask 1, or 0 disabled) is implemented; other categories require A4/A5.')
     if config.rtos_kind not in ('none', 'freertos'):
         report.errors.append('rtos.kind must be none or freertos')
     if config.rtos_kind == 'none':

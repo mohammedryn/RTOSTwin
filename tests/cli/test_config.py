@@ -59,6 +59,7 @@ def test_integer_fields_reject_boolean_and_strings(tmp_path, sdk):
     ('cpu="bad"', '', 'CPU'), ('', 'abi_version=2', 'ABI'),
     ('', 'record_capacity=0', 'record_capacity'), ('', 'frame_bytes=53', 'frame_bytes'),
     ('', 'compiled_categories=4294967296', 'compiled_categories'),
+    ('', 'compiled_categories=2', 'application'),
 ])
 def test_semantic_errors_are_reported(tmp_path, build, sdk, fragment):
     from rtostwin_cli.config import load_config, validate_config
@@ -99,3 +100,11 @@ def test_malformed_or_incomplete_config_is_actionable(tmp_path):
         path.write_text(content)
         with pytest.raises(ConfigError):
             load_config(path)
+
+
+def test_empty_project_source_is_an_actionable_config_error(tmp_path):
+    from rtostwin_cli.config import ConfigError, load_config
+    path = write_config(tmp_path)
+    path.write_text(path.read_text().replace("source = '.'", "source = ''"))
+    with pytest.raises(ConfigError, match='source'):
+        load_config(path)
