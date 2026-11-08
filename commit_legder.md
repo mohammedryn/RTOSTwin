@@ -861,7 +861,7 @@ Commit: `27b4e98d52ee`
 
 ## 62. build(arm): verify seven installed SDK consumer targets
 
-Commit: `pending: build(arm): verify seven installed SDK consumer targets`
+Commit: `e27ace901804`
 
 **Intent and problem:** Turn Cortex-M compiler selections into reproducible archive/install/link checks with explicit negative ABI coverage.
 
@@ -872,4 +872,18 @@ Commit: `pending: build(arm): verify seven installed SDK consumer targets`
 **Validation:** All7presets archive/install/consumerlink PASS and wrong-float-ABI configuration rejects. Native package suite7/7passes matching source/archive capacity and ABI cases; full Python124/124 passed before the final matching-capacity assertion, then the targeted7/7 rerun passed. Both reference firmware images rebuild after the ABI fix.
 
 **References:** [Build matrix guide](docs/guides/building.md); [Pinned toolchain](dependencies.lock.json); [Verification runner](tools/verify_cross_builds.py).
+
+## 63. ci(sdk): run package tests and pinned Arm consumer links
+
+Commit: `pending: ci(sdk): run package tests and pinned Arm consumer links`
+
+**Intent and problem:** Make CI exercise the actual portable package boundaries in addition to the relocated bridge/native baseline.
+
+**What changed:** Run the full Python suite on host jobs and add a Linux Arm package job that verifies the official toolchain checksum before seven installed-consumer links.
+
+**Design rationale and trade-offs:** Host mocks do not stand in for cross compilation. Explicit provisioning is isolated to CI setup; normal builds remain offline and the checksum is pinned to the dependency lock. Target links remain compile-only evidence.
+
+**Validation:** Local Windows native/package and seven Arm installed-consumer checks pass; official Linux archive checksum was verified against published metadata. Workflow syntax/diff reviewed. Remote Linux/Windows CI has not executed because nothing was pushed.
+
+**References:** [Dependency lock](dependencies.lock.json); [Local cross verification](tools/verify_cross_builds.py); [CI workflow](.github/workflows/ci.yml).
 
