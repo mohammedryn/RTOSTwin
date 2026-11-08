@@ -566,7 +566,7 @@ Commit: `aca5c8aa44ed`
 
 ## 41. fix(freertos): honor the configured v1 runtime counter type
 
-Commit: `pending: fix(freertos): honor the configured v1 runtime counter type`
+Commit: `84378d4f2e9a`
 
 **Intent and problem:** Compile health capture against the exact FreeRTOS runtime-counter pointer type rather than assuming every32bit typedef is identical.
 
@@ -577,4 +577,18 @@ Commit: `pending: fix(freertos): honor the configured v1 runtime counter type`
 **Validation:** Regression failed with incompatible-pointer diagnostics on the supported32bit long compiler before the fix. It now passes alongside the15task compile guard and all11 legacy native suites. Graph refreshed.
 
 **References:** [FreeRTOS11.1.0 task.h](https://github.com/FreeRTOS/FreeRTOS-Kernel/blob/V11.1.0/include/task.h); [v1 accounting notes](docs/protocol/v1-implementation.md).
+
+## 42. build(arm): validate pinned Cortex-M architecture selections
+
+Commit: `pending: build(arm): validate pinned Cortex-M architecture selections`
+
+**Intent and problem:** Provide the reproducible compiler flags needed to build complete reference firmware without an IDE.
+
+**What changed:** Add ArmGNU13.3.Rel1 toolchain with explicit CPU/FPU/float-ABI validation and fresh-directory selection guard; test invalid combinations before compiler discovery.
+
+**Design rationale and trade-offs:** A2firmware builds require the A3toolchain foundation, so this narrow build component is pulled forward. Compiler recognition is recorded as compile-only evidence, not supported-board certification. Invalid architecture choices fail early instead of yielding a plausible wrong-ABI archive.
+
+**Validation:** CMake first failed because the toolchain file was absent. Current core archives build for M0/M0+/M3/M4/M7/M23/M33 with pinnedGCC13.3.1. Four negative architecture tests pass; no hardware execution claimed.
+
+**References:** [ArmGNU13.3.Rel1 release](https://support.arm.com/documentation/109845/13-3-Rel1); [A2/A3 dependency plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
 
