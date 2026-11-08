@@ -254,3 +254,76 @@ def test_default_source_coverage_uses_only_supported_modern_roots(tmp_path):
     assert [Path(path).name for path in coverage["files"]] == ["clock.c", "lifecycle.c", "clock_timer.c"]
     assert coverage["missing_roots"] == [str((tmp_path / "sdk/ports/application").resolve())]
     assert coverage["scope"] == "supported modern SDK source roots; excludes compatibility, tests, examples, archives and third-party subtrees"
+
+
+def test_ram_counts_linker_reserved_padding_between_sections(tmp_path):
+    tool = load_tool("measure_resources")
+    path = elf32(tmp_path / "padded-ram.elf")
+    blob = bytearray(path.read_bytes())
+    blob[104:108] = struct.pack("<I", 28)
+    blob[0x200 + 3 * 40 + 12:0x200 + 3 * 40 + 16] = struct.pack("<I", 0x20000008)
+    blob[0x200 + 4 * 40 + 12:0x200 + 4 * 40 + 16] = struct.pack("<I", 0x20000010)
+    path.write_bytes(blob)
+    report = tool.measure_resources(path, path)
+    assert report.linked.static_and_retained_ram_bytes == 28
+    assert report.linked.static_ram_bytes == 16
+    assert report.linked.retained_ram_bytes == 12
+    assert report.linked.ram_segment_padding_bytes == 4
+
+
+def test_real_arm_linked_images_match_exact_ram_and_binutils_sections(tmp_path):
+    import os
+    import re
+
+    compiler = os.environ.get("ARM_NONE_EABI_GCC") or shutil.which("arm-none-eabi-gcc")
+    if not compiler:
+        pytest.skip("Set ARM_NONE_EABI_GCC for the real cross-linked fixture; synthetic ELF tests always run")
+    tool = load_tool("measure_resources")
+    audit = load_tool("audit_allocations")
+    source = tmp_path / "lifecycle.c"
+    source.write_text('''volatile unsigned initialized = 7;
+volatile unsigned zeroed[WORDS];
+volatile unsigned retained[RETAINED_WORDS] __attribute__((section(".noinit")));
+void _start(void) { zeroed[0] = initialized; retained[0] = zeroed[WORDS - 1]; for (;;) {} }
+''')
+    script = tmp_path / "layout.ld"
+    script.write_text('''ENTRY(_start)
+MEMORY { FLASH (rx) : ORIGIN = 0x08000000, LENGTH = 64K
+         RAM (rwx) : ORIGIN = 0x20000000, LENGTH = 16K }
+SECTIONS {
+ .text : { *(.text*) *(.rodata*) } > FLASH
+ .data : { *(.data*) } > RAM AT> FLASH
+ .bss (NOLOAD) : { *(.bss*) *(COMMON) } > RAM
+ .noinit (NOLOAD) : { *(.noinit*) } > RAM
+}
+''')
+    for name, words, retained in [("enabled", 2, 3), ("baseline", 1, 1)]:
+        obj = tmp_path / (name + "-lifecycle.c.o")
+        built = subprocess.run([compiler, "-mcpu=cortex-m4", "-mthumb", "-Os", "-fcommon",
+                                "-ffreestanding", "-fno-unwind-tables", "-fno-asynchronous-unwind-tables",
+                                f"-DWORDS={words}", f"-DRETAINED_WORDS={retained}",
+                                "-c", str(source), "-o", str(obj)], capture_output=True, text=True)
+        assert built.returncode == 0, built.stderr
+        linked = subprocess.run([compiler, "-mcpu=cortex-m4", "-mthumb", "-nostdlib", str(obj),
+                                 "-Wl,--build-id=none", "-Wl,-T," + str(script),
+                                 "-Wl,-Map," + str(tmp_path / (name + ".map")),
+                                 "-o", str(tmp_path / (name + ".elf"))], capture_output=True, text=True)
+        assert linked.returncode == 0, linked.stderr
+    report = tool.measure_resources(tmp_path / "enabled.elf", tmp_path / "baseline.elf",
+                                     map_path=tmp_path / "enabled.map", baseline_map_path=tmp_path / "baseline.map",
+                                     selected_objects=["enabled-lifecycle", "baseline-lifecycle"])
+    assert report.linked.initialized_ram_bytes == 4
+    assert report.linked.zeroed_ram_bytes == 8
+    assert report.linked.retained_ram_bytes == 12
+    assert report.incremental.static_and_retained_ram_bytes == 12
+    assert report.attribution["enabled"]["usage"]["static_and_retained_ram_bytes"] == 24
+    objdump = str(Path(compiler).with_name("arm-none-eabi-objdump" + Path(compiler).suffix))
+    dumped = subprocess.run([objdump, "-h", str(tmp_path / "enabled.elf")], capture_output=True, text=True)
+    assert dumped.returncode == 0, dumped.stderr
+    sections = {match[0]: (int(match[1], 16), int(match[2], 16), int(match[3], 16))
+                for match in re.findall(r"\s+\d+\s+(\.[\w.]+)\s+([\da-fA-F]+)\s+([\da-fA-F]+)\s+([\da-fA-F]+)", dumped.stdout)}
+    assert sections[".data"] == (4, 0x20000000, 0x08000000 + sections[".text"][0])
+    assert report.linked.allocated_section_load_bytes == sections[".text"][0] + 4
+    evidence = audit.audit_allocations([source], tmp_path / "enabled.elf")
+    assert evidence.undefined_symbol_evidence["allocation_symbols"] == []
+    assert evidence.runtime_interposition_evidence["status"] == "not-run"

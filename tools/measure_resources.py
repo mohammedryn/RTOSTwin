@@ -39,6 +39,7 @@ class ElfImage:
     sections: tuple[Section, ...]
     data: bytes
     load_segments: tuple[tuple[int, int], ...] = ()
+    ram_segments: tuple[tuple[int, int], ...] = ()
 
 
 def _slice(data, offset, size):
@@ -90,14 +91,14 @@ def read_elf(path) -> ElfImage:
     for i in range(phnum):
         row = struct.unpack(segment_fmt, _slice(data, phoff + i * phsize, phsize))
         if bits == 32:
-            segkind, offset, vma, lma, filesz, memsz, _, _ = row
+            segkind, offset, vma, lma, filesz, memsz, segflags, _ = row
         else:
-            segkind, _, offset, vma, lma, filesz, memsz, _ = row
+            segkind, segflags, offset, vma, lma, filesz, memsz, _ = row
         if segkind == 1:
             if filesz > memsz:
                 raise ValueError("ELF load segment file size exceeds memory size")
             _slice(data, offset, filesz)
-            segments.append((offset, vma, lma, filesz, memsz))
+            segments.append((offset, vma, lma, filesz, memsz, segflags))
     if not segments:
         raise ValueError("No ELF PT_LOAD segments")
     sections = []
@@ -109,7 +110,7 @@ def read_elf(path) -> ElfImage:
         load_address = None
         if flags & 2 and size:
             candidates = []
-            for poffset, vma, lma, filesz, memsz in segments:
+            for poffset, vma, lma, filesz, memsz, _ in segments:
                 if vma <= address and address + size <= vma + memsz:
                     if sectype != 8 and not (poffset <= offset and offset + size <= poffset + filesz
                                              and offset - poffset == address - vma):
@@ -124,7 +125,10 @@ def read_elf(path) -> ElfImage:
         raise ValueError("ELF has no allocated section evidence")
     return ElfImage(str(path.resolve()), hashlib.sha256(data).hexdigest(), bits,
                     "little" if order == "<" else "big", machine, tuple(sections), data,
-                    tuple((lma, lma + filesz) for _, _, lma, filesz, _ in segments if filesz))
+                    tuple((lma, lma + filesz) for _, _, lma, filesz, _, _ in segments if filesz),
+                    tuple((vma, vma + memsz) for _, vma, lma, _, memsz, flags in segments
+                          if memsz and (flags & 2 or vma != lma or any(
+                              s.flags & 2 and s.kind == 8 and vma <= s.address < vma + memsz for s in sections))))
 
 
 def _union_size(intervals):
@@ -144,6 +148,7 @@ class ResourceUsage:
     initialized_ram_bytes: int
     zeroed_ram_bytes: int
     static_ram_bytes: int
+    ram_segment_padding_bytes: int
     retained_ram_bytes: int
     static_and_retained_ram_bytes: int
 
@@ -168,10 +173,12 @@ def _usage(image):
         if kind:
             regions[kind].append((section.address, section.address + section.size))
     sizes = {key: _union_size(value) for key, value in regions.items()}
-    static = sizes["initialized"] + sizes["zeroed"]
+    section_ram = sizes["initialized"] + sizes["zeroed"] + sizes["retained"]
+    total_ram = _union_size(image.ram_segments) if image.ram_segments else section_ram
+    static = total_ram - sizes["retained"]
     flash = _union_size(image.load_segments) if image.load_segments else sizes["flash"]
     return ResourceUsage(flash, sizes["flash"], flash - sizes["flash"], sizes["initialized"], sizes["zeroed"], static,
-                         sizes["retained"], static + sizes["retained"])
+                         total_ram - section_ram, sizes["retained"], total_ram)
 
 
 @dataclass(frozen=True)
@@ -231,6 +238,9 @@ def _attribute_map(image, path, selectors):
         containers = [s for s in image.sections if s.flags & 2 and s.address <= address
                       and address + size <= s.address + s.size]
         if not containers:
+            if any(not s.flags & 2 and (section_name == s.name or section_name.startswith(s.name + "."))
+                   and s.address <= address and address + size <= s.address + s.size for s in image.sections):
+                continue  # Debug/attribute/comment sections have no load/runtime footprint.
             raise ValueError(f"Map allocation outside ELF allocated sections: {section_name} {obj}")
         if len(containers) != 1:
             raise ValueError("Ambiguous map allocation in overlapping ELF sections")
