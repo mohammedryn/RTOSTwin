@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "layouts": {
+    "before": {
+      "sdk": "vnv_final/agent",
+      "tests": "vnv_final/agent/tests",
+      "protocol": "agent/core",
+      "disabled": "vnv_final/agent/tests",
+      "lifecycle": "vnv_final/agent/tests/rtostwin_lifecycle_config"
+    },
+    "after": {
+      "sdk": "sdk/compat/v1",
+      "tests": "tests/legacy_c",
+      "protocol": "protocol/v1",
+      "disabled": "tests/legacy_c/config/disabled",
+      "lifecycle": "tests/legacy_c/config/lifecycle"
+    }
+  },
+  "tests": [
+    {"name": "crc", "sources": ["{tests}/test_crc.c", "{sdk}/core/framer.c"], "includes": ["{sdk}/core", "{protocol}"]},
+    {"name": "framer", "sources": ["{tests}/test_framer.c", "{sdk}/core/framer.c"], "includes": ["{sdk}/core", "{protocol}"]},
+    {"name": "encoder", "sources": ["{tests}/test_encoder.c"], "includes": ["{sdk}/core", "{protocol}"]},
+    {"name": "profiler", "sources": ["{tests}/test_profiler.c"], "includes": ["{sdk}/core", "{sdk}/hal/stm32"]},
+    {"name": "measurement", "sources": ["{tests}/test_measurement.c", "{sdk}/core/measurement.c"], "includes": ["{sdk}/core"]},
+    {"name": "snapshot", "sources": ["{tests}/test_snapshot.c", "{sdk}/core/snapshot.c"], "includes": ["{tests}/mocks", "{sdk}/core"]},
+    {"name": "disabled", "sources": ["{tests}/test_rtostwin_disabled.c"], "includes": ["{disabled}", "{sdk}/include"]},
+    {"name": "lifecycle", "sources": ["{tests}/test_rtostwin_lifecycle.c", "{sdk}/rtostwin.c", "{sdk}/core/measurement.c"], "includes": ["{lifecycle}", "{tests}/mocks", "{sdk}/include", "{sdk}/core", "{protocol}"]}
+  ]
+}

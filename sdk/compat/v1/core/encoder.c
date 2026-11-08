@@ -7,7 +7,7 @@
  */
 
 #include "encoder.h"
-#include "../../../agent/core/wire_format.h"
+#include "wire_format.h"
 #include <string.h>
 
 static full_snapshot_t s_last_snapshot;

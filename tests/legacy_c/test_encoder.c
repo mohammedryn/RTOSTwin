@@ -4,7 +4,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../core/encoder.c"
+#include "encoder.c"
 
 static void zero_snapshot(full_snapshot_t *snapshot)
 {

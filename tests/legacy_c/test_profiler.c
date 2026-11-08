@@ -23,8 +23,8 @@ bool     dwt_init(void)        { return true; }
 uint32_t dwt_get_cycles(void)  { return g_mock_cycles; }
 
 /* Now include the real profiler implementation */
-#include "../core/profiler.h"
-#include "../core/profiler.c"   /* Include .c so we compile one unit */
+#include "profiler.h"
+#include "profiler.c"   /* Include .c so we compile one unit */
 
 /* ── Helpers ──────────────────────────────────────────────────────── */
 #define PASS(name) printf("  [PASS] %s\n", name)

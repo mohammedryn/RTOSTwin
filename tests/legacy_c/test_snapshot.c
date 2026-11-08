@@ -44,7 +44,7 @@ UBaseType_t uxTaskGetSystemState(TaskStatus_t *buf, UBaseType_t max, uint32_t *t
     return 3U;
 }
 
-#include "../core/snapshot.h"
+#include "snapshot.h"
 
 #define PASS(name) printf("  [PASS] %s\n", name)
 

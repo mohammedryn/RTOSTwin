@@ -8,7 +8,7 @@
  * @brief Packet framing and CRC logic for the RTOSTwin agent.
  *
  * The canonical v1 protocol contract is frozen in the root repo files
- * docs/wire_format_spec.md and agent/core/wire_format.h.
+ * docs/protocol/v1.md and protocol/v1/wire_format.h.
  */
 
 uint16_t crc16_ccitt(const uint8_t *data, uint16_t len);

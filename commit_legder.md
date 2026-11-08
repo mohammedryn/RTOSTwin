@@ -20,7 +20,7 @@ Commit: `9a679ae31f3f`
 
 ## 02. chore(evidence): preserve exact historical capture bytes
 
-Commit: `pending: chore(evidence): preserve exact historical capture bytes`
+Commit: `2864106bd276`
 
 **Intent and problem:** Make historical proof survive future checkouts without silently changing pure or mixed line endings.
 
@@ -31,4 +31,18 @@ Commit: `pending: chore(evidence): preserve exact historical capture bytes`
 **Validation:** All 262 immutable hashes match the original snapshot; baseline-derived clean exports with autocrlf=false and true matched 262/262; original personal files remain untouched.
 
 **References:** [Git attributes text conversion](https://git-scm.com/docs/gitattributes); [byte policy](evidence/portable-sdk/migration/checkout-byte-policy.json); [review](docs/reports/repository-cleanup-review-2026-11-09.md).
+
+## 03. refactor(sdk): relocate v1 agent and native test targets
+
+Commit: `pending: refactor(sdk): relocate v1 agent and native test targets`
+
+**Intent and problem:** Give the existing MCU library, protocol contract and tests canonical SDK locations without changing their behavior.
+
+**What changed:** Move the compatibility agent, public/default/test config, canonical v1 header, frozen specification and eight suites; use explicit include paths; add shared native source manifest and CMake/CTest wiring. Preserve the unimplemented ESP32 proposal as history.
+
+**Design rationale and trade-offs:** A physical move removes hidden dependencies on a historical implementation root. Separating test/application/default configuration prevents include-order surprises. The same explicit manifest drives both runners; encoder/profiler white-box sources are compiled once. No portable API is claimed in this commit.
+
+**Validation:** Eight existing native suites and CTest 8/8 passed; frozen header/spec hashes and 37 C token streams were verified before/after migration.
+
+**References:** [Approved cleanup](docs/superpowers/plans/2026-11-09-repository-cleanup.md); [source manifest](tools/legacy_test_manifest.json); [protocol v1](docs/protocol/v1.md).
 

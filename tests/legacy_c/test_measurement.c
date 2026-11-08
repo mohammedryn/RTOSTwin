@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include <stdio.h>
 
-#include "../core/measurement.h"
+#include "measurement.h"
 
 #define PASS(name) printf("  [PASS] %s\n", name)
 

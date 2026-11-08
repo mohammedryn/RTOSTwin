@@ -1,0 +1,21 @@
+{
+  "schema_version": 1,
+  "source": "docs/protocol/v1.md, section 6; copied expected bytes, not encoder output",
+  "vectors": [
+    {
+      "name": "keyframe",
+      "hex": "aa 55 01 02 34 12 04 03 02 01 28 00 34 12 04 03 02 01 01 49 44 4c 45 00 00 00 00 00 00 00 00 00 00 00 00 00 00 20 00 64 00 00 00 40 1f 00 00 00 1e 00 00 07 96 85",
+      "accepted": true
+    },
+    {
+      "name": "delta",
+      "hex": "aa 55 01 01 35 12 68 03 02 01 07 00 f5 20 1e 00 00 f7 0a 36 2d",
+      "accepted": true
+    },
+    {
+      "name": "corrupted_delta",
+      "hex": "aa 55 01 01 35 12 68 03 02 01 07 00 f5 20 1e 00 00 f7 0a 36 d2",
+      "accepted": false
+    }
+  ]
+}

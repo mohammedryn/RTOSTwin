@@ -3,8 +3,8 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../../../agent/core/wire_format.h"
-#include "../core/framer.h"
+#include "wire_format.h"
+#include "framer.h"
 
 static void test_crc_vector(void)
 {

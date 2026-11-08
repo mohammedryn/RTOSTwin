@@ -3,7 +3,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#include "../include/rtostwin.h"
+#include "rtostwin.h"
 
 int main(void)
 {

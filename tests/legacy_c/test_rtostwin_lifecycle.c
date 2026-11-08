@@ -6,10 +6,10 @@
 
 #include "FreeRTOS.h"
 #include "task.h"
-#include "../include/rtostwin.h"
-#include "../core/snapshot.h"
-#include "../core/profiler.h"
-#include "../core/measurement.h"
+#include "rtostwin.h"
+#include "snapshot.h"
+#include "profiler.h"
+#include "measurement.h"
 
 static unsigned profiler_init_calls;
 static unsigned snapshot_init_calls;

@@ -11,7 +11,7 @@
 
 #include "FreeRTOS.h"
 #include "task.h"
-#include "../../agent/core/wire_format.h"
+#include "wire_format.h"
 #include "core/encoder.h"
 #include "core/framer.h"
 #include "core/measurement.h"
