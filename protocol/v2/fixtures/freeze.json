@@ -2,8 +2,8 @@
   "payload_revision": 1,
   "authored_before_codecs": true,
   "sha256": {
-    "docs/protocol/v2.md": "701da57d3d3db510d3dab12e3b3c4ea2067a27f424d46d2cc655dfdb301776e5",
-    "protocol/v2/schema.json": "00eee2b2d370b1007ea88c9c3a3202d4ae07e7bbf63998525da2faac96cd8148",
+    "docs/protocol/v2.md": "7f7172c8bea9312cc9d0c92f8aebbf286de41fdf935adc9bfff223bd25dca109",
+    "protocol/v2/schema.json": "1c1546063efe96fce2f87a97b1753dda8daee6bcc97c5c0489e8de521b8fe9f3",
     "protocol/v2/fixtures/golden.json": "47cf84996ba2205dc9188239c88832d503d4c1208b565d825db27a21b06ae4e7",
     "protocol/v1/fixtures/golden.json": "16c4c9d36b3daf9ec9b0c01dc64bee5692366cb8eaf7445594526bfd64b3fc7a",
     "protocol/v1/wire_format.h": "a6d7168280068e1534a3fcfcc4d9934be389540c1701a26e2d6e0f9db84e46e6",

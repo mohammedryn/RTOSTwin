@@ -1099,7 +1099,7 @@ Commit: `3a991384bf8e`
 
 ## 79. docs(protocol): freeze v2 payload layouts and independent wire vectors
 
-Commit: `pending: docs(protocol): freeze v2 payload layouts and independent wire vectors`
+Commit: `5da04f6bd271`
 
 **Intent and problem:** Establish one exact byte contract before implementing C serialization or Python decoding.
 
@@ -1110,4 +1110,18 @@ Commit: `pending: docs(protocol): freeze v2 payload layouts and independent wire
 **Validation:** Twelve independently authored vectors cover all types, CRC corruption and record wrap; the four-event frame is exactly 126 bytes. Standard CRC16/CRC32 check strings and repository preservation/link checks pass. No codec or hardware success is claimed by this commit.
 
 **References:** [Wire specification](docs/protocol/v2.md); [Machine-readable layouts](protocol/v2/schema.json); [Independent vectors](protocol/v2/fixtures/golden.json); [Approved PRD](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
+
+## 80. docs(protocol): bound completed transaction replay history
+
+Commit: `pending: docs(protocol): bound completed transaction replay history`
+
+**Intent and problem:** Resolve the memory cost of rejecting metadata transaction reuse across a long-running session.
+
+**What changed:** Require strictly increasing nonwrapping transaction IDs for changed content and retain one completed high-water ID/digest per type/kind. Reject stale IDs before reassembly and prevent late older snapshots replacing newer ones.
+
+**Design rationale and trade-offs:** Remembering every completed transaction would grow memory with session duration. Monotonic IDs bound host history while keeping latest replay idempotent and conflicting reuse detectable; exhaustion requires a fresh session. Wire layouts and golden bytes stay unchanged.
+
+**Validation:** Specification, schema and freeze receipt agree; no codec behavior or hardware gate is claimed by this clarification. Host implementation task carries explicit stale/latest/conflict/late-completion tests.
+
+**References:** [Transaction contract](docs/protocol/v2.md); [Machine-readable schema](protocol/v2/schema.json).
 

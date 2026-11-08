@@ -315,5 +315,14 @@
     "slot_epoch_bytes": 4,
     "cached_epochs": 2,
     "evicted_frequency": "unknown"
+  },
+  "transactions": {
+    "scope": [
+      "type",
+      "kind"
+    ],
+    "changed_content": "strictly_increasing_no_wrap",
+    "completed_history": "one_high_water_id_and_digest_per_lane",
+    "lower_ids": "reject_stale"
   }
 }
