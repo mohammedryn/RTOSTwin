@@ -300,7 +300,7 @@ Commit: `7985253db932`
 
 ## 22. feat(sdk): define the portable configuration ABI
 
-Commit: `pending: feat(sdk): define the portable configuration ABI`
+Commit: `64e7e4a96f1b`
 
 **Intent and problem:** Establish a kernel-independent modern SDK interface and reject incompatible application/archive configuration.
 
@@ -311,4 +311,18 @@ Commit: `pending: feat(sdk): define the portable configuration ABI`
 **Validation:** The initial lifecycle/config regression could not compile because the modern headers were absent. The configuration target now builds under C99 strict warnings and rtostwin_config passes invalid ABI/size/token/category and NULL cases. Existing native suites and root Python tests passed before splitting the change into reviewable commits.
 
 **References:** [PRD sections 7.1/7.2 and A2](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [A2-1 plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
+
+## 23. feat(sdk): enforce safe lifecycle and fixed transfer ownership
+
+Commit: `pending: feat(sdk): enforce safe lifecycle and fixed transfer ownership`
+
+**Intent and problem:** Make modern initialization, stop and completion obey the same immutable-span contract as nonblocking hardware.
+
+**What changed:** Implement idempotent lifecycle, coherent saturating stats, two fixed transport slots with retry retention, BUSY stop/reinit protection and synchronous completion support; add fake-port behavioral tests and a real C++ link smoke test.
+
+**Design rationale and trade-offs:** Publishing ownership before calling an unmasked application backend handles inline completion without reusing accepted bytes. Pulling this foundation forward from A6 gives safe-stop tests real storage ownership instead of a test-only flag. Service/lifecycle are serialized by one task owner; normal IRQ completion uses the port lock. Full backend/framing behavior follows its owning tasks.
+
+**Validation:** Initial test failed because the portable API was missing. Lifecycle regressions now cover bad config, repeated operations, refused starts, caller mutation, two slots, duplicate idle completion, error accounting and synchronous completion. CMake/Ninja/CTest passes 14/14 including legacy suites and C++ header/link smoke. Graph AST refreshed.
+
+**References:** [Portable ABI contract](docs/architecture/portable-api.md); [PRD sections 7.1-7.3](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
 

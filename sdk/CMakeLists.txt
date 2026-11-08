@@ -1,5 +1,5 @@
 add_library(rtostwin STATIC
-  src/core/config.c)
+  src/core/lifecycle.c src/core/config.c src/core/stats.c src/core/transfer.c)
 add_library(RTOSTwin::rtostwin ALIAS rtostwin)
 target_include_directories(rtostwin PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>)
