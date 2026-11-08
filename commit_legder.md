@@ -1085,7 +1085,7 @@ Commit: `85d7d341d60d`
 
 ## 78. docs(sdk): record CLI verification and runtime integration requirements
 
-Commit: `pending: docs(sdk): record CLI verification and runtime integration requirements`
+Commit: `3a991384bf8e`
 
 **Intent and problem:** Make the reviewable progress report and commit ledger match the completed local CLI and recorder software work.
 
@@ -1096,4 +1096,18 @@ Commit: `pending: docs(sdk): record CLI verification and runtime integration req
 **Validation:** CLI review corrections approved; canonical root repeat builds agree; Python 189 passed/one platform privilege skip, native 23/23, recorder ASan/UBSan 3/3. Documentation links checked by repository validation.
 
 **References:** [Progress](docs/reports/portable-sdk-progress.md); [Runtime clarification](docs/design/runtime-integration-clarifications.md); [CLI receipt](evidence/portable-sdk/builds/2026-11-09-a3-cli.json).
+
+## 79. docs(protocol): freeze v2 payload layouts and independent wire vectors
+
+Commit: `pending: docs(protocol): freeze v2 payload layouts and independent wire vectors`
+
+**Intent and problem:** Establish one exact byte contract before implementing C serialization or Python decoding.
+
+**What changed:** Define all seven frame types, object generations, build identities, clock contexts, bounded chunks, independent literal golden vectors and a v1 preservation digest receipt.
+
+**Design rationale and trade-offs:** Small SESSION metadata fits the minimum frame while build IDs use chunked metadata. Per-record epoch tags prevent queued data being reinterpreted at a new frequency; evicted clock metadata is explicitly unknown. Complete bounded transactions replace maps atomically; replay is idempotent and conditional on service capacity.
+
+**Validation:** Twelve independently authored vectors cover all types, CRC corruption and record wrap; the four-event frame is exactly 126 bytes. Standard CRC16/CRC32 check strings and repository preservation/link checks pass. No codec or hardware success is claimed by this commit.
+
+**References:** [Wire specification](docs/protocol/v2.md); [Machine-readable layouts](protocol/v2/schema.json); [Independent vectors](protocol/v2/fixtures/golden.json); [Approved PRD](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
 

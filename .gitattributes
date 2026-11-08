@@ -8,3 +8,5 @@ docs/reports/portable-sdk-progress.md text eol=lf
 docs/protocol/v1.md -text
 protocol/v1/wire_format.h -text
 /tools/*.sh text eol=lf
+/docs/protocol/v2.md text eol=lf
+/protocol/v2/** text eol=lf
