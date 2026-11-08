@@ -36,6 +36,7 @@ class DeviceState:
     packet_count: int = 0
     drop_count: int = 0
     last_seen_s: float = 0.0
+    is_current: bool = True
 
 
 def _parse_keyframe_payload(payload: bytes) -> Optional[DeviceState]:
@@ -128,12 +129,19 @@ def _apply_delta_payload(payload: bytes, state: DeviceState) -> bool:
 
 class StateManager:
     def __init__(self) -> None:
-        self._state: DeviceState = DeviceState()
+        self._state: DeviceState = DeviceState(is_current=False)
         self._has_keyframe = False
+        self._last_sequence: Optional[int] = None
+        self.last_update_applied = False
 
     def update(self, packet: DecodedPacket) -> DeviceState:
+        self.last_update_applied = False
         self._state.packet_count += 1
         self._state.last_seen_s = time.monotonic()
+        if (self._last_sequence is not None
+                and packet.sequence_num != ((self._last_sequence + 1) & 0xFFFF)):
+            self.record_drop()
+        self._last_sequence = packet.sequence_num
 
         if packet.packet_type == WF_TYPE_KEYFRAME:
             parsed = _parse_keyframe_payload(packet.payload)
@@ -145,14 +153,23 @@ class StateManager:
                 self._state.drop_count = drop_count
                 self._state.last_seen_s = time.monotonic()
                 self._has_keyframe = True
+                self.last_update_applied = True
+            else:
+                self.record_drop()
         elif packet.packet_type == WF_TYPE_DELTA and self._has_keyframe:
             if _apply_delta_payload(packet.payload, self._state):
                 self._state.timestamp_ticks = packet.timestamp_ticks
+                self.last_update_applied = True
+            else:
+                self.record_drop()
 
         return self._state
 
-    def record_drop(self) -> None:
-        self._state.drop_count += 1
+    def record_drop(self, count: int = 1) -> None:
+        """Invalidate telemetry until a keyframe; count observed loss events."""
+        self._state.drop_count += count
+        self._state.is_current = False
+        self._has_keyframe = False
 
     @property
     def current_state(self) -> DeviceState:

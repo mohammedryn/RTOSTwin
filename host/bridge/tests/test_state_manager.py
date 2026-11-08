@@ -107,3 +107,60 @@ def test_historical_16_task_keyframe_accepted():
     assert len(state.tasks) == 16
     assert state.tasks[15].name == "task15"
     assert state.tasks[15].runtime_ticks == 15
+
+
+def test_gap_waits_for_keyframe():
+    manager = StateManager()
+    manager.update(keyframe())
+    state = manager.update(delta(3, b"\xf7\x40"))
+    assert not manager.has_baseline
+    assert not state.is_current
+    assert state.cpu_utilization_pct == 7
+    state = manager.update(delta(4, b"\xf7\x50"))
+    assert state.cpu_utilization_pct == 7
+    recovered = manager.update(keyframe(5))
+    assert manager.has_baseline and recovered.is_current
+    assert manager.update(delta(6, b"\xf7\x20")).cpu_utilization_pct == 32
+
+
+@pytest.mark.parametrize("next_sequence", [1, 0, 65535])
+def test_duplicate_or_backward_delta_invalidates(next_sequence):
+    manager = StateManager()
+    manager.update(keyframe(1))
+    state = manager.update(delta(next_sequence, b"\xf7\x40"))
+    assert not manager.has_baseline
+    assert state.cpu_utilization_pct == 7
+
+
+def test_sequence_wrap_is_contiguous():
+    manager = StateManager()
+    manager.update(keyframe(65535))
+    state = manager.update(delta(0, b"\xf7\x20"))
+    assert manager.has_baseline
+    assert state.cpu_utilization_pct == 32
+    assert state.drop_count == 0
+
+
+def test_malformed_delta_requires_keyframe():
+    manager = StateManager()
+    manager.update(keyframe())
+    manager.update(delta(2, b"\x00"))
+    assert not manager.has_baseline
+    state = manager.update(delta(3, b"\xf7\x40"))
+    assert state.cpu_utilization_pct == 7
+    assert not state.is_current
+
+
+def test_reconnect_resets_state():
+    from device_registry import DeviceRegistry
+
+    registry = DeviceRegistry()
+    old = registry.get_or_create("COM3")
+    old.update(keyframe())
+    registry.remove("COM3")
+    new = registry.get_or_create("COM3")
+    state = new.update(delta(2, b"\xf7\x40"))
+    assert not state.is_current
+    assert not new.has_baseline
+    assert state.tasks == {}
+    assert state.heap_free_bytes == 0
