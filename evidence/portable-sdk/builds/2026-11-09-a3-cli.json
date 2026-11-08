@@ -1,0 +1,33 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-09",
+  "kind": "offline-CLI-build-and-inspect",
+  "source_head": "85d7d341d60d1990058dc6cd66d6d95eb0d38593",
+  "sdk_artifact_id": "0659f91e7706e48cc1f1cc0c9b42bfaee2a8d2ddc09c47e37ce435462f4e0d71",
+  "identical_fresh_plain_and_spaced_outputs": true,
+  "hardware_executed": false,
+  "resources_measured": false,
+  "compiler": {
+    "sha256": "0f34a52ca27f1819322eba3a49a771ba757821c7f38769171413a6e091158ead",
+    "version": "13.3.1"
+  },
+  "configuration": {
+    "build": {
+      "cpu": "cortex-m4",
+      "float_abi": "soft",
+      "fpu": "",
+      "profile": "minimal"
+    },
+    "rtos": {
+      "kind": "none",
+      "version": ""
+    },
+    "schema_version": 1,
+    "sdk": {
+      "abi_version": 1,
+      "compiled_categories": 1,
+      "frame_bytes": 128,
+      "record_capacity": 16
+    }
+  }
+}

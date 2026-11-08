@@ -959,7 +959,7 @@ Commit: `40a42f851107`
 
 ## 69. test(recorder): run address and undefined-behavior sanitizers
 
-Commit: `pending: test(recorder): run address and undefined-behavior sanitizers`
+Commit: `96bdc9b1c1a3`
 
 **Intent and problem:** Validate recorder memory/undefined-behavior invariants with a real supported sanitizer toolchain.
 
@@ -970,4 +970,130 @@ Commit: `pending: test(recorder): run address and undefined-behavior sanitizers`
 **Validation:** Ubuntu 22.04 WSL, GCC 11.4.0: recorder, overflow/reference queue and preemption suites all PASS with -fsanitize=address,undefined and halt-on-error. Native CTest remains 23/23. Remote CI is configured but has not run.
 
 **References:** [Sanitizer runner](tools/verify_recorder_sanitized.sh); [Recorder concurrency contract](docs/architecture/recorder.md).
+
+## 70. feat(cli): validate strict versioned project configuration
+
+Commit: `f1b566f8cd56`
+
+**Intent and problem:** Give CLI commands one validated, versioned configuration instead of interpreting arbitrary settings independently.
+
+**What changed:** Add the standard-library TOML model, explicit project/build/SDK/RTOS fields, supported CPU/ABI combinations and configuration-relative path resolution.
+
+**Design rationale and trade-offs:** Reject unknown keys, booleans in integer fields and inconsistent selections early. Keep semantic configuration identity separate from machine-specific paths so relocations do not change the SDK identity.
+
+**Validation:** Configuration positive/negative cases passed as part of the integrated 189-pass Python run; actual Arm fixtures were enabled.
+
+**References:** [CLI configuration guide](docs/guides/cli.md); [Configuration implementation](host/cli/src/rtostwin_cli/config.py).
+
+## 71. fix(cli): reject unavailable categories and empty source paths
+
+Commit: `5acc3a715012`
+
+**Intent and problem:** Prevent accepting configuration that promises categories the current recorder does not implement or resolves an empty source accidentally.
+
+**What changed:** Validate supported categories/profile combinations and reject empty project source strings with a user-facing configuration error.
+
+**Design rationale and trade-offs:** Failing before a build gives the user an actionable explanation and prevents a successful-looking package with unavailable features. Additional profiles/categories remain later plan tasks.
+
+**Validation:** Unavailable-category and empty-source regressions passed in the integrated configuration suite.
+
+**References:** [Configuration tests](tests/cli/test_config.py); [Implementation plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
+
+## 72. feat(cli): verify SDK package identities and installed inputs
+
+Commit: `91c64273d7b1`
+
+**Intent and problem:** Make package identity and inspection depend on actual bytes and configuration rather than output-directory names.
+
+**What changed:** Hash supported inputs, compiler/configuration identity and installed artifacts; write a versioned manifest and inspect expected package contents. Reject symlinked/escaping inputs before digest traversal.
+
+**Design rationale and trade-offs:** Canonical semantic hashes allow repeated builds in plain and spaced paths to compare equal. SDK artifact identity is separate from firmware ELF identity; the manifest is provenance evidence, not a signature or hardware certification.
+
+**Validation:** Manifest corruption, missing-file, identity and path-boundary cases passed. Canonical root repeated-build receipt records an identical SDK artifact ID.
+
+**References:** [Manifest implementation](host/cli/src/rtostwin_cli/manifest.py); [Offline receipt](evidence/portable-sdk/builds/2026-11-09-a3-cli.json).
+
+## 73. feat(cli): check pinned tools and kernel provenance
+
+Commit: `8516642ce445`
+
+**Intent and problem:** Report incompatible build tools or kernel sources before starting a package build.
+
+**What changed:** Add offline doctor checks for the locked compiler/CMake/Ninja versions and actual FreeRTOS source/header/configuration provenance.
+
+**Design rationale and trade-offs:** Inspect installed tools and local dependency inputs without downloading or silently substituting versions. A passing doctor establishes build prerequisites only.
+
+**Validation:** Doctor negative cases passed; canonical root doctor passed with the pinned local Arm toolchain and build tools.
+
+**References:** [Dependency lock](dependencies.lock.json); [Doctor implementation](host/cli/src/rtostwin_cli/doctor.py).
+
+## 74. feat(cli): build configured SDK packages without shell evaluation
+
+Commit: `674abbbfe92f`
+
+**Intent and problem:** Turn validated configuration into a repeatable offline package build while protecting source inputs.
+
+**What changed:** Invoke build tools with argument arrays, require a fresh output, install the SDK and preserve input/provenance hashes, NOTICE and explicitly unmeasured resource fields.
+
+**Design rationale and trade-offs:** Avoid shell interpolation and silent reuse of a stale CMake cache. Compare source/dependency hashes before and after building to detect input changes during the build.
+
+**Validation:** Build orchestration and failure cases passed. Two actual fresh Arm builds from canonical root, including spaced paths, produced the same inspected SDK identity.
+
+**References:** [Build implementation](host/cli/src/rtostwin_cli/build.py); [Build receipt](evidence/portable-sdk/builds/2026-11-09-a3-cli.json).
+
+## 75. feat(cli): expose validated package commands and offline installation
+
+Commit: `43b92020ccaa`
+
+**Intent and problem:** Provide an installable CLI for the package capabilities that are actually implemented.
+
+**What changed:** Expose validate, doctor, build and inspect commands, Python entry points, pinned packaging metadata and offline installation instructions; ignore generated egg-info.
+
+**Design rationale and trade-offs:** Runtime dependencies stay in the Python standard library. Future configure/generate/capture/decode/report commands are not advertised as working implementations.
+
+**Validation:** Entrypoint and offline packaging tests passed. A dedicated external virtual environment installed the canonical source offline and exercised doctor/build/inspect.
+
+**References:** [CLI guide](docs/guides/cli.md); [CLI package](host/cli/pyproject.toml).
+
+## 76. fix(cli): reject output overlapping dependency inputs
+
+Commit: `e342fd8af996`
+
+**Intent and problem:** Close the review finding that output protection covered the SDK source but omitted RTOS dependency inputs.
+
+**What changed:** Reject output equal to, inside or containing kernel, port and configuration roots before preflight execution or filesystem mutation.
+
+**Design rationale and trade-offs:** All build inputs need the same preservation boundary. Checking both ancestor directions also prevents creating a package around an existing dependency tree.
+
+**Validation:** Overlap regressions passed; fresh scoped review approved the correction. Root integration retained all existing personal and untracked files.
+
+**References:** [Output boundary tests](tests/cli/test_build.py); [Build implementation](host/cli/src/rtostwin_cli/build.py).
+
+## 77. fix(cli): verify Arm object build attributes
+
+Commit: `85d7d341d60d`
+
+**Intent and problem:** Close the review finding that an Arm machine tag alone did not establish the configured CPU and floating-point ABI.
+
+**What changed:** Boundedly parse ELF32 AEABI attributes and Arm flags during package inspection and reject contradictory CPU/VFP selections.
+
+**Design rationale and trade-offs:** Use actual object metadata rather than trusting manifest strings. Respect the limits of the encoding: M4/M7 share Armv7E-M attributes, and soft/softfp use the same base calling convention.
+
+**Validation:** Attribute/ABI rejection tests and real objects for all seven CPU presets passed. Scoped review approved both CLI corrections; integrated Python result was 189 passed and one privileged directory-symlink skip.
+
+**References:** [Manifest inspection](host/cli/src/rtostwin_cli/manifest.py); [Arm ABI specification](https://github.com/ARM-software/abi-aa/blob/main/addenda32/addenda32.rst).
+
+## 78. docs(sdk): record CLI verification and runtime integration requirements
+
+Commit: `pending: docs(sdk): record CLI verification and runtime integration requirements`
+
+**Intent and problem:** Make the reviewable progress report and commit ledger match the completed local CLI and recorder software work.
+
+**What changed:** Record the eight integrated CLI commits individually, retain the canonical offline build receipt, update task/software evidence and preserve the runtime requirements raised by the user.
+
+**Design rationale and trade-offs:** Separate software gates from physical evidence, and distinguish the requested future advisor from implemented commands. Historical P0 gate text remains a dated record of the original state.
+
+**Validation:** CLI review corrections approved; canonical root repeat builds agree; Python 189 passed/one platform privilege skip, native 23/23, recorder ASan/UBSan 3/3. Documentation links checked by repository validation.
+
+**References:** [Progress](docs/reports/portable-sdk-progress.md); [Runtime clarification](docs/design/runtime-integration-clarifications.md); [CLI receipt](evidence/portable-sdk/builds/2026-11-09-a3-cli.json).
 

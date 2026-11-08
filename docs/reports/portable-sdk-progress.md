@@ -13,13 +13,18 @@ Updated 2026-11-09. P0 cleanup passed before SDK work began. Focused local imple
 | A2-1 API/lifecycle | Software gate passed | Configuration/ownership tests and C++ link smoke; separate modern target |
 | A2-2 clock/ports | Software gate passed | Saved PRIMASK nesting, wrap/guard/epoch tests; M0+/M4 actual compiler probes |
 | A2-3 kernel/reference builds | Initial compile/link gate passed | Actual FreeRTOS11.1.0; F401 and MSPM0 ELF/BIN/map; event production/A6 physical backends and hardware gates remain pending |
-| A3-1 packaging | In progress | Seven core archives compiled; install/export/consumer checks next |
-| A3-2 and A4-A8 | Pending | No complete CLI/event/profile/transport/flight/generator claim |
+| A3-1 packaging | Local software gate passed | Seven core archives installed and external consumers linked; ABI/configuration rejection and deterministic archive checks passed |
+| A3-2 CLI foundation | Local software gate passed after review corrections | Offline install, validate/doctor/build/inspect; actual repeat builds agree; output/input protection and Arm object attributes checked |
+| A4-1 recorder | Local software gate passed | Fixed-slot task/ISR recording, overflow, queue model and 18 IRQ boundary cases; three real ASan/UBSan suites passed |
+| A4-2 v2 protocol/recovery | Next | Freeze payloads and independent fixtures before implementing codecs/replay |
+| A4-3 and A5-A8 | Pending | Kernel event families, profiles/worker, complete transports, flight/panic/reporting and generation remain open |
 
 
 A1-1 now limits new delta emitters to 15 tasks, preserves accepted DMA bytes, commits encoder history and wire sequence only after acceptance, handles task generation reuse, and derives CPU from valid runtime intervals. Invalid/startup/reset observations are suppressed. See [implementation contracts](../protocol/v1-implementation.md) and [commit ledger](../../commit_legder.md). Host mocks do not prove physical DMA, clock accuracy or CPU overhead.
 
-Current full software runs: CTest20/20 and Python117/117 with the external Arm fixture enabled. [Initial reference image hashes/build IDs](../../evidence/portable-sdk/builds/2026-11-09-a2-initial.json) record compile-only provenance and whole-image sizes; these include kernel/application/stacks and are not incremental SDK cost. Modern source audit covers its named core/port roots and found no call-like allocation references; linked/runtime evidence and future adapter/profile roots must be evaluated separately. Hardware captures, physical time accuracy, DMA, retention and numerical budgets remain open.
+Current full software runs: CTest 23/23 and Python 189 passed, one directory-symlink test skipped for Windows privilege, with the external Arm fixture enabled. A separate metadata-boundary test covers symlink rejection. Ubuntu 22.04 WSL GCC 11.4 ran all three recorder suites with AddressSanitizer and UndefinedBehaviorSanitizer successfully. [Initial reference image hashes/build IDs](../../evidence/portable-sdk/builds/2026-11-09-a2-initial.json) record compile-only provenance and whole-image sizes; these include kernel/application/stacks and are not incremental SDK cost. [CLI repeat-build evidence](../../evidence/portable-sdk/builds/2026-11-09-a3-cli.json) records identical fresh plain/spaced package identities. Modern allocation-source audit covers 11 named core/recording/port files with zero call-like allocation findings; linked/runtime evidence and future modules must be evaluated separately. Hardware captures, physical time accuracy, DMA, retention and numerical budgets remain open.
+
+The current recorder stores application events, but the modern polling/drain implementation is still pending. The CLI currently supplies package commands; hardware generation and the proposed source advisor are later work. [Runtime integration clarifications](../design/runtime-integration-clarifications.md) preserve the user's requirements from questions during the run.
 
 ## Historical P0 gate record
 
