@@ -594,7 +594,7 @@ Commit: `082550a6a450`
 
 ## 43. build(deps): pin reference compiler and firmware source identities
 
-Commit: `pending: build(deps): pin reference compiler and firmware source identities`
+Commit: `72559a5ea71e`
 
 **Intent and problem:** Make reference firmware reproducible from public dependencies instead of an unrecorded local IDE workspace.
 
@@ -605,4 +605,18 @@ Commit: `pending: build(deps): pin reference compiler and firmware source identi
 **Validation:** Windows compiler archive matches official SHA256 and reportsGCC13.3.1; public git tags were resolved to peeled commits and the provisioned kernel/CMSIS/STM32/TI checkouts match. JSON parse and whitespace checks pass.
 
 **References:** [Dependency lock](dependencies.lock.json); [Provisioning guide](docs/guides/dependencies.md); official Arm13.3.Rel1 checksum metadata and upstream repository license files.
+
+## 44. build(examples): add a static FreeRTOS reference application foundation
+
+Commit: `pending: build(examples): add a static FreeRTOS reference application foundation`
+
+**Intent and problem:** Make reference firmware use explicit pinned dependencies and application-owned static task/hook storage.
+
+**What changed:** Add dependency revision/dirty-source checks, shared reference kernel target/configuration, static application/idle memory and a lifecycle/clock-service application.
+
+**Design rationale and trade-offs:** The same small application can compile against two vendors without putting kernel/vendor types in public SDK headers. It allocates its own task storage, preserves application hooks, disables tickless sleep for the initial clock contract and records assertion failures without formatting. Event recording is introduced by A4; this initial image is a lifecycle/build smoke application.
+
+**Validation:** The F401 firmware build first failed because the complete example did not exist. With this foundation plus board sources, the actual FreeRTOS11.1.0/CM4F image links under pinnedArmGNU13.3.Rel1. Full source versions match the dependency lock; physical behavior remains pending.
+
+**References:** [Pinned dependencies](dependencies.lock.json); [FreeRTOS integration](docs/guides/freertos-integration.md); upstream FreeRTOS static allocation interfaces and ST startup constructor contract.
 
