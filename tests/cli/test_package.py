@@ -38,7 +38,7 @@ def configure_consumer(package, name, *settings):
 
 
 def test_installed_sdk_runs_with_matching_config_and_space_paths(sdk_package):
-    cmake, build = configure_consumer(sdk_package, "application build")
+    cmake, build = configure_consumer(sdk_package, "application build", "-DCONSUMER_EXPECTED_CAPACITY=32")
     require_pass(run(cmake, "--build", build))
     executable = next(path for path in (build / "consumer", build / "consumer.exe") if path.is_file())
     require_pass(run(executable))
@@ -79,7 +79,8 @@ def test_public_status_layout_is_fixed_with_short_enums(tmp_path):
 
 
 def test_source_sdk_runs_through_the_same_target(sdk_package):
-    cmake, build = configure_consumer(sdk_package, "source build", "-DRTOSTWIN_SOURCE_DIR=" + str(ROOT))
+    cmake, build = configure_consumer(sdk_package, "source build", "-DRTOSTWIN_SOURCE_DIR=" + str(ROOT),
+                                      "-DRTOSTWIN_RECORD_CAPACITY=32", "-DCONSUMER_EXPECTED_CAPACITY=32")
     require_pass(run(cmake, "--build", build))
     executable = next(path for path in (build / "consumer", build / "consumer.exe") if path.is_file())
     require_pass(run(executable))

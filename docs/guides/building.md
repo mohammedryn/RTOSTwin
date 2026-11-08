@@ -41,6 +41,18 @@ Core archives for seven Cortex-M selections have compiled; package/firmware
 linking, physical board behavior and resource measurements are separate evidence.
 The initial board guides clearly describe which physical backends are pending.
 
+Cross presets are `arm-cm0`, `arm-cm0plus`, `arm-cm3`, `arm-cm4`, `arm-cm7`,
+`arm-cm23` and `arm-cm33`. Set `ARM_GCC_BIN` to the pinned compiler directory.
+Each builds a soft-ABI core archive. Run the full installed-consumer matrix with:
+
+```text
+python tools/verify_cross_builds.py --toolchain-bin "<tools>/bin"
+```
+
+The matrix installs each archive, links a separate consumer through space paths
+and rejects a wrong float ABI. It never executes target code. Its JSON results
+remain generated under `build/`; board support requires separate evidence.
+
 For v1 source integration, explicitly enable `RTOSTWIN_BUILD_LEGACY_COMPAT` and
 supply `RTOSTWIN_V1_CONFIG_DIR` and `RTOSTWIN_V1_INCLUDE_DIRS` for the application's
 actual kernel/HAL/device headers. Link `RTOSTwin::compat_v1` alone. It retains the

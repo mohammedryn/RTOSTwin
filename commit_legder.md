@@ -847,7 +847,7 @@ Commit: `b98977cde4f5`
 
 ## 61. build(sdk): isolate v1 and modern consumer lifecycle ABIs
 
-Commit: `pending: build(sdk): isolate v1 and modern consumer lifecycle ABIs`
+Commit: `27b4e98d52ee`
 
 **Intent and problem:** Preserve explicit legacy integration without allowing an application to accidentally combine incompatible lifecycle implementations.
 
@@ -858,4 +858,18 @@ Commit: `pending: build(sdk): isolate v1 and modern consumer lifecycle ABIs`
 **Validation:** Native package suite7/7 passes: matching installed/source consumers run, mismatched generated capacities/fingerprint reject, fixed-width status survives short enums and mixed lifecycle targets reject before compilation. Seven Arm archive/install/consumer links pass and wrong-float-ABI consumption rejects.
 
 **References:** [Build guide](docs/guides/building.md); [CMake compatible interface properties](https://cmake.org/cmake/help/latest/manual/cmake-buildsystem.7.html#compatible-interface-properties); [A3-1 plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
+
+## 62. build(arm): verify seven installed SDK consumer targets
+
+Commit: `pending: build(arm): verify seven installed SDK consumer targets`
+
+**Intent and problem:** Turn Cortex-M compiler selections into reproducible archive/install/link checks with explicit negative ABI coverage.
+
+**What changed:** Add seven named cross presets and a verification runner that installs each SDK, links an external consumer through paths with spaces and rejects a mismatched float ABI. Align source/archive consumer tests on the same32slot configuration.
+
+**Design rationale and trade-offs:** A compiler accepting a CPU name is weaker evidence than an actual installed-package link. The runner records exact archive hashes and clearly marks hardware execution false. Source/archive configuration assertions prevent comparing different settings accidentally.
+
+**Validation:** All7presets archive/install/consumerlink PASS and wrong-float-ABI configuration rejects. Native package suite7/7passes matching source/archive capacity and ABI cases; full Python124/124 passed before the final matching-capacity assertion, then the targeted7/7 rerun passed. Both reference firmware images rebuild after the ABI fix.
+
+**References:** [Build matrix guide](docs/guides/building.md); [Pinned toolchain](dependencies.lock.json); [Verification runner](tools/verify_cross_builds.py).
 

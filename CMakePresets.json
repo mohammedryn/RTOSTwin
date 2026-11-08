@@ -1,18 +1,126 @@
 {
   "version": 5,
-  "cmakeMinimumRequired": {"major": 3, "minor": 24, "patch": 0},
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 24,
+    "patch": 0
+  },
   "configurePresets": [
     {
       "name": "host-debug",
-      "displayName": "Existing host C tests (assertions enabled)",
+      "displayName": "Native compatibility and portable SDK tests",
       "generator": "Ninja",
       "binaryDir": "${sourceDir}/build/host-debug",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Debug",
         "CMAKE_C_COMPILER": "gcc"
       }
+    },
+    {
+      "name": "arm-base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "toolchainFile": "${sourceDir}/cmake/toolchains/arm-none-eabi.cmake",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "MinSizeRel",
+        "BUILD_TESTING": false,
+        "RTOSTWIN_TOOLCHAIN_BIN": "$env{ARM_GCC_BIN}",
+        "RTOSTWIN_FLOAT_ABI": "soft",
+        "RTOSTWIN_FPU": ""
+      }
+    },
+    {
+      "name": "arm-cm0",
+      "inherits": "arm-base",
+      "cacheVariables": {
+        "RTOSTWIN_CPU": "cortex-m0"
+      }
+    },
+    {
+      "name": "arm-cm0plus",
+      "inherits": "arm-base",
+      "cacheVariables": {
+        "RTOSTWIN_CPU": "cortex-m0plus"
+      }
+    },
+    {
+      "name": "arm-cm3",
+      "inherits": "arm-base",
+      "cacheVariables": {
+        "RTOSTWIN_CPU": "cortex-m3"
+      }
+    },
+    {
+      "name": "arm-cm4",
+      "inherits": "arm-base",
+      "cacheVariables": {
+        "RTOSTWIN_CPU": "cortex-m4"
+      }
+    },
+    {
+      "name": "arm-cm7",
+      "inherits": "arm-base",
+      "cacheVariables": {
+        "RTOSTWIN_CPU": "cortex-m7"
+      }
+    },
+    {
+      "name": "arm-cm23",
+      "inherits": "arm-base",
+      "cacheVariables": {
+        "RTOSTWIN_CPU": "cortex-m23"
+      }
+    },
+    {
+      "name": "arm-cm33",
+      "inherits": "arm-base",
+      "cacheVariables": {
+        "RTOSTWIN_CPU": "cortex-m33"
+      }
     }
   ],
-  "buildPresets": [{"name": "host-debug", "configurePreset": "host-debug"}],
-  "testPresets": [{"name": "host-debug", "configurePreset": "host-debug", "output": {"outputOnFailure": true}}]
+  "buildPresets": [
+    {
+      "name": "host-debug",
+      "configurePreset": "host-debug"
+    },
+    {
+      "name": "arm-cm0",
+      "configurePreset": "arm-cm0"
+    },
+    {
+      "name": "arm-cm0plus",
+      "configurePreset": "arm-cm0plus"
+    },
+    {
+      "name": "arm-cm3",
+      "configurePreset": "arm-cm3"
+    },
+    {
+      "name": "arm-cm4",
+      "configurePreset": "arm-cm4"
+    },
+    {
+      "name": "arm-cm7",
+      "configurePreset": "arm-cm7"
+    },
+    {
+      "name": "arm-cm23",
+      "configurePreset": "arm-cm23"
+    },
+    {
+      "name": "arm-cm33",
+      "configurePreset": "arm-cm33"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "host-debug",
+      "configurePreset": "host-debug",
+      "output": {
+        "outputOnFailure": true
+      }
+    }
+  ]
 }
