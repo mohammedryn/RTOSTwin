@@ -310,8 +310,12 @@ def test_health_only_cpu_recovers_after_context_replay_without_events():
     assert state.health is None
     assert apply_frame(state, replace(frames[0], sequence=6)).accepted
     assert apply_frame(state, health(7, 4)).accepted
+    assert state.health is None
+    assert apply_frame(state, replace(frames[1], sequence=8)).accepted
+    assert apply_frame(state, replace(frames[2], sequence=9)).accepted
+    assert apply_frame(state, health(10, 5)).accepted
     assert state.health['cpu'] is None
-    assert apply_frame(state, health(8, 5)).accepted
+    assert apply_frame(state, health(11, 6)).accepted
     assert state.health['cpu'] is not None
 
 
@@ -344,3 +348,122 @@ def test_health_received_without_reannounced_context_cannot_restore_heap():
     assert not apply_frame(state, DecodedFrame(issue='crc')).accepted
     assert apply_frame(state, replace(frames[4], sequence=3)).accepted
     assert state.health is None
+
+
+def test_health_recovery_requires_full_context_replay_after_gap_and_crc():
+    from dataclasses import replace
+    import struct
+    from rtostwin_cli.wire import DecodedFrame
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:5]]
+    for failure in ('crc', 'gap'):
+        state = SessionState(clock=lambda: 0.0)
+        for frame in frames[:3]: assert apply_frame(state, frame).accepted
+        def health(seq, tx):
+            payload = bytearray(frames[4].payload)
+            struct.pack_into('<I', payload, 4, tx)
+            return replace(frames[4], sequence=seq, payload=bytes(payload))
+        assert apply_frame(state, health(3, 1)).accepted
+        assert apply_frame(state, health(4, 2)).accepted
+        assert state.health['cpu'] is not None
+        if failure == 'crc':
+            assert not apply_frame(state, DecodedFrame(issue='crc')).accepted
+            seq = 5
+        else:  # The missing frame may have been a changed map.
+            seq = 6
+        assert apply_frame(state, replace(frames[0], sequence=seq)).accepted
+        assert apply_frame(state, health(seq+1, 3)).accepted
+        assert apply_frame(state, health(seq+2, 4)).accepted
+        assert state.health is None
+        # Identical BUILD replay alone is still insufficient.
+        assert apply_frame(state, replace(frames[1], sequence=seq+3)).accepted
+        assert apply_frame(state, health(seq+4, 5)).accepted
+        assert state.health is None
+        assert apply_frame(state, replace(frames[2], sequence=seq+5)).accepted
+        assert apply_frame(state, health(seq+6, 6)).accepted
+        assert state.health['cpu'] is None
+        assert apply_frame(state, health(seq+7, 7)).accepted
+        assert state.health['cpu'] is not None
+
+
+def test_health_context_replay_requires_every_identical_build_chunk():
+    from dataclasses import replace
+    from rtostwin_cli.wire import DecodedFrame
+    import struct
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:5]]
+    state = SessionState(clock=lambda: 0.0)
+    data = frames[1].payload[16:]
+    def build(seq, index):
+        chunk = data[:30] if index == 0 else data[30:]
+        return replace(frames[1], sequence=seq, payload=struct.pack('<HBBIHHI',1,1,0,1,index,2,len(data))+chunk)
+    def health(seq, tx):
+        payload=bytearray(frames[4].payload); struct.pack_into('<I',payload,4,tx)
+        return replace(frames[4], sequence=seq, payload=bytes(payload))
+    for frame in (frames[0], build(1,0), build(2,1), replace(frames[2],sequence=3)):
+        assert apply_frame(state,frame).accepted
+    assert not apply_frame(state,DecodedFrame(issue='crc')).accepted
+    for frame in (replace(frames[0],sequence=4), build(5,0), replace(frames[2],sequence=6),health(7,1),health(8,2)):
+        assert apply_frame(state,frame).accepted
+    assert state.health is None
+    for frame in (build(9,1),health(10,3),health(11,4)):
+        assert apply_frame(state,frame).accepted
+    assert state.health['cpu'] is not None
+
+
+def test_lost_changed_map_cannot_restore_old_task_health():
+    from dataclasses import replace
+    import struct
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:5]]
+    state=SessionState(clock=lambda:0.0)
+    for frame in frames[:3]: assert apply_frame(state,frame).accepted
+    def health(seq,tx,generation):
+        payload=bytearray(frames[4].payload); struct.pack_into('<I',payload,4,tx); struct.pack_into('<I',payload,44,generation)
+        return replace(frames[4],sequence=seq,payload=bytes(payload))
+    assert apply_frame(state,replace(frames[0],sequence=4)).accepted # lost changed MAP sequence 3
+    for frame in (health(5,1,2),health(6,2,2),replace(frames[1],sequence=7)):
+        assert apply_frame(state,frame).accepted
+    assert state.health is None
+    changed=bytearray(frames[2].payload); struct.pack_into('<I',changed,4,2); struct.pack_into('<I',changed,22,3)
+    assert apply_frame(state,replace(frames[2],sequence=8,payload=bytes(changed))).accepted
+    assert apply_frame(state,health(9,3,2)).accepted and state.health is None
+    assert apply_frame(state,replace(frames[1],sequence=10)).accepted
+    assert apply_frame(state,health(11,4,3)).accepted and state.health['cpu'] is None
+    assert apply_frame(state,health(12,5,3)).accepted and state.health['cpu'] is not None
+
+
+def test_clock_epoch_change_requires_fresh_health_metadata():
+    from dataclasses import replace
+    import struct
+    frames=[next(iter(decode_stream([bytes.fromhex(v['hex'])],DecodeLimits()))) for v in VECTORS[:5]]
+    state=SessionState(clock=lambda:0.0)
+    for frame in frames[:3]: assert apply_frame(state,frame).accepted
+    payload=bytearray(frames[0].payload); struct.pack_into('<I',payload,4,4)
+    assert apply_frame(state,replace(frames[0],sequence=3,payload=bytes(payload))).accepted
+    def health(seq,tx):
+        body=bytearray(frames[4].payload); struct.pack_into('<I',body,4,tx)
+        return replace(frames[4],sequence=seq,payload=bytes(body))
+    assert apply_frame(state,health(4,1)).accepted and state.health is None
+    assert apply_frame(state,replace(frames[1],sequence=5)).accepted
+    assert apply_frame(state,replace(frames[2],sequence=6)).accepted
+    assert apply_frame(state,health(7,2)).accepted and state.health['cpu'] is None
+    assert apply_frame(state,health(8,3)).accepted and state.health['cpu'] is not None
+
+
+def test_loss_requires_session_before_health_context_replay():
+    from dataclasses import replace
+    import struct
+    frames=[next(iter(decode_stream([bytes.fromhex(v['hex'])],DecodeLimits()))) for v in VECTORS[:6]]
+    state=SessionState(clock=lambda:0.0)
+    for frame in frames[:3]: assert apply_frame(state,frame).accepted
+    assert apply_frame(state,replace(frames[5],sequence=3)).accepted
+    assert apply_frame(state,replace(frames[1],sequence=4)).accepted
+    assert apply_frame(state,replace(frames[2],sequence=5)).accepted
+    health=bytearray(frames[4].payload); struct.pack_into('<I',health,4,1)
+    assert apply_frame(state,replace(frames[4],sequence=6,payload=bytes(health))).accepted
+    assert state.health is None
+    for seq,frame in enumerate(frames[:3],start=7): assert apply_frame(state,replace(frame,sequence=seq)).accepted
+    struct.pack_into('<I',health,4,2)
+    assert apply_frame(state,replace(frames[4],sequence=10,payload=bytes(health))).accepted
+    assert state.health['cpu'] is None
+    struct.pack_into('<I',health,4,3)
+    assert apply_frame(state,replace(frames[4],sequence=11,payload=bytes(health))).accepted
+    assert state.health['cpu'] is not None

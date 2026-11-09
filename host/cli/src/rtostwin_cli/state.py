@@ -38,6 +38,10 @@ class SessionState:
     _last_timestamp: int | None = None
     _context_trusted: bool = False
     _health_anchor: bool = False
+    _health_session_fresh: bool = False
+    _health_build_fresh: bool = False
+    _health_map_fresh: bool = False
+    _health_context_replays: dict = field(default_factory=dict)
     _build_incompatible: bool = False
     _partial: dict = field(default_factory=dict)
     _completed: dict = field(default_factory=dict)
@@ -54,13 +58,19 @@ class SessionState:
         self.intervals_current = False
         self.schedule.invalidate()
         self._health_anchor = False
-        # A transaction spanning a loss or context change cannot establish
-        # a fresh interval even if its remaining chunks later arrive.
-        for key in list(self._partial):
-            if key[0] == 4: del self._partial[key]
+        self._health_session_fresh = False
+        # No transaction spanning a context break can establish fresh evidence.
+        self._partial.clear()
+        self._health_context_replays.clear()
+        self._health_build_fresh = self._health_map_fresh = False
         self.health = None
         self._record_sequence = None
         self._last_timestamp = None
+
+    def _health_metadata_fresh(self, subtype):
+        if self._context_trusted and self._health_session_fresh and self.session is not None:
+            if subtype == 1: self._health_build_fresh = True
+            elif subtype == 2: self._health_map_fresh = True
 
     def _error(self, issue):
         self._context_trusted = False
@@ -174,7 +184,7 @@ def apply_frame(state, frame):
             return state._error('semantic')
         if not state._context_trusted or (state.session and (state.session['epoch'], state.clock_valid, state.session['frequency_hz'], state.session['resolution_ticks']) != (epoch, bool(cap & 0x400), freq, resolution)):
             state._invalidate()
-        state.session = new; state.clock_valid = bool(cap & 0x400); state._context_trusted = True
+        state.session = new; state.clock_valid = bool(cap & 0x400); state._context_trusted = True; state._health_session_fresh = True
     elif frame.type in (2, 4, 7):
         schema, subtype, reserved, tx, index, count, total = struct.unpack_from('<HBBIHHI', p)
         key = (frame.type, subtype, tx); data = p[16:]
@@ -186,6 +196,12 @@ def apply_frame(state, frame):
         if done is not None and tx == done['transaction']:
             digest = hashlib.sha256(data).digest()
             if (count, total) != (done['count'], done['total']) or done['chunks'].get(index) != digest: return state._error('transaction_conflict')
+            if frame.type == 2 and subtype in (1, 2) and state._context_trusted and state._health_session_fresh and state.session is not None:
+                seen = state._health_context_replays.setdefault(lane, set())
+                seen.add(index)
+                if len(seen) == count:
+                    state._health_metadata_fresh(subtype)
+                    del state._health_context_replays[lane]
             return ApplyResult(True)
         entry = state._partial.get(key)
         if entry is None:
@@ -205,22 +221,28 @@ def apply_frame(state, frame):
             except (ValueError, UnicodeDecodeError, struct.error): return state._error('semantic')
             if frame.type == 2 and subtype == 1 and state.build is not None and state.build != value:
                 state._build_incompatible = True; return state._error('build_changed')
-            if frame.type == 2 and subtype == 2 and state.objects is not None and state.objects != value: state._invalidate()
+            if frame.type == 2 and subtype == 2 and state.objects is not None and state.objects != value:
+                session_fresh = state._health_session_fresh
+                state._invalidate()
+                state._health_session_fresh = session_fresh
             if frame.type == 2:
                 if subtype == 1: state.build = value
                 else: state.objects = value
+                state._health_metadata_fresh(subtype)
             elif frame.type == 4:
                 matches = all(
                     (obj := (state.objects or {}).get(ident)) is not None
                     and obj['kind'] == 1 and obj['generation'] == generation
                     for ident, generation in value['tasks']
                 )
-                trusted = state.baseline_current and state.clock_valid and state._context_trusted and matches
+                trusted = (state.baseline_current and state.clock_valid and state._context_trusted and matches
+                           and state._health_session_fresh and state._health_build_fresh and state._health_map_fresh)
                 healthy = trusted and value['cpu'] is not None
                 if not (healthy and state._health_anchor): value['cpu'] = None
                 state._health_anchor = healthy
                 state.health = value if trusted else None
             else: state.panic = value
+            state._health_context_replays.pop(lane, None)
             state._completed[lane] = dict(transaction=tx, count=count, total=total, chunks={i: hashlib.sha256(chunk).digest() for i, chunk in entry['chunks'].items()})
             for old in list(state._partial):
                 if old[:2] == lane and old[2] < tx: del state._partial[old]
