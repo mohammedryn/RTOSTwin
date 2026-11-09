@@ -1,0 +1,179 @@
+{
+  "kind": "unlinked health object symbols and compiler frames only",
+  "source_head": "b7628aa083f35d904b208a94602045dcac0ffec9",
+  "hardware_executed": false,
+  "runtime_stack_measured": false,
+  "targets": {
+    "cortex-m0plus": {
+      "health": {
+        "compiler_frames": [
+          "sdk/src/health/health.c:31:13:put32\t0\tstatic",
+          "sdk/src/health/health.c:98:13:make_body\t40\tstatic",
+          "sdk/src/health/health.c:32:6:rtostwin_health_available\t0\tstatic",
+          "sdk/src/health/health.c:33:6:rtostwin_health_invalidate\t0\tstatic",
+          "sdk/src/health/health.c:37:10:rtostwin_health_context_generation\t8\tstatic",
+          "sdk/src/health/health.c:41:6:rtostwin_health_consumed\t0\tstatic",
+          "sdk/src/health/health.c:42:6:rtostwin_health_pending\t32\tstatic",
+          "sdk/src/health/health.c:49:6:rtostwin_health_reset\t16\tstatic",
+          "sdk/src/health/health.c:56:19:rtostwin_health_configure\t32\tstatic",
+          "sdk/src/health/health.c:119:6:rtostwin_health_service\t232\tstatic"
+        ],
+        "symbols": [
+          "0000004c 00000001 b s_baseline",
+          "00000020 00000001 b s_configured",
+          "00000082 00000001 b s_next",
+          "00000000 00000001 b s_pending",
+          "00000098 00000001 b s_time_valid",
+          "00000018 00000002 b s_body_length",
+          "00000008 00000002 b s_count",
+          "00000080 00000002 b s_water_index",
+          "0000001c 00000004 b s_body_epoch",
+          "0000000c 00000004 b s_cache_stamp",
+          "00000088 00000004 b s_clock_epoch",
+          "00000084 00000004 b s_clock_hz",
+          "00000010 00000004 b s_elapsed",
+          "00000014 00000004 b s_idle",
+          "0000009c 00000004 b s_skew",
+          "00000004 00000004 b s_transaction",
+          "00000090 00000008 b s_last_time",
+          "000001c4 0000000c T rtostwin_health_consumed",
+          "00000000 00000010 t put32",
+          "00000024 00000014 b s_config",
+          "00000038 00000014 b s_source",
+          "000001ac 00000018 T rtostwin_health_context_generation",
+          "00000188 00000024 T rtostwin_health_invalidate",
+          "00000050 00000030 b s_schedule",
+          "00000154 00000034 T rtostwin_health_available",
+          "000000a0 00000038 b s_previous",
+          "000001d0 00000050 T rtostwin_health_pending",
+          "00000220 0000007c T rtostwin_health_reset",
+          "0000029c 000000ec T rtostwin_health_configure",
+          "000005f0 00000100 b s_ids",
+          "00000010 00000144 t make_body",
+          "000000d8 00000218 b s_body",
+          "000002f0 00000300 b s_values",
+          "000006f0 00000400 b s_tasks",
+          "00000388 0000063c T rtostwin_health_service"
+        ]
+      },
+      "runtime": {
+        "compiler_frames": [
+          "sdk/src/health/runtime.c:3:6:rtostwin_health_delta\t20\tstatic",
+          "sdk/src/health/runtime.c:21:6:rtostwin_health_interval\t80\tstatic"
+        ],
+        "symbols": [
+          "00000000 00000056 T rtostwin_health_delta",
+          "00000056 0000019e T rtostwin_health_interval"
+        ]
+      },
+      "stack": {
+        "compiler_frames": [
+          "sdk/src/health/stack.c:3:6:rtostwin_health_stack_begin\t12\tstatic",
+          "sdk/src/health/stack.c:14:6:rtostwin_health_stack_step\t20\tstatic"
+        ],
+        "symbols": [
+          "00000000 0000002e T rtostwin_health_stack_begin",
+          "0000002e 00000066 T rtostwin_health_stack_step"
+        ]
+      }
+    },
+    "cortex-m4": {
+      "health": {
+        "compiler_frames": [
+          "sdk/src/health/health.c:31:13:put32\t0\tstatic",
+          "sdk/src/health/health.c:98:13:make_body\t40\tstatic",
+          "sdk/src/health/health.c:32:6:rtostwin_health_available\t0\tstatic",
+          "sdk/src/health/health.c:33:6:rtostwin_health_invalidate\t0\tstatic",
+          "sdk/src/health/health.c:37:10:rtostwin_health_context_generation\t8\tstatic",
+          "sdk/src/health/health.c:41:6:rtostwin_health_consumed\t0\tstatic",
+          "sdk/src/health/health.c:42:6:rtostwin_health_pending\t24\tstatic",
+          "sdk/src/health/health.c:49:6:rtostwin_health_reset\t16\tstatic",
+          "sdk/src/health/health.c:56:19:rtostwin_health_configure\t24\tstatic",
+          "sdk/src/health/health.c:119:6:rtostwin_health_service\t216\tstatic"
+        ],
+        "symbols": [
+          "00000664 00000001 b s_baseline",
+          "00000638 00000001 b s_configured",
+          "0000069a 00000001 b s_next",
+          "00000000 00000001 b s_pending",
+          "000006b0 00000001 b s_time_valid",
+          "00000630 00000002 b s_body_length",
+          "00000008 00000002 b s_count",
+          "00000698 00000002 b s_water_index",
+          "00000634 00000004 b s_body_epoch",
+          "0000000c 00000004 b s_cache_stamp",
+          "000006a0 00000004 b s_clock_epoch",
+          "0000069c 00000004 b s_clock_hz",
+          "00000628 00000004 b s_elapsed",
+          "0000062c 00000004 b s_idle",
+          "000006b4 00000004 b s_skew",
+          "00000004 00000004 b s_transaction",
+          "000006a8 00000008 b s_last_time",
+          "000001c4 0000000c T rtostwin_health_consumed",
+          "00000000 00000010 t put32",
+          "0000063c 00000014 b s_config",
+          "00000650 00000014 b s_source",
+          "000001ac 00000018 T rtostwin_health_context_generation",
+          "00000188 00000024 T rtostwin_health_invalidate",
+          "00000158 00000030 T rtostwin_health_available",
+          "00000668 00000030 b s_schedule",
+          "00000ab8 00000038 b s_previous",
+          "000001d0 00000058 T rtostwin_health_pending",
+          "00000228 00000088 T rtostwin_health_reset",
+          "000002b0 000000e8 T rtostwin_health_configure",
+          "000006b8 00000100 b s_ids",
+          "00000010 00000148 t make_body",
+          "00000410 00000218 b s_body",
+          "000007b8 00000300 b s_values",
+          "00000010 00000400 b s_tasks",
+          "00000398 00000640 T rtostwin_health_service"
+        ]
+      },
+      "runtime": {
+        "compiler_frames": [
+          "sdk/src/health/runtime.c:3:6:rtostwin_health_delta\t20\tstatic",
+          "sdk/src/health/runtime.c:21:6:rtostwin_health_interval\t72\tstatic"
+        ],
+        "symbols": [
+          "00000000 0000004c T rtostwin_health_delta",
+          "0000004c 00000182 T rtostwin_health_interval"
+        ]
+      },
+      "stack": {
+        "compiler_frames": [
+          "sdk/src/health/stack.c:3:6:rtostwin_health_stack_begin\t12\tstatic",
+          "sdk/src/health/stack.c:14:6:rtostwin_health_stack_step\t20\tstatic"
+        ],
+        "symbols": [
+          "00000000 0000002c T rtostwin_health_stack_begin",
+          "0000002c 00000062 T rtostwin_health_stack_step"
+        ]
+      }
+    }
+  },
+  "limits": [
+    "Not linked incremental flash/RAM measurement",
+    "Function frames exclude callees and interrupt/context frames",
+    "No measured runtime stack/CPU/mask duration or hardware evidence",
+    "Object capacity32; provider/dictionary/frame/caller/worker storage additional"
+  ],
+  "owned_sources_sha256": {
+    "sdk/src/health/disabled.c": "645b835c8f128e6b16f8c0315c408033466544c0f474a315ad5e90ff4893204d",
+    "sdk/src/health/health.c": "dac34f597305b2cdf0b18ebf2445694d76676458eac12b81e21dc824b41ca314",
+    "sdk/src/health/health.h": "be39ee39a8051ff690d28533f77a21e99bd81240cb54e8e3d71ae93a90bb85ed",
+    "sdk/src/health/runtime.c": "cb619fe26a56313b5c6d38c5ec8bbfad48f36485c11d53e8c8c39a22a6375398",
+    "sdk/src/health/runtime.h": "c55d5ee6936cc1bcbedd442d0d8d49cca7888b8207c0a224a16c916fc672d346",
+    "sdk/src/health/stack.c": "d71bc3085f0c1e6a6970c3d210f629ea9ab99c6523502a54e695904338ca5baa",
+    "sdk/src/health/stack.h": "4e9c9af21d542226419bcfdda518c2d0dd8e12abe68509ef06b3e13d34ea6ad4"
+  },
+  "legacy_worker_compatibility": {
+    "source_head": "675f0503e01b0219faeea4b20984a74992a4999a",
+    "artifact": "D:\\rtostwin-tools\\a5-preserved-worker-v1-20261109\\package",
+    "manifest_sha256": "54b362a57d4d2f34fea4bdc65878e6a379350a4ecebbc390c0e28766f838fc86",
+    "new_inspector_head": "291ef8b plus active host recovery fixes",
+    "accepted_artifact_id": "47ad58167e77f4509b03a3824f6b7e14b270bd4c819104f0cef22126f7326338",
+    "unchanged": true,
+    "kind": "actual preserved worker-enabled canonical-v1 package inspected by health-v2 code",
+    "hardware_executed": false
+  }
+}

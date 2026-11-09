@@ -2499,7 +2499,7 @@ Commit: `b7628aa083f3`
 
 ## 179. test(uplink): respect health-only event filtering
 
-Commit: `pending: test(uplink): respect health-only event filtering`
+Commit: `92c59d6a5082`
 
 **Intent and problem:** Keep transport conformance applicable when a selected health-only profile deliberately filters application events.
 
@@ -2510,4 +2510,18 @@ Commit: `pending: test(uplink): respect health-only event filtering`
 **Validation:** Health-only uplink initially failed the old application-event expectation; both health and minimal focused selections now pass2/2. Full minimal45/45 and health42applicable suites pass;7application-only health suites remain explicitly disabled.
 
 **References:** tests/unit/test_uplink.c; recorder.c filtering contract; approved A5 profile/category behavior.
+
+## 180. docs(health): record integrated software gate and resource limits
+
+Commit: `pending: docs(health): record integrated software gate and resource limits`
+
+**Intent and problem:** Make the completed health software behavior and its validation traceable without claiming hardware or minimal-profile budgets for optional features.
+
+**What changed:** Updated progress for real health profiles, bounded provider/scheduling, reviewed loss/epoch recovery and existing-worker compatibility. Added unlinked object/compiler-frame evidence with exact source hashes and explicit measurement limits. Prior17health commit explanations are recorded individually in the ledger.
+
+**Design rationale and trade-offs:** Separate runtime data freshness, feature availability and hardware proof. Static caches and per-function compiler frames are useful engineering evidence but do not establish total measured stack or physical CPU/mask budgets. Minimal and disabled compile-out remain verified independently.
+
+**Validation:** Combined408Python passes/9skips plus separate8actualRTTpasses; minimal45/45,trace31=53/53,health42applicablepasses+7disabled,disabled13/13,legacy11/11,bridge79/79. SevenArm archive/install/consumer links, unchanged minimal5358/4906flash968static and8WSLsanitizers pass. Independent health review fixes2/2addressed,spec/qualityPASS. Repository preservation/graph/links and whitespace checks pass. No physical hardware/remoteCI execution.
+
+**References:** docs/reports/portable-sdk-progress.md; evidence/portable-sdk/builds/2026-11-09-a5-health-compiler.json; approved A5-2 and frozen v2 HEALTH; pinned FreeRTOS11.1 public counter behavior.
 
