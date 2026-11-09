@@ -2079,7 +2079,7 @@ Commit: `0315bcfff146`
 
 ## 149. test(capture): replay actual producer output
 
-Commit: `pending: test(capture): replay actual producer output`
+Commit: `5456db0000a9`
 
 **Intent and problem:** Verify that captured C-produced bytes retain their host meaning across file capture and fragmented replay.
 
@@ -2090,4 +2090,18 @@ Commit: `pending: test(capture): replay actual producer output`
 **Validation:** Both actual producer cases pass with reads of 37 and 43 bytes, zero framing diagnostics, exact raw bytes and recovered host baseline/clock. This is software/file evidence, not a physical UART capture or a 60-second hardware performance result.
 
 **References:** [Producer capture round trip](tests/integration/test_v2_recovery.py); [Producer model](tests/integration/stream_producer.c); [Capture output contract](docs/guides/capture.md).
+
+## 150. feat(uplink): submit frames through application connections
+
+Commit: `pending: feat(uplink): submit frames through application connections`
+
+**Intent and problem:** Let an existing application connection carry complete SDK frames without adding a network stack or waiting in recording hooks.
+
+**What changed:** Added ABI1 copied/deferred uplink configuration, explicit application-port binding example, serialized ownership and monotonic completion tokens. Refusals retain exact retry bytes; inline deferred completion is latched until acceptance; stale/duplicate callbacks are rejected. Added real core/port and exhaustion tests and integration guide; refreshed current progress.
+
+**Design rationale and trade-offs:** Reuse the application port rather than introduce conflicting port symbols. Copy mode releases only after independent application storage is accepted; deferred mode releases only after confirmed reader quiescence. Keeping COMPLETING active through core release prevents a new owner from being released by the previous callback. Tokens fail closed before wrap and cannot reset on configure/init. The application must obey its copy/cancel contract; gateway delivery is separate evidence.
+
+**Validation:** TDD configure initially failed on absent adapter. Two focused native suites pass, full minimal CTest38/38 passes, pinned Arm13.3.1 M0+ strict compilation passes. Independent scoped spec and code-quality review both PASS. graphify update completed; git diff --check clean. A mistakenly rerun P0-only --migration-freeze check correctly rejects already-approved A1 behavior changes; current repository checks run without that historical flag.
+
+**References:** Approved implementation plan A6-2 and PRD transport ownership contract; sdk/include/rtostwin/port.h and sdk/src/core/transfer.c; docs/guides/application-uplink.md. No external code copied.
 

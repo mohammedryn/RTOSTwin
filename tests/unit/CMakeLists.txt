@@ -194,3 +194,18 @@ target_include_directories(rtostwin_static_worker_off PRIVATE ${PROJECT_SOURCE_D
 target_compile_definitions(rtostwin_static_worker_off PRIVATE configSUPPORT_STATIC_ALLOCATION=0)
 target_compile_options(rtostwin_static_worker_off PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_static_worker_off COMMAND rtostwin_static_worker_off)
+
+add_executable(rtostwin_uplink test_uplink.c
+  ${PROJECT_SOURCE_DIR}/sdk/ports/application/uplink.c ${PROJECT_SOURCE_DIR}/sdk/ports/application/port.c)
+target_link_libraries(rtostwin_uplink PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_uplink PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src ${PROJECT_SOURCE_DIR}/sdk/ports/application)
+target_compile_definitions(rtostwin_uplink PRIVATE RTOSTWIN_APPLICATION_HEADER="uplink_bindings.example.h")
+target_compile_options(rtostwin_uplink PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_uplink COMMAND rtostwin_uplink)
+
+add_executable(rtostwin_uplink_exhaustion test_uplink_exhaustion.c
+  ${PROJECT_SOURCE_DIR}/sdk/ports/application/uplink.c)
+target_include_directories(rtostwin_uplink_exhaustion PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include)
+target_compile_definitions(rtostwin_uplink_exhaustion PRIVATE RTOSTWIN_UPLINK_TRANSFER_ID_MAX=2)
+target_compile_options(rtostwin_uplink_exhaustion PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_uplink_exhaustion COMMAND rtostwin_uplink_exhaustion)
