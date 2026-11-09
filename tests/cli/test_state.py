@@ -271,3 +271,20 @@ def test_missing_session_distrusts_clock_until_a_session_replays():
         assert apply_frame(state, replace(frames[0], sequence=seq+2)).accepted
         assert apply_frame(state, replace(frames[3], sequence=seq+3)).accepted
         assert state.intervals_current
+
+
+def test_replayed_context_does_not_reuse_an_untrusted_event_anchor():
+    import struct
+    from dataclasses import replace
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:4]]
+    state = SessionState(clock=lambda: 0.0)
+    for frame in frames: assert apply_frame(state, frame).accepted
+    def event(seq, record, stamp):
+        payload=struct.pack('<HHQIHHII', 1, 1, stamp, record, 0x8001, 0, 0, 0)
+        return replace(frames[3], sequence=seq, timestamp=stamp, payload=payload)
+    assert apply_frame(state, event(5, 10, 100)).accepted
+    assert apply_frame(state, replace(frames[0], sequence=6)).accepted
+    assert apply_frame(state, event(7, 11, 101)).accepted
+    assert not state.intervals_current
+    assert apply_frame(state, event(8, 12, 102)).accepted
+    assert state.intervals_current

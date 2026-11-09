@@ -164,7 +164,7 @@ def apply_frame(state, frame):
         new = dict(capabilities=cap, epoch=epoch, frequency_hz=freq, resolution_ticks=resolution, categories=cats, record_capacity=records, frame_capacity=capacity, reason=reason)
         if state.build is not None and (bool(cap & 0x100) != (state.build['firmware_id'] != 'unknown') or bool(cap & 0x200) != (state.build['sdk_id'] != 'unknown')):
             return state._error('semantic')
-        if state.session and (state.session['epoch'], state.clock_valid, state.session['frequency_hz'], state.session['resolution_ticks']) != (epoch, bool(cap & 0x400), freq, resolution):
+        if not state._context_trusted or (state.session and (state.session['epoch'], state.clock_valid, state.session['frequency_hz'], state.session['resolution_ticks']) != (epoch, bool(cap & 0x400), freq, resolution)):
             state._invalidate()
         state.session = new; state.clock_valid = bool(cap & 0x400); state._context_trusted = True
     elif frame.type in (2, 4, 7):
