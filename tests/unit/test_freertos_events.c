@@ -2,6 +2,7 @@
 #include <rtostwin/rtostwin.h>
 #include <rtostwin/events.h>
 #include "ring.h"
+#include "core/internal.h"
 #include "fakes/fake_port.h"
 
 int main(void)
@@ -42,6 +43,9 @@ int main(void)
     assert(rtostwin_ring_peek(&event) == RTOSTWIN_STATUS_OK);
     assert(event.arg0 == 9u && event.arg1 == 1u);
     assert(rtostwin_isr_exit(9u) == RTOSTWIN_STATUS_OK);
+    assert(rtostwin_record_builtin(0x1000u,7u,2u,0u,RTOSTWIN_CATEGORY_SCHEDULER)==RTOSTWIN_STATUS_OK);
+    assert(rtostwin_ring_peek_at(2u,&event)==RTOSTWIN_STATUS_OK);
+    assert(event.id==0x1000u && event.arg0==7u && event.arg1==2u);
     assert(fake_lock_depth == 0u);
     return 0;
 }

@@ -15,14 +15,18 @@ static bool s_initial, s_timer_valid, s_announced_valid, s_identity_frozen;
 static bool s_loss_reported, s_reannounce;
 static uint16_t s_build_flags, s_chunk;
 static rtostwin_clock_info_t s_cycle, s_announced;
-static rtostwin_v2_build_t s_build;
+static uint8_t s_build_body[60];
 static rtostwin_v2_loss_t s_loss_previous;
+#if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
 static rtostwin_object_map_provider_t s_map_provider;
 static void *s_map_context;
 static uint8_t s_map[RTOSTWIN_OBJECT_MAP_MAX_BYTES], s_map_candidate[RTOSTWIN_OBJECT_MAP_MAX_BYTES];
 static uint16_t s_map_length;
 static uint32_t s_map_transaction;
 static bool s_map_valid;
+#else
+static const uint8_t s_map[2]={0u,0u};
+#endif
 
 uint32_t rtostwin_protocol_generation(void) { return s_generation; }
 
@@ -33,11 +37,14 @@ void rtostwin_protocol_reset(void)
     s_session=s_generation; s_sequence=0u; s_timer_epoch=0u; s_last_replay=0u;
     s_stage=IDLE; s_initial=true; s_timer_valid=s_announced_valid=s_identity_frozen=false;
     s_loss_reported=s_reannounce=false;
+#if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
     s_map_provider=NULL; s_map_context=NULL; s_map_length=0u; s_map_transaction=0u; s_map_valid=false;
+#endif
     s_build_flags=s_chunk=0u;
-    memset(&s_build,0,sizeof(s_build)); memset(&s_loss_previous,0,sizeof(s_loss_previous));
-    s_build.fingerprint=RTOSTWIN_CONFIG_FINGERPRINT; s_build.word_bytes=4u;
-    s_build.endian=(*(const uint8_t *)&endian==1u) ? 1u : 2u;
+    memset(s_build_body,0,sizeof(s_build_body)); memset(&s_loss_previous,0,sizeof(s_loss_previous));
+    rtostwin_v2_put32(s_build_body+52u,RTOSTWIN_CONFIG_FINGERPRINT);
+    s_build_body[56]=4u; s_build_body[57]=(*(const uint8_t *)&endian==1u) ? 1u : 2u;
+    rtostwin_v2_put16(s_build_body+58u,RECORD_SCHEMA);
 }
 
 static rtostwin_status_t identity_status(void)
@@ -51,10 +58,16 @@ rtostwin_status_t rtostwin_set_object_map_provider(rtostwin_object_map_provider_
 {
     uint32_t saved=rtostwin_port_lock();
     rtostwin_status_t result=identity_status();
+#if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
     if(result==RTOSTWIN_STATUS_OK) { s_map_provider=provider; s_map_context=context; }
+#else
+    (void)context;
+    if(result==RTOSTWIN_STATUS_OK && provider!=NULL) result=RTOSTWIN_STATUS_UNSUPPORTED;
+#endif
     rtostwin_port_unlock(saved); return result;
 }
 
+#if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
 static uint32_t map_u32(const uint8_t *p)
 { return (uint32_t)p[0] | ((uint32_t)p[1]<<8u) | ((uint32_t)p[2]<<16u) | ((uint32_t)p[3]<<24u); }
 
@@ -90,6 +103,8 @@ static rtostwin_status_t map_snapshot(void)
     return RTOSTWIN_STATUS_OK;
 }
 
+#endif
+
 static bool id_has_value(const uint8_t *id, size_t length)
 {
     size_t i;
@@ -113,10 +128,10 @@ rtostwin_status_t rtostwin_set_build_identity(const uint8_t firmware_id[20], con
                                     (sdk_id!=NULL && !id_has_value(sdk_id,32u)))) result=RTOSTWIN_STATUS_INVALID;
     if(result==RTOSTWIN_STATUS_OK) {
         s_build_flags=0u;
-        if(firmware_id!=NULL) { memcpy(s_build.firmware_id,firmware_id,20u); s_build_flags|=0x100u; }
-        else memset(s_build.firmware_id,0,20u);
-        if(sdk_id!=NULL) { memcpy(s_build.sdk_id,sdk_id,32u); s_build_flags|=0x200u; }
-        else memset(s_build.sdk_id,0,32u);
+        if(firmware_id!=NULL) { memcpy(s_build_body,firmware_id,20u); s_build_flags|=0x100u; }
+        else memset(s_build_body,0,20u);
+        if(sdk_id!=NULL) { memcpy(s_build_body+20u,sdk_id,32u); s_build_flags|=0x200u; }
+        else memset(s_build_body+20u,0,32u);
     }
     rtostwin_port_unlock(saved); return result;
 }
@@ -175,8 +190,10 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     if(s_stage==IDLE && (s_initial || current.epoch!=s_timer_epoch ||
        (now!=RTOSTWIN_TIME_UNKNOWN && current.frequency_hz!=0u &&
         (!s_timer_valid || now<s_last_replay || now-s_last_replay>=current.frequency_hz)))) {
+#if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
         result=map_snapshot();
         if(result!=RTOSTWIN_STATUS_OK) return result;
+#endif
         s_stage=SESSION; s_cycle=context; s_chunk=0u;
         s_loss_reported=false;
         s_timer_epoch=current.epoch; s_last_replay=now;
@@ -195,14 +212,20 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     if(result!=RTOSTWIN_STATUS_OK) return result;
     if(type==RTOSTWIN_V2_SESSION) payload=session_payload(out+24u,capacity-26u,&context);
     else if(type==RTOSTWIN_V2_METADATA) {
-        uint8_t body[60];
-        uint16_t total=s_stage==BUILD ? rtostwin_v2_build_schema(body,sizeof(body),&s_build,RECORD_SCHEMA) : s_map_length;
+#if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
+        uint16_t map_length=s_map_length;
+        uint32_t map_transaction=s_map_transaction;
+#else
+        uint16_t map_length=2u;
+        uint32_t map_transaction=1u;
+#endif
+        uint16_t total=s_stage==BUILD ? 60u : map_length;
         size_t room=capacity-42u, offset=(size_t)s_chunk*room, take;
         chunk_count=(uint16_t)(((size_t)total+room-1u)/room);
         take=(size_t)total-offset; if(take>room) take=room;
         payload=rtostwin_v2_chunk(out+24u,capacity-26u,s_stage==BUILD ? 1u : 2u,
-                                  s_stage==BUILD ? 1u : s_map_transaction,s_chunk,chunk_count,total,
-                                  (s_stage==BUILD ? body : s_map)+offset,take);
+                                  s_stage==BUILD ? 1u : map_transaction,s_chunk,chunk_count,total,
+                                  (s_stage==BUILD ? s_build_body : s_map)+offset,take);
     } else if(type==RTOSTWIN_V2_LOSS) payload=rtostwin_v2_loss(out+24u,capacity-26u,&loss);
     else {
         uint16_t limit=(uint16_t)((capacity-30u)/24u);

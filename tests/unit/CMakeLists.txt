@@ -48,7 +48,7 @@ add_test(NAME rtostwin_application_port COMMAND rtostwin_application_port)
 
 add_executable(rtostwin_freertos_adapter test_freertos_adapter.c fakes/fake_port.c
   ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/adapter.c
-  ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c)
+  ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/trace_hooks.c)
 target_link_libraries(rtostwin_freertos_adapter PRIVATE RTOSTwin::rtostwin)
 target_include_directories(rtostwin_freertos_adapter PRIVATE
   ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/include ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src ${PROJECT_SOURCE_DIR}/sdk/src ${CMAKE_CURRENT_SOURCE_DIR}/fakes/freertos)
@@ -110,7 +110,7 @@ math(EXPR RTOSTWIN_TEST_ISR_CATEGORY "${RTOSTWIN_COMPILED_CATEGORIES} & 4")
 if(RTOSTWIN_TEST_ISR_CATEGORY)
 add_executable(rtostwin_freertos_events test_freertos_events.c fakes/fake_port.c)
 target_link_libraries(rtostwin_freertos_events PRIVATE RTOSTwin::rtostwin)
-target_include_directories(rtostwin_freertos_events PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src/recording)
+target_include_directories(rtostwin_freertos_events PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src/recording ${PROJECT_SOURCE_DIR}/sdk/src)
 target_compile_options(rtostwin_freertos_events PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_freertos_events COMMAND rtostwin_freertos_events)
 endif()
@@ -125,8 +125,34 @@ target_compile_definitions(rtostwin_freertos_objects PRIVATE RTOSTWIN_USE_BUILD_
 target_compile_options(rtostwin_freertos_objects PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_freertos_objects COMMAND rtostwin_freertos_objects)
 
+math(EXPR RTOSTWIN_TEST_MAP_CATEGORY "${RTOSTWIN_COMPILED_CATEGORIES} & 10")
+if(RTOSTWIN_TEST_MAP_CATEGORY)
 add_executable(rtostwin_object_map_provider test_object_map_provider.c fakes/fake_port.c)
 target_link_libraries(rtostwin_object_map_provider PRIVATE RTOSTwin::rtostwin)
 target_include_directories(rtostwin_object_map_provider PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
 target_compile_options(rtostwin_object_map_provider PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_object_map_provider COMMAND rtostwin_object_map_provider)
+endif()
+
+math(EXPR RTOSTWIN_TEST_HOOK_CATEGORIES "${RTOSTWIN_COMPILED_CATEGORIES} & 11")
+if(RTOSTWIN_TEST_HOOK_CATEGORIES EQUAL 11)
+add_executable(rtostwin_trace_hooks test_trace_hooks.c fakes/fake_port.c
+  ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/trace_hooks.c)
+target_link_libraries(rtostwin_trace_hooks PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_trace_hooks PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src
+  ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/include)
+target_compile_options(rtostwin_trace_hooks PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_trace_hooks COMMAND rtostwin_trace_hooks)
+endif()
+
+add_executable(rtostwin_object_exhaustion test_object_exhaustion.c ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c)
+target_include_directories(rtostwin_object_exhaustion PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src)
+target_compile_definitions(rtostwin_object_exhaustion PRIVATE RTOSTWIN_OBJECT_TOKEN_GENERATION_MAX=2 RTOSTWIN_OBJECT_TRANSACTION_MAX=8)
+target_compile_options(rtostwin_object_exhaustion PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_object_exhaustion COMMAND rtostwin_object_exhaustion)
+
+add_executable(rtostwin_object_id_exhaustion test_object_id_exhaustion.c ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c)
+target_include_directories(rtostwin_object_id_exhaustion PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src)
+target_compile_definitions(rtostwin_object_id_exhaustion PRIVATE RTOSTWIN_OBJECT_ID_MAX=2)
+target_compile_options(rtostwin_object_id_exhaustion PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_object_id_exhaustion COMMAND rtostwin_object_id_exhaustion)

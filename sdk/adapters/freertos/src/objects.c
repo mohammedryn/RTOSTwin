@@ -2,11 +2,23 @@
 #include <rtostwin/port.h>
 
 #define NONE 32u
-#define TOKEN_GENERATION_MAX (UINT32_MAX >> 6u)
+#ifndef RTOSTWIN_OBJECT_TOKEN_GENERATION_MAX
+#define RTOSTWIN_OBJECT_TOKEN_GENERATION_MAX (UINT32_MAX >> 6u)
+#endif
+#ifndef RTOSTWIN_OBJECT_ID_MAX
+#define RTOSTWIN_OBJECT_ID_MAX UINT32_MAX
+#endif
+#ifndef RTOSTWIN_OBJECT_TRANSACTION_MAX
+#define RTOSTWIN_OBJECT_TRANSACTION_MAX UINT32_MAX
+#endif
+#if RTOSTWIN_OBJECT_TOKEN_GENERATION_MAX < 1 || RTOSTWIN_OBJECT_TOKEN_GENERATION_MAX > (UINT32_MAX >> 6u)
+#error "Invalid token generation limit"
+#endif
+#define TOKEN_GENERATION_MAX RTOSTWIN_OBJECT_TOKEN_GENERATION_MAX
 typedef struct {
     uint32_t token_generation, id, generation;
     uint8_t next, kind;
-    bool active;
+    bool active, initial_give;
 } object_slot_t;
 static object_slot_t s_slots[RTOSTWIN_OBJECT_CAPACITY];
 static uint8_t s_free;
@@ -36,10 +48,10 @@ rtostwin_status_t rtostwin_objects_create(uint8_t kind, uint32_t *token, uint32_
     uint8_t index;
     if (kind<1u || kind>5u || token==NULL || id==NULL || generation==NULL) return RTOSTWIN_STATUS_INVALID;
     saved=rtostwin_port_lock();
-    if (!s_initialized || s_map_unavailable || s_free==NONE || s_last_id==UINT32_MAX || s_transaction==UINT32_MAX) { rtostwin_port_unlock(saved); return RTOSTWIN_STATUS_FULL; }
+    if (!s_initialized || s_map_unavailable || s_free==NONE || s_last_id==RTOSTWIN_OBJECT_ID_MAX || s_transaction==RTOSTWIN_OBJECT_TRANSACTION_MAX) { rtostwin_port_unlock(saved); return RTOSTWIN_STATUS_FULL; }
     index=s_free; slot=&s_slots[index]; s_free=slot->next;
     ++slot->token_generation;
-    ++s_transaction; slot->id=++s_last_id; slot->generation=slot->id; slot->kind=kind; slot->active=true;
+    ++s_transaction; slot->id=++s_last_id; slot->generation=slot->id; slot->kind=kind; slot->active=true; slot->initial_give=(kind==3u);
     *token=(slot->token_generation<<6u) | (uint32_t)(index+1u);
     *id=slot->id; *generation=slot->generation;
     rtostwin_port_unlock(saved); return RTOSTWIN_STATUS_OK;
@@ -65,12 +77,21 @@ rtostwin_status_t rtostwin_objects_lookup(uint32_t token, uint8_t kind, uint32_t
     rtostwin_port_unlock(saved); return RTOSTWIN_STATUS_OK;
 }
 
+bool rtostwin_objects_consume_initial_give(uint32_t token)
+{
+    uint32_t saved=rtostwin_port_lock();
+    object_slot_t *slot=resolve(token,3u);
+    bool result=slot!=NULL && slot->initial_give;
+    if(result) slot->initial_give=false;
+    rtostwin_port_unlock(saved); return result;
+}
+
 rtostwin_status_t rtostwin_objects_remove(uint32_t token, uint8_t kind)
 {
     uint32_t saved=rtostwin_port_lock();
     object_slot_t *slot=resolve(token,kind);
     if (slot==NULL) { rtostwin_port_unlock(saved); return RTOSTWIN_STATUS_INVALID; }
-    if(s_transaction==UINT32_MAX) {
+    if(s_transaction==RTOSTWIN_OBJECT_TRANSACTION_MAX) {
         slot->active=false; s_map_unavailable=true;
         rtostwin_port_unlock(saved); return RTOSTWIN_STATUS_FULL;
     }

@@ -5,12 +5,21 @@
 
 static uint32_t s_sequence;
 static bool s_attempted;
+#if (RTOSTWIN_COMPILED_CATEGORIES & 4u) != 0u
 #define RTOSTWIN_ISR_DEPTH_LIMIT 32u
 static uint16_t s_isr_stack[RTOSTWIN_ISR_DEPTH_LIMIT];
 static uint16_t s_isr_depth;
 static uint32_t s_isr_overflow;
 static bool s_isr_overflow_saturated;
-void rtostwin_recorder_reset(void) { s_sequence = 0u; s_attempted=false; s_isr_depth=0u; s_isr_overflow=0u; s_isr_overflow_saturated=false; rtostwin_ring_reset(); }
+#endif
+void rtostwin_recorder_reset(void)
+{
+    s_sequence=0u; s_attempted=false;
+#if (RTOSTWIN_COMPILED_CATEGORIES & 4u) != 0u
+    s_isr_depth=0u; s_isr_overflow=0u; s_isr_overflow_saturated=false;
+#endif
+    rtostwin_ring_reset();
+}
 bool rtostwin_recorder_last_sequence(uint32_t *out)
 {
     *out=s_sequence-1u;
@@ -60,6 +69,7 @@ rtostwin_status_t rtostwin_record_isr(uint16_t id, uint32_t arg0, uint32_t arg1)
     return record(id, arg0, arg1, RTOSTWIN_EVENT_FLAG_ISR, RTOSTWIN_CATEGORY_APPLICATION);
 }
 
+#if (RTOSTWIN_COMPILED_CATEGORIES & 4u) != 0u
 static void isr_overflow_loss(void)
 {
     if ((rtostwin_core_categories() & RTOSTWIN_CATEGORY_ISR) != 0u) {
@@ -105,4 +115,26 @@ rtostwin_status_t rtostwin_isr_exit(uint16_t irq)
     }
     rtostwin_port_unlock(saved);
     return result;
+}
+
+#else
+rtostwin_status_t rtostwin_isr_enter(uint16_t irq) { (void)irq; return RTOSTWIN_STATUS_UNSUPPORTED; }
+rtostwin_status_t rtostwin_isr_exit(uint16_t irq) { (void)irq; return RTOSTWIN_STATUS_UNSUPPORTED; }
+#endif
+
+rtostwin_status_t rtostwin_record_builtin(uint16_t id, uint32_t arg0, uint32_t arg1, uint16_t flags, uint32_t category)
+{
+    bool valid=(category==RTOSTWIN_CATEGORY_SCHEDULER && id>=0x1000u && id<=0x1004u) ||
+        (category==RTOSTWIN_CATEGORY_SYNCHRONIZATION && ((id>=0x3000u && id<=0x3002u) || id==0x3010u || id==0x3011u)) ||
+        ((category==RTOSTWIN_CATEGORY_SCHEDULER || category==RTOSTWIN_CATEGORY_SYNCHRONIZATION) && id==0x4002u);
+    if(!valid || (flags & ~1u)!=0u) return RTOSTWIN_STATUS_INVALID;
+    return record(id,arg0,arg1,flags,category);
+}
+void rtostwin_record_unavailable(uint32_t category)
+{
+    uint32_t saved=rtostwin_port_lock();
+    if(rtostwin_core_running() && (rtostwin_core_categories() & category)!=0u) {
+        ++s_sequence; s_attempted=true; rtostwin_stats_add(&rtostwin_stats.recorder_dropped,1u);
+    }
+    rtostwin_port_unlock(saved);
 }

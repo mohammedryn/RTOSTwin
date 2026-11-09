@@ -17,7 +17,7 @@ def test_adapter_rejects_unreviewed_kernel_configuration(tmp_path, definition, d
     compiler = shutil.which("gcc")
     assert compiler, "The host test toolchain must provide GCC"
     args = [compiler, "-std=c99", "-Wall", "-Wextra", "-Werror"]
-    for directory in ("sdk/include", "sdk/adapters/freertos/include", "tests/unit/fakes/freertos"):
+    for directory in ("sdk/include", "sdk/src", "sdk/adapters/freertos/include", "tests/unit/fakes/freertos"):
         args += ["-I", str(ROOT / directory)]
     args += ["-D" + definition, "-c", str(ROOT / "sdk/adapters/freertos/src/adapter.c"),
              "-o", str(tmp_path / "adapter.o")]

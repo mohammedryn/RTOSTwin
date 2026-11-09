@@ -12,9 +12,9 @@ Build the core normally. To enable the adapter, set
 `FREERTOS_PORT_DIR` and `FREERTOS_CONFIG_DIR`. CMake does not fetch dependencies.
 Initialize the application-owned clock/transport, call SDK init, announce the
 actual clock frequency, then call `rtostwin_freertos_attach` before starting
-recording. Attach currently validates kernel configuration and SDK lifecycle;
-scheduler/resource recording hooks are introduced by the event task A4-3.
-It does not claim event coverage merely because attachment returned OK.
+recording. Attach validates the kernel configuration and SDK lifecycle. In scheduler or
+synchronization builds it also initializes the bounded dictionary and registers
+its snapshot provider. Attachment alone does not enable kernel trace macros.
 
 The SDK defines neither `vApplicationIdleHook` nor
 `vApplicationStackOverflowHook`. Existing application implementations retain those
@@ -33,3 +33,72 @@ Reference dependency: [FreeRTOS-Kernel V11.1.0](https://github.com/FreeRTOS/Free
 peeled commit `dbf70559b27d39c1fdb68dfb9a32140b6a6777a0`, MIT license.
 Native fake-header tests exercise diagnostics/lifecycle only; real reference
 header and firmware builds are recorded separately in the progress report.
+
+
+## Opt-in trace bindings
+
+The reviewed subset is FreeRTOS 11.1.0 single-core. Before creating instrumented
+kernel objects, call init, attach and start. Reserve the task `uxTaskNumber` and
+queue `uxQueueNumber` fields exclusively for this adapter; the application must
+not also use them for another tracer. `uxTCBNumber` remains kernel-owned. An
+application must explicitly include `rtostwin_freertos_trace.h` from its
+FreeRTOSConfig, define `RTOSTWIN_FREERTOS_TRACE_ENABLE`, set
+`INCLUDE_xTaskGetCurrentTaskHandle=1`, and provide a context predicate
+`RTOSTWIN_FREERTOS_IN_ISR()` that is safe in ordinary maskable interrupts.
+Queue sets are not supported. Explicitly compose existing trace macros: these
+helpers never redefine or silently replace them. For example, if no other tracer
+owns the macros, bind the following names to the corresponding helpers:
+
+```c
+#define traceTASK_CREATE(t) RTOSTWIN_TRACE_TASK_CREATE(t)
+#define traceTASK_DELETE(t) RTOSTWIN_TRACE_TASK_DELETE(t)
+#define traceTASK_SWITCHED_IN() RTOSTWIN_TRACE_TASK_SWITCHED_IN()
+#define traceMOVED_TASK_TO_READY_STATE(t) RTOSTWIN_TRACE_TASK_READY(t)
+#define traceTASK_DELAY() RTOSTWIN_TRACE_TASK_DELAY()
+#define traceTASK_DELAY_UNTIL(t) RTOSTWIN_TRACE_TASK_DELAY()
+#define traceQUEUE_CREATE(q) RTOSTWIN_TRACE_QUEUE_CREATE(q)
+#define traceQUEUE_DELETE(q) RTOSTWIN_TRACE_QUEUE_DELETE(q)
+#define traceQUEUE_SEND(q) RTOSTWIN_TRACE_QUEUE_SEND(q)
+#define traceQUEUE_RECEIVE(q) RTOSTWIN_TRACE_QUEUE_RECEIVE(q)
+#define traceENTER_xQueueSemaphoreTake(q,t) RTOSTWIN_TRACE_MUTEX_REQUEST(((Queue_t *)(q)))
+#define traceBLOCKING_ON_QUEUE_RECEIVE(q) RTOSTWIN_TRACE_QUEUE_BLOCK()
+#define traceBLOCKING_ON_QUEUE_SEND(q) RTOSTWIN_TRACE_QUEUE_BLOCK()
+#define traceBLOCKING_ON_QUEUE_PEEK(q) RTOSTWIN_TRACE_QUEUE_BLOCK()
+```
+
+The task create hook writes its own token to `uxTaskNumber`, not the kernel
+`uxTCBNumber`. Queue creation assigns `uxQueueNumber` without first reading its
+uninitialized value. Create/delete and switch events cover traced task lifetimes;
+delay and the three queue-block sites report observed blocking; moved-to-ready
+reports ready, including ISR context. A READY for a running task is idempotent.
+Normal queues and nonrecursive mutex request/acquire/release in task context are
+covered; the mutex's initial kernel give is suppressed. Queue ISR operations,
+queue sets, recursive mutex operations, semaphores, task suspension/resumption,
+notification and event-group blocking and other kernel families are unsupported.
+An unobserved switch-out is not interpreted as blocking or readiness. Resource
+operations without a known identity report recorder loss; they do not manufacture
+an identity. Names are currently empty and displayed as unknown.
+
+The registry has 32 slots. Registration and lookup use a free list and indexed
+versioned tokens, with no allocation, scan, name copy, formatting or transport in
+hooks. Each object lifetime gets a new ID, and slots retire before token generation
+wrap. When the map transaction counter is exhausted, deletion still proceeds but
+the dictionary fails closed until a new capture. Snapshotting copies one fixed
+entry per saved-mask critical section and checks the version afterward; mutation
+returns BUSY for later retry. The full-category core reserves two 386-byte map
+buffers; app-only builds do not compile them. Snapshot work and optional names
+belong outside hooks. The source and profile footprint require target measurement.
+
+A new SDK init invalidates existing object bindings while preserving slot token
+generations so stale fields cannot alias new objects. Existing live tasks and
+resources must be rebound explicitly before events can be attributed, under
+application-controlled kernel exclusion. Until then their events are marked lost.
+After attach and before start, call `rtostwin_trace_rebind(kind)` once per
+live supported object and write the returned nonzero token with FreeRTOS
+`vTaskSetTaskNumber` or `vQueueSetQueueNumber`. Kinds are task=1, queue=2 and
+nonrecursive mutex=3. A zero return means the object is unbound. Applications
+must ensure each live object is rebound exactly once; no bulk enumeration is
+provided. The saved-mask port
+contract applies to ordinary task/ISR contexts only; fault and NMI are excluded.
+Refer to [ISR event integration](../design/isr-events.md) for nesting limits.
+Hardware timing and stack measurements remain separate gates.
