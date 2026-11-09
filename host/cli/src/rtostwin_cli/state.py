@@ -48,7 +48,7 @@ class SessionState:
 
     def object_label(self, ident):
         obj = (self.objects or {}).get(ident)
-        return obj['name'] if obj is not None else 'unknown'
+        return (obj['name'] or 'unknown') if obj is not None else 'unknown'
 
     def _invalidate(self):
         self.intervals_current = False

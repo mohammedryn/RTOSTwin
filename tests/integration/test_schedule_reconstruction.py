@@ -55,3 +55,8 @@ def test_ready_from_isr_preserves_irq_and_running_state():
     assert ('blocked',1,2,5) in s.intervals
     assert ('irq',5,4,6) in s.intervals
     assert ('run',2,6,7) in s.intervals
+
+def test_unnamed_objects_display_unknown():
+    from rtostwin_cli.state import SessionState
+    state=SessionState(objects={7: {'name':'', 'generation':1, 'kind':1}})
+    assert state.object_label(7)=='unknown'
