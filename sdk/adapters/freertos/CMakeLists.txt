@@ -3,7 +3,7 @@ foreach(required FREERTOS_KERNEL_PATH FREERTOS_PORT_DIR FREERTOS_CONFIG_DIR)
     message(FATAL_ERROR "${required} must name a provisioned reference dependency/configuration directory")
   endif()
 endforeach()
-add_library(rtostwin_freertos STATIC src/adapter.c)
+add_library(rtostwin_freertos STATIC src/adapter.c src/objects.c)
 add_library(RTOSTwin::freertos ALIAS rtostwin_freertos)
 target_link_libraries(rtostwin_freertos PUBLIC RTOSTwin::rtostwin)
 target_include_directories(rtostwin_freertos PUBLIC

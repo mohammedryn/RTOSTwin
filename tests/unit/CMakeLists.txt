@@ -113,3 +113,13 @@ target_include_directories(rtostwin_freertos_events PRIVATE ${PROJECT_SOURCE_DIR
 target_compile_options(rtostwin_freertos_events PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_freertos_events COMMAND rtostwin_freertos_events)
 endif()
+
+add_executable(rtostwin_freertos_objects test_freertos_objects.c fakes/fake_port.c
+  ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c)
+target_link_libraries(rtostwin_freertos_objects PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_freertos_objects PRIVATE
+  ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src ${PROJECT_SOURCE_DIR}/sdk/include
+  ${PROJECT_SOURCE_DIR}/sdk/src/core ${PROJECT_BINARY_DIR}/sdk/generated/include)
+target_compile_definitions(rtostwin_freertos_objects PRIVATE RTOSTWIN_USE_BUILD_CONFIG=1)
+target_compile_options(rtostwin_freertos_objects PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_freertos_objects COMMAND rtostwin_freertos_objects)

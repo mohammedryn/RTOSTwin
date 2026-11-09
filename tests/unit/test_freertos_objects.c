@@ -1,0 +1,25 @@
+#include <assert.h>
+#include "objects.h"
+#include "fakes/fake_port.h"
+
+int main(void)
+{
+    uint32_t tokens[32], id, generation, old_id, old_generation, old_token;
+    unsigned i;
+    fake_port_reset();
+    rtostwin_objects_reset();
+    assert(rtostwin_objects_create(1u, &tokens[0], &id, &generation) == RTOSTWIN_STATUS_OK);
+    old_id=id; old_generation=generation; old_token=tokens[0];
+    assert(rtostwin_objects_lookup(old_token, 1u, &id, &generation) == RTOSTWIN_STATUS_OK);
+    assert(id == old_id && generation == old_generation);
+    assert(rtostwin_objects_remove(old_token, 1u) == RTOSTWIN_STATUS_OK);
+    assert(rtostwin_objects_create(1u, &tokens[0], &id, &generation) == RTOSTWIN_STATUS_OK);
+    assert(id != old_id && generation != old_generation && tokens[0] != old_token);
+    assert(rtostwin_objects_lookup(old_token, 1u, &id, &generation) == RTOSTWIN_STATUS_INVALID);
+    assert(rtostwin_objects_lookup(tokens[0], 2u, &id, &generation) == RTOSTWIN_STATUS_INVALID);
+    for (i=1u; i<32u; ++i)
+        assert(rtostwin_objects_create(2u, &tokens[i], &id, &generation) == RTOSTWIN_STATUS_OK);
+    assert(rtostwin_objects_create(1u, &old_token, &id, &generation) == RTOSTWIN_STATUS_FULL);
+    assert(fake_lock_depth == 0u);
+    return 0;
+}
