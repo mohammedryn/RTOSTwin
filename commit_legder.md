@@ -1351,7 +1351,7 @@ Commit: `382200775a7f`
 
 ## 97. feat(audit): separate compiler stack estimates from measured stack
 
-Commit: `pending: feat(audit): separate compiler stack estimates from measured stack`
+Commit: `741bb9304b2a`
 
 **Intent and problem:** Expose compiler frame information for optimization without presenting it as runtime stack proof.
 
@@ -1362,4 +1362,18 @@ Commit: `pending: feat(audit): separate compiler stack estimates from measured s
 **Validation:** The new real-image test first failed because compiler_frames was absent. Allfiveprofile tests now pass, including linked frame presence, zero SDK bytes and both explicit budget failures. Full Python246passed/one Windows privilege skip, native29/29 and repository checks pass. Remote CI is configured, not executed.
 
 **References:** [Compiler/report separation](docs/guides/profiles.md); [Verifier](tools/verify_profiles.py); [Actual frame regression](tests/cli/test_profiles.py); [Release stack requirement](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
+
+## 98. fix(protocol): preserve scheduler schema bytes on checkout
+
+Commit: `pending: fix(protocol): preserve scheduler schema bytes on checkout`
+
+**Intent and problem:** Keep the independently frozen scheduler-schema digest valid in fresh Windows checkouts and task integration.
+
+**What changed:** Apply the LF checkout policy to all active v2 protocol documents and restore the schema2 document to its existing frozen LF bytes. Protocol content, wire vectors and stored expected digests stay unchanged.
+
+**Design rationale and trade-offs:** The isolated original file retained LF after authoring, but cherry-pick applied normal Windows CRLF conversion because the original policy matched only v2.md. The raw-byte regression exposed this integration gap; an explicit v2 document pattern makes the receipt portable while preserving historical v1 attributes.
+
+**Validation:** Integrated full suite initially reported261passed/1failed/1skip solely on the schema2 raw digest. After the checkout correction the focused freeze test passes, and394path/262immutable/77link checks pass. Native integrated31/31 had already passed; full combined rerun follows.
+
+**References:** [Schema2 freeze](protocol/v2/fixtures/freeze.json); [Checkout policy](.gitattributes); [Scheduler schema](docs/protocol/v2-record-schema-2.md).
 
