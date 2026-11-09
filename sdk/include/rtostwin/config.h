@@ -22,6 +22,13 @@
 #define RTOSTWIN_COMPILED_CATEGORIES RTOSTWIN_CATEGORY_APPLICATION
 #endif
 
+#ifndef RTOSTWIN_OBJECT_CAPACITY
+#define RTOSTWIN_OBJECT_CAPACITY 32u
+#endif
+#if RTOSTWIN_OBJECT_CAPACITY < 1 || RTOSTWIN_OBJECT_CAPACITY > 32
+#error "object capacity must be between 1 and 32"
+#endif
+
 #if RTOSTWIN_RECORD_CAPACITY < 1 || RTOSTWIN_RECORD_CAPACITY > 65535
 #error "record capacity must fit a nonzero uint16_t"
 #endif
@@ -33,7 +40,8 @@
  * The build manifest additionally records the full normalized config digest. */
 #define RTOSTWIN_CONFIG_FINGERPRINT ((UINT32_C(0x52540101) ^ \
     (RTOSTWIN_RECORD_CAPACITY * UINT32_C(0x9e3779b1)) ^ \
-    (RTOSTWIN_FRAME_BYTES * UINT32_C(0x85ebca6b)) ^ RTOSTWIN_COMPILED_CATEGORIES) & UINT32_C(0xffffffff))
+    (RTOSTWIN_FRAME_BYTES * UINT32_C(0x85ebca6b)) ^ RTOSTWIN_COMPILED_CATEGORIES ^ \
+    ((RTOSTWIN_OBJECT_CAPACITY ^ 32u) * UINT32_C(0xc2b2ae35))) & UINT32_C(0xffffffff))
 #if defined(RTOSTWIN_EXPECTED_CONFIG_FINGERPRINT) && RTOSTWIN_EXPECTED_CONFIG_FINGERPRINT != RTOSTWIN_CONFIG_FINGERPRINT
 #error "Generated configuration fingerprint conflicts with the SDK build"
 #endif

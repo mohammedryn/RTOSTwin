@@ -77,7 +77,7 @@ static bool map_valid(const uint8_t *body, uint16_t length)
     unsigned i,j,count;
     if(length<2u) return false;
     count=(unsigned)body[0] | ((unsigned)body[1]<<8u);
-    if(count>32u || length!=2u+count*12u) return false;
+    if(count>RTOSTWIN_OBJECT_CAPACITY || length!=2u+count*12u) return false;
     for(i=0u;i<count;i++) {
         const uint8_t *entry=body+2u+i*12u;
         if(map_u32(entry)==0u || map_u32(entry+4u)==0u || entry[8]<1u || entry[8]>5u ||

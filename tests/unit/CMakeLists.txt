@@ -128,7 +128,7 @@ target_compile_options(rtostwin_freertos_objects PRIVATE -Wall -Wextra -Werror -
 add_test(NAME rtostwin_freertos_objects COMMAND rtostwin_freertos_objects)
 endif()
 
-if(RTOSTWIN_TEST_MAP_CATEGORY)
+if(RTOSTWIN_TEST_MAP_CATEGORY AND RTOSTWIN_OBJECT_CAPACITY GREATER_EQUAL 10)
 add_executable(rtostwin_object_map_provider test_object_map_provider.c fakes/fake_port.c)
 target_link_libraries(rtostwin_object_map_provider PRIVATE RTOSTwin::rtostwin)
 target_include_directories(rtostwin_object_map_provider PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
@@ -137,7 +137,7 @@ add_test(NAME rtostwin_object_map_provider COMMAND rtostwin_object_map_provider)
 endif()
 
 math(EXPR RTOSTWIN_TEST_HOOK_CATEGORIES "${RTOSTWIN_COMPILED_CATEGORIES} & 11")
-if(RTOSTWIN_TEST_HOOK_CATEGORIES EQUAL 11)
+if(RTOSTWIN_TEST_HOOK_CATEGORIES EQUAL 11 AND RTOSTWIN_OBJECT_CAPACITY GREATER_EQUAL 3)
 add_executable(rtostwin_trace_hooks test_trace_hooks.c fakes/fake_port.c
   ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/trace_hooks.c)
 target_link_libraries(rtostwin_trace_hooks PRIVATE RTOSTwin::rtostwin)
@@ -171,3 +171,9 @@ target_link_libraries(rtostwin_example_service PRIVATE RTOSTwin::rtostwin)
 target_include_directories(rtostwin_example_service PRIVATE ${PROJECT_SOURCE_DIR}/examples/common)
 target_compile_options(rtostwin_example_service PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_example_service COMMAND rtostwin_example_service)
+
+add_executable(rtostwin_object_capacity test_object_capacity.c ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c)
+target_include_directories(rtostwin_object_capacity PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src)
+target_compile_definitions(rtostwin_object_capacity PRIVATE RTOSTWIN_COMPILED_CATEGORIES=2 RTOSTWIN_OBJECT_CAPACITY=2)
+target_compile_options(rtostwin_object_capacity PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_object_capacity COMMAND rtostwin_object_capacity)

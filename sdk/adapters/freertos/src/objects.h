@@ -1,7 +1,6 @@
 #ifndef RTOSTWIN_FREERTOS_OBJECTS_H
 #define RTOSTWIN_FREERTOS_OBJECTS_H
-#include <rtostwin/types.h>
-#define RTOSTWIN_OBJECT_CAPACITY 32u
+#include <rtostwin/config.h>
 /* Internal token belongs exclusively to the trace field opted into by the app. */
 void rtostwin_objects_reset(void);
 void rtostwin_trace_reset(void);

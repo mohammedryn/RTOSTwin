@@ -4,9 +4,9 @@
 
 int main(void)
 {
-    uint32_t tokens[32], id, generation, old_id, old_generation, old_token;
+    uint32_t tokens[RTOSTWIN_OBJECT_CAPACITY], id, generation, old_id, old_generation, old_token;
     unsigned i;
-    uint8_t map[386];
+    uint8_t map[2u + 12u * RTOSTWIN_OBJECT_CAPACITY];
     uint16_t length;
     uint32_t tx, prior_tx;
     fake_port_reset();
@@ -25,7 +25,7 @@ int main(void)
     assert(tx>prior_tx && map[2]==id);
     assert(rtostwin_objects_lookup(old_token, 1u, &id, &generation) == RTOSTWIN_STATUS_INVALID);
     assert(rtostwin_objects_lookup(tokens[0], 2u, &id, &generation) == RTOSTWIN_STATUS_INVALID);
-    for (i=1u; i<32u; ++i)
+    for (i=1u; i<RTOSTWIN_OBJECT_CAPACITY; ++i)
         assert(rtostwin_objects_create(2u, &tokens[i], &id, &generation) == RTOSTWIN_STATUS_OK);
     assert(rtostwin_objects_create(1u, &old_token, &id, &generation) == RTOSTWIN_STATUS_FULL);
     rtostwin_objects_reset();
