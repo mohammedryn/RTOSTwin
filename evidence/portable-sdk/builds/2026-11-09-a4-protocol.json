@@ -1,0 +1,154 @@
+{
+  "schema_version": 1,
+  "kind": "deterministic-host-software-model",
+  "source_head": "21682e85422a9d82f9765b4a1d35c63da7ac860b",
+  "hardware_executed": false,
+  "physical_throughput_measured": false,
+  "irq_duration_measured": false,
+  "model": {
+    "clock_hz": 1000000,
+    "poll_interval_us": 2000,
+    "uart_baud": 921600,
+    "uart_bits_per_byte": 10,
+    "events_per_second": 1000,
+    "duration_seconds": 3.2
+  },
+  "protocol_revision": 1,
+  "matrix": [
+    {
+      "frame_capacity": 54,
+      "frames": 1600,
+      "raw_model_output_sha256": "a9344baa68dcf41e505c7b5b5d38617789eaf744d4035e8c22eee327e9797ebf",
+      "frame_gaps": 0,
+      "record_gaps": 1547,
+      "last_reported_recorder_drops": 1523,
+      "intervals_current_at_end": false,
+      "late_join_recovery": [
+        {
+          "join_seconds": 0.0007,
+          "baseline_seconds": 1.0006,
+          "recovery_seconds": 0.9999
+        },
+        {
+          "join_seconds": 0.2501,
+          "baseline_seconds": 1.0125,
+          "recovery_seconds": 0.7624
+        },
+        {
+          "join_seconds": 1.001,
+          "baseline_seconds": 2.0006,
+          "recovery_seconds": 0.9996
+        },
+        {
+          "join_seconds": 1.9999,
+          "baseline_seconds": 2.0125,
+          "recovery_seconds": 0.0126
+        }
+      ]
+    },
+    {
+      "frame_capacity": 128,
+      "frames": 1600,
+      "raw_model_output_sha256": "f35fb381610d3eb3dfc20c1bf987e5b72bb0244e51d99cc421c27c829fd1a2c7",
+      "frame_gaps": 0,
+      "record_gaps": 0,
+      "last_reported_recorder_drops": 0,
+      "intervals_current_at_end": true,
+      "late_join_recovery": [
+        {
+          "join_seconds": 0.0007,
+          "baseline_seconds": 1.0006,
+          "recovery_seconds": 0.9999
+        },
+        {
+          "join_seconds": 0.2501,
+          "baseline_seconds": 1.0045,
+          "recovery_seconds": 0.7544
+        },
+        {
+          "join_seconds": 1.001,
+          "baseline_seconds": 2.0006,
+          "recovery_seconds": 0.9996
+        },
+        {
+          "join_seconds": 1.9999,
+          "baseline_seconds": 2.0045,
+          "recovery_seconds": 0.0046
+        }
+      ]
+    }
+  ],
+  "cross_compile": {
+    "schema_version": 1,
+    "kind": "compile-link-only",
+    "targets": [
+      {
+        "preset": "arm-cm0",
+        "cpu": "cortex-m0",
+        "float_abi": "soft",
+        "archive_sha256": "7798401f12e88757bf6fe8aa1e88bacddd4d867264887c46e15d267e4e7472f0",
+        "consumer_linked": true,
+        "executed_on_hardware": false
+      },
+      {
+        "preset": "arm-cm0plus",
+        "cpu": "cortex-m0plus",
+        "float_abi": "soft",
+        "archive_sha256": "7798401f12e88757bf6fe8aa1e88bacddd4d867264887c46e15d267e4e7472f0",
+        "consumer_linked": true,
+        "executed_on_hardware": false
+      },
+      {
+        "preset": "arm-cm3",
+        "cpu": "cortex-m3",
+        "float_abi": "soft",
+        "archive_sha256": "3b4f9208229585692c8f05e170599fa4f6e97922cd0d146c78fbe8322873f7c0",
+        "consumer_linked": true,
+        "executed_on_hardware": false
+      },
+      {
+        "preset": "arm-cm4",
+        "cpu": "cortex-m4",
+        "float_abi": "soft",
+        "archive_sha256": "933b4f4e47829c615bcfa8b05f44b0157241bb63a3b3acd0865f70478350f393",
+        "consumer_linked": true,
+        "executed_on_hardware": false
+      },
+      {
+        "preset": "arm-cm7",
+        "cpu": "cortex-m7",
+        "float_abi": "soft",
+        "archive_sha256": "d87c18ab68b1238304f5fd0d620d5f5d5335e6fae7749ba02e6277edbe734659",
+        "consumer_linked": true,
+        "executed_on_hardware": false
+      },
+      {
+        "preset": "arm-cm23",
+        "cpu": "cortex-m23",
+        "float_abi": "soft",
+        "archive_sha256": "0a52ae224f2e237aef2ac405a115c2935066a63792cf49338a4b0836e295e684",
+        "consumer_linked": true,
+        "executed_on_hardware": false
+      },
+      {
+        "preset": "arm-cm33",
+        "cpu": "cortex-m33",
+        "float_abi": "soft",
+        "archive_sha256": "8bc0bfa57319cd39b2404e34d3458ea8829f561358a813418833663e95659ad2",
+        "consumer_linked": true,
+        "executed_on_hardware": false
+      }
+    ],
+    "wrong_float_abi_rejected": true
+  },
+  "verification": {
+    "python_passed": 241,
+    "python_skipped": 1,
+    "native_passed": 27,
+    "sanitizer_suites_passed": 7,
+    "legacy_native_passed": 11,
+    "frozen_v1_v2_digests_match": true,
+    "failed_session_and_corrupted_reannouncement_regression": "passed"
+  },
+  "limits": "Software service model only. A4-3 registry, A5 poll/budget validation and all physical release gates remain separate."
+}

@@ -1239,7 +1239,7 @@ Commit: `41080f959ca4`
 
 ## 89. test(protocol): verify producer replay and visible overload end to end
 
-Commit: `pending: test(protocol): verify producer replay and visible overload end to end`
+Commit: `5541a6895e55`
 
 **Intent and problem:** Validate actual C producer output through Python recovery under an explicit transport service model.
 
@@ -1250,4 +1250,46 @@ Commit: `pending: test(protocol): verify producer replay and visible overload en
 **Validation:** All 28 cross-language/vector integration cases pass; latest full suite 238 passed/one Windows privilege skip and native 27/27. The newly added overload test first exposed LOSS starvation, fixed in the producer commit, then passed. Frozen v1/v2 digests match. Bounded native frame canaries exercise 1000 deterministic capacity/payload pairs.
 
 **References:** [Service model](tests/integration/stream_producer.c); [Recovery tests](tests/integration/test_v2_recovery.py); [Producer limits](docs/architecture/protocol-producer.md).
+
+## 90. fix(protocol): recover clock context after frame loss
+
+Commit: `3b24e61020d6`
+
+**Intent and problem:** Prevent a failed or corrupted epoch-changing SESSION from leaving later events interpreted at an old frequency.
+
+**What changed:** Add a coalescing transfer-failure notification independent of saturated counters, request prompt SESSION reannouncement and distrust host clock context after frame gaps/diagnostics. Test failed async SESSION with dependent EVENTS already READY and corruption of the next replay.
+
+**Design rationale and trade-offs:** READY ownership is not receiver acknowledgment. Already queued bytes must remain immutable, so the receiver must independently treat uncertain clock context as unknown until a valid SESSION returns. Periodic replay repairs receiver-only corruption without changing wire bytes.
+
+**Validation:** Native sender and host gap/CRC repros failed against prior code, then passed. Actual C-to-Python failed/corrupted SESSION recovery passes. Scoped review approved; integrated root Python241passed/one platform skip, native27/27, seven Arm consumer links and seven WSL sanitizer suites pass.
+
+**References:** [Producer recovery](docs/architecture/protocol-producer.md); [End-to-end regression](tests/integration/test_v2_recovery.py); [Frozen wire contract](docs/protocol/v2.md).
+
+## 91. fix(cli): discard untrusted interval anchors
+
+Commit: `21682e85422a`
+
+**Intent and problem:** Keep raw events received under uncertain context from becoming an interval anchor after metadata recovers.
+
+**What changed:** Prevent untrusted events establishing sequence/timestamp anchors and add a same-context SESSION recovery regression.
+
+**Design rationale and trade-offs:** Restoring context must start a fresh interval; a later good SESSION cannot retroactively make an earlier untrusted timestamp safe.
+
+**Validation:** The new regression first formed a current interval on the first post-replay event and failed. Full Python241passed/one skip after the fix; scoped addon review found no remaining gap, and parent integrated verification passed.
+
+**References:** [Host state](host/cli/src/rtostwin_cli/state.py); [Anchor regression](tests/cli/test_state.py).
+
+## 92. docs(protocol): record verified codec and replay software gate
+
+Commit: `pending: docs(protocol): record verified codec and replay software gate`
+
+**Intent and problem:** Record the completed local A4-2 software evidence and leave physical and downstream gates explicit.
+
+**What changed:** Update the progress report, retain deterministic model/cross-build evidence and document sender/receiver context-trust recovery. Record each integrated recovery commit in the ledger.
+
+**Design rationale and trade-offs:** The 54-byte service model deliberately overloads at1000events/s while128bytes remains gap-free. Reporting both makes capacity limits reviewable. Software simulation, compiler links and sanitizers do not establish MCU timing or UART hardware conformance.
+
+**Validation:** Integrated Python241passed/one Windows privilege skip; native27/27; seven actual Arm archive/install/consumer links; seven WSL ASan/UBSan suites; frozen v1/v2 digest checks and394path/262immutable preservation checks pass. Model late-join maxima were0.9999s at both frame capacities. Both reference images also compile/link; hardware not executed.
+
+**References:** [Protocol evidence](evidence/portable-sdk/builds/2026-11-09-a4-protocol.json); [Progress](docs/reports/portable-sdk-progress.md); [Producer contract](docs/architecture/protocol-producer.md).
 

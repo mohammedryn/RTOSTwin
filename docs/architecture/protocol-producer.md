@@ -6,6 +6,11 @@ serialization and CRC run unmasked. Commit publishes READY, then consumes exactl
 the records copied into that immutable frame. A full queue consumes nothing.
 Retry retains its bytes and frame sequence. Successful backend completion counts
 sent records; failed completion counts the affected frame/records separately.
+An independent coalescing failure notification requests a fresh SESSION even
+when the public counters have saturated. Frames already READY remain immutable.
+The receiver therefore also distrusts clock context after a frame gap or decoder
+diagnostic, until a valid SESSION arrives. Raw events remain available but cannot
+establish interval anchors while context is untrusted.
 
 Startup and each default one-second replay send SESSION, chunked BUILD and the
 complete object map. The current bare-metal map is empty; the kernel object
