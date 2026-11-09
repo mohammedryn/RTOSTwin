@@ -2219,7 +2219,7 @@ Commit: `604ef5e6a937`
 
 ## 159. docs(spi): freeze controller-to-capture-peer link contract
 
-Commit: `pending: docs(spi): freeze controller-to-capture-peer link contract`
+Commit: `4e6716dc0162`
 
 **Intent and problem:** Define reservation, wire bytes and peer acceptance before implementing the SPI communication path.
 
@@ -2230,4 +2230,18 @@ Commit: `pending: docs(spi): freeze controller-to-capture-peer link contract`
 **Validation:** Read-only source/PRD preflight established compatible controller/peer roles and ownership hazards. This commit freezes the contract only; no SPI implementation or hardware result is claimed.
 
 **References:** Approved A6-3 and PRD SPI readiness requirement; docs/protocol/spi-link.md; existing SDK transfer ownership and capture contracts.
+
+## 160. feat(spi): validate bounded capture-peer transactions
+
+Commit: `pending: feat(spi): validate bounded capture-peer transactions`
+
+**Intent and problem:** Implement the receiver side of the frozen SPI link without publishing partial or malformed raw frames.
+
+**What changed:** Added incremental CRC16 and fixed two-slot capture peer with exact CS length validation, reserved capacity, saturating counters and token-checked immutable export. Added malformed/truncated/full-FIFO/export retry and concurrent receive/export regression tests.
+
+**Design rationale and trade-offs:** The peer writes directly into a free reserved slot and publishes only on complete length/CRC success; finishing a transaction does not copy a frame. Export failure preserves the slot until a later complete delivery attempt. Caller serialization and quiescent initialization are explicit, and physical READY additionally requires the actual receiver to be armed.
+
+**Validation:** TDD missing wire source RED; native SPI fixture passes and full native42/42 passed. Strict peer/wire compilation14objects and fixture links across seven Cortex-M cores passed; maximum65535capacity M4 compile passed; actual WSL ASan/UBSan fixture passed. Independent scoped spec/quality review PASS. Controller and board/hardware work remain pending.
+
+**References:** Approved A6-3; docs/protocol/spi-link.md frozen version1; SDK status/ownership conventions. CRC16 uses published CCITT-FALSE parameters and0x29b1 check vector.
 

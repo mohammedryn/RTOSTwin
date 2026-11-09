@@ -234,3 +234,10 @@ target_include_directories(rtostwin_uart_dma_ram PRIVATE ${PROJECT_SOURCE_DIR}/s
 target_compile_definitions(rtostwin_uart_dma_ram PRIVATE RTOSTWIN_F401_DMA_DEVICE_HEADER="fakes/stm32f4_dma.h")
 target_compile_options(rtostwin_uart_dma_ram PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_uart_dma_ram COMMAND rtostwin_uart_dma_ram)
+
+add_executable(rtostwin_spi_link test_spi_link.c ${PROJECT_SOURCE_DIR}/sdk/ports/spi/wire.c
+  ${PROJECT_SOURCE_DIR}/examples/spi_receiver/receiver.c)
+target_include_directories(rtostwin_spi_link PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include
+  ${PROJECT_SOURCE_DIR}/examples/spi_receiver)
+target_compile_options(rtostwin_spi_link PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_spi_link COMMAND rtostwin_spi_link)
