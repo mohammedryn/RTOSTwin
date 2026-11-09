@@ -24,6 +24,13 @@ SECTIONS {
   } > RAM
   ASSERT(SIZEOF(.rtostwin_panic) == 0 || SIZEOF(.rtostwin_panic) == 256,
          "panic retention requires exactly one 256-byte slot")
+  .rtostwin_history (NOLOAD) : {
+    . = ALIGN(4); __rtostwin_history_start = .;
+    KEEP(*(.noinit.rtostwin_history))
+    __rtostwin_history_end = .;
+  } > RAM
+  ASSERT(SIZEOF(.rtostwin_history) == 0 || SIZEOF(.rtostwin_history) == 204,
+         "retained history requires exactly one 204-byte store")
   .noinit (NOLOAD) : { . = ALIGN(8); *(.noinit*) . = ALIGN(8); } > RAM
   .main_stack (NOLOAD) : { . = ALIGN(8); . += 2048; } > RAM
   ASSERT(. <= __StackTop, "Static RAM and reserved main stack exceed SRAM")

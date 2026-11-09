@@ -26,7 +26,7 @@ def test_linker_reserves_panic_outside_startup_ranges(tmp_path, board, cpu):
     if not cc:
         pytest.skip('pinned Arm compiler unavailable')
     source = tmp_path/'fixture.S'
-    source.write_text('.syntax unified\n.thumb\n.global Reset_Handler\n.thumb_func\nReset_Handler: b .\n.section .noinit.rtostwin_panic,"aw",%nobits\n.balign 4\n.space 256\n')
+    source.write_text('.syntax unified\n.thumb\n.global Reset_Handler\n.thumb_func\nReset_Handler: b .\n.section .noinit.rtostwin_panic,"aw",%nobits\n.balign 4\n.space 256\n.section .noinit.rtostwin_history,"aw",%nobits\n.balign 4\n.space 204\n')
     elf = tmp_path/'fixture.elf'
     subprocess.run([cc, '-mcpu='+cpu, '-mthumb', '-nostdlib', '-Wl,-T,'+str(ROOT/'examples'/board/'firmware.ld'), str(source), '-o', str(elf)], check=True)
     readelf = Path(cc).with_name('arm-none-eabi-readelf.exe')
@@ -39,3 +39,6 @@ def test_linker_reserves_panic_outside_startup_ranges(tmp_path, board, cpu):
     assert end-start == 256 and start % 4 == 0
     bss_end = sym('_ebss' if board == 'stm32f401re' else '__bss_end__')
     assert start >= bss_end
+    hstart, hend = sym('__rtostwin_history_start'), sym('__rtostwin_history_end')
+    assert hstart >= end and hend-hstart == 204 and hstart % 4 == 0
+    assert 'NOBITS' in next(line for line in sections.splitlines() if '.rtostwin_history' in line)
