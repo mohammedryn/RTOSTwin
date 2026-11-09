@@ -1323,7 +1323,7 @@ Commit: `43a9f54ddf52`
 
 ## 95. feat(sdk): add argument-eliding event instrumentation
 
-Commit: `pending: feat(sdk): add argument-eliding event instrumentation`
+Commit: `994df76518f1`
 
 **Intent and problem:** Let a translation unit omit instrumentation without evaluating any event argument or changing direct C call semantics.
 
@@ -1334,4 +1334,18 @@ Commit: `pending: feat(sdk): add argument-eliding event instrumentation`
 **Validation:** The native test initially could not compile because the macro was absent. All29native suites pass, including enabled/disabled expression behavior and the C++ API smoke. Full Python245passed/one Windows privilege skip, with real Arm resource consumers enabled, and repository preservation/link checks passed.
 
 **References:** [Profile foundation](docs/guides/profiles.md); [Argument evaluation regression](tests/unit/test_disabled.c); [PRD profile contract](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
+
+## 96. test(profiles): measure disabled macros and minimal linked consumers
+
+Commit: `pending: test(profiles): measure disabled macros and minimal linked consumers`
+
+**Intent and problem:** Make argument-elision and the initial minimal resource limits observable in actual linked Arm images.
+
+**What changed:** Add baseline, macro-disabled and minimal consumer fixtures plus a reproducible verifier for M0+/M4. Measure real ELF sections/maps/library increments, check source stability, preserve input/compiler provenance and fail explicit flash/static-RAM budgets.
+
+**Design rationale and trade-offs:** Selected object sizes cannot account for shared runtime code or linker padding. Comparing complete linked images establishes the compiled resource difference. Runtime stack, RTOS storage, allocation interposition and hardware costs remain separately unmeasured. Full profile selectors and bundles are still subsequent work.
+
+**Validation:** Real images show zero SDK code/storage/symbols for macro-disabled consumers. Minimal M0+ flash5360B/static968B and M4flash4900B/static968B satisfy this synthetic fixture limits. A budget regression failed when no rejection occurred, then passed for both flash and RAM. FullPython245passed/one skip before final provenance fields, targeted4/4after; native29/29 and repository checks pass.
+
+**References:** [Profile guide](docs/guides/profiles.md); [Reproducible verifier](tools/verify_profiles.py); [Consumer sources](tests/integration/profiles/consumer.c); [ELF accounting](tools/measure_resources.py).
 
