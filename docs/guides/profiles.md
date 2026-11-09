@@ -54,6 +54,5 @@ The `health` profile selects category bit 16 by default and allows the same
 explicit 1..32 object capacity and frame/record capacities as trace. Trace may
 also select health bit 16. The optional static worker can be explicitly enabled
 for either profile with the FreeRTOS adapter; no worker is created automatically.
-Minimal and disabled continue to compile out health storage. Flight remains
-unavailable. See [health sampling](polling.md#opt-in-health-sampling) and the
+Minimal and disabled continue to compile out health storage. Flight now retains triggered windows in the same ring; see [flight capture](flight-recording.md). See [health sampling](polling.md#opt-in-health-sampling) and the
 [FreeRTOS provider](freertos-integration.md#health-provider-and-static-stack-ranges).

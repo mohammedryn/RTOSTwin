@@ -2569,7 +2569,7 @@ Commit: `0b93be02239c`
 
 ## 184. feat(cli): build and verify flight capture packages
 
-Commit: `pending: feat(cli): build and verify flight capture packages`
+Commit: `9e1cfb8c73e1`
 
 **Intent and problem:** Expose the implemented flight bundle through existing offline CLI builds and prove its exported bytes through the common host path.
 
@@ -2580,4 +2580,60 @@ Commit: `pending: feat(cli): build and verify flight capture packages`
 **Validation:** 78config/manifest/profile tests passed; actual profile build/replay22passed1Windows privilege skip, flight+worker17passed and health/flight worker+health Arm consumers2passed. Real C-to-host final5fixtures pass including failed last event with LOSS before terminal and no duplicate resend. These are software, not hardware, results.
 
 **References:** host/cli/src/rtostwin_cli/config.py and manifest canonicalV4; tests/integration/flight*; approved A3/A7 and frozen v2 schema.
+
+## 185. feat(spi): add bounded controller transport
+
+Commit: `6f60b9ae4c35`
+
+**Intent and problem:** Complete the portable controller half of the reserved-slot SPI capture link.
+
+**What changed:** Added versioned application callbacks, three immutable length/frame/CRC segments, fresh READY/DONE handshake and bounded asynchronous service with completion tokens.
+
+**Design rationale and trade-offs:** Peer capacity is reserved before SDK acceptance. Driver completion only proves reader/shifter quiescence; fresh peer DONE/ACCEPT determines local peer acceptance. Callbacks execute outside the SDK mask and no recorder queue or network stack is added.
+
+**Validation:** Missing-header RED, focused native controller/core/peer tests pass; strict seven-Cortex-M compile/link probes pass. Independent scoped spec and code quality review PASS. Physical board bindings remain pending.
+
+**References:** docs/protocol/spi-link.md version1; sdk/ports/spi/controller.c and public spi.h; existing SDK transfer ownership.
+
+## 186. test(spi): exercise peer capture through host
+
+Commit: `31a96d3550b8`
+
+**Intent and problem:** Verify actual SDK frames reach the real peer parser and common host capture decoder.
+
+**What changed:** Added core-to-controller-to-peer raw export fixture and host validation, plus application binding/service guide.
+
+**Design rationale and trade-offs:** A DMA callback or fake success cannot establish correct length/CRC/frame preservation. The fixture checks the actual inner stream, stop/init ownership and absence of driver work from recording hooks.
+
+**Validation:** Host capture fixture1/1 and focused CTest passed. Main integrated native49/49 also passes; full combined Python gate is recorded at the integration checkpoint. No physical capture or timing evidence.
+
+**References:** tests/integration/spi_controller_capture.c and test_spi_capture.py; docs/guides/spi-controller.md.
+
+## 187. test(spi): cover adversarial ownership and fencing
+
+Commit: `6edb961b01a8`
+
+**Intent and problem:** Exercise transfer races and refusals that a happy-path peer capture cannot cover.
+
+**What changed:** Added stale DONE, delayed peer result, late/duplicate tokens, inline refusal contradiction, callback reentry, stuck cancellation, clock failure/rollback, exhaustion and exact core failure accounting regressions.
+
+**Design rationale and trade-offs:** Timeouts never authorize source reuse while a driver still owns segments. An accepted frame may have reached the peer before its result was lost, so failure stays explicit and no automatic accepted-frame resend is invented.
+
+**Validation:** Final focused native3/3 and host1/1 passed; independent review PASS/PASS with no blockers. Phase-specific physical fault/reset/timing evidence remains open.
+
+**References:** tests/unit/test_spi_controller.c and test_spi_exhaustion.c; approved A6-3 ownership/backpressure contract.
+
+## 188. docs(flight): record reviewed capture and SPI integration gates
+
+Commit: `pending: docs(flight): record reviewed capture and SPI integration gates`
+
+**Intent and problem:** Explain flight use, record all SPI commits individually and distinguish implemented portable software from pending board/reset evidence.
+
+**What changed:** Added flight guide and profile documentation, updated task-level progress for all five profiles/flight/SPI, and backfilled the three controller commit explanations. Recorded combined local gates and separate physical/reference-board work.
+
+**Design rationale and trade-offs:** Exported records and terminal markers describe local serialization/resolution rather than host delivery. Keep intentional overwrites, failed transfers, missing context and actual hardware proof separate. Retention and reports remain explicit pending tasks.
+
+**Validation:** Combined430Python passes/1privilege skip; minimal49,trace+health57,disabled14,flight+health14native; legacy11,bridge79;7defaultArm links,8baselineWSLsanitizers; flight-specific5actualhostfixtures/7Armproducerlinks/ASan and scopedreviewfix1/1addressed. Repository preservation/graph/links and whitespace checks pass.
+
+**References:** docs/guides/flight-recording.md and spi-controller.md; approved A5/A6/A7; frozen v2 schemas and SPI link contract.
 
