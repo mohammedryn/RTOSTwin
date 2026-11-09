@@ -7,7 +7,7 @@ task_cc="${CC:-gcc}"
 mkdir -p -- "$task_output"
 task_sources=(
   sdk/src/core/lifecycle.c sdk/src/core/config.c sdk/src/core/stats.c
-  sdk/src/core/transfer.c sdk/src/core/clock.c sdk/src/core/poll.c
+  sdk/src/core/transfer.c sdk/src/core/clock.c sdk/src/core/clock32.c sdk/src/core/poll.c
   sdk/src/recording/ring.c sdk/src/recording/recorder.c
   sdk/src/protocol/v2_encoder.c sdk/src/protocol/v2_framer.c sdk/src/protocol/metadata.c
 )
