@@ -47,8 +47,8 @@ class ScheduleReconstruction:
                     self._interval('run', a, previous[1], stamp)
                 self.tasks[key] = ('blocked', stamp)
                 if self.running == key: self.running = None
-            elif previous and previous[0] == 'run':
-                return  # ready can be emitted for an already running task
+            elif previous and previous[0] in ('run', 'ready'):
+                return  # ready-list reordering does not restart an interval
             else:
                 if previous and previous[0] == 'blocked':
                     self._interval('blocked', a, previous[1], stamp)

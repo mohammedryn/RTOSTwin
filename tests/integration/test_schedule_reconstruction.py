@@ -128,3 +128,14 @@ def test_c_hooks_dictionary_and_events_reconstruct_end_to_end(tmp_path):
     assert ('run',1,35,40) in state.schedule.intervals
     assert ('irq',5,40,45) in state.schedule.intervals
     assert ('run',1,45,55) in state.schedule.intervals
+
+
+def test_freertos_priority_inheritance_ready_list_reorder_preserves_anchor():
+    # FreeRTOS 11.1.0 xTaskPriorityInherit removes an already-ready mutex
+    # holder, then calls prvAddTaskToReadyList, which emits another READY.
+    from rtostwin_cli.schedule import ScheduleReconstruction
+    s=ScheduleReconstruction()
+    s.apply((10,0,0x1004,0,7,2))
+    s.apply((15,1,0x1004,0,7,2))
+    s.apply((20,2,0x1000,0,7,2))
+    assert ('ready',7,10,20) in s.intervals
