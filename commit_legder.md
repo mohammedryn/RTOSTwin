@@ -2233,7 +2233,7 @@ Commit: `4e6716dc0162`
 
 ## 160. feat(spi): validate bounded capture-peer transactions
 
-Commit: `pending: feat(spi): validate bounded capture-peer transactions`
+Commit: `c054f35b10b2`
 
 **Intent and problem:** Implement the receiver side of the frozen SPI link without publishing partial or malformed raw frames.
 
@@ -2244,4 +2244,18 @@ Commit: `pending: feat(spi): validate bounded capture-peer transactions`
 **Validation:** TDD missing wire source RED; native SPI fixture passes and full native42/42 passed. Strict peer/wire compilation14objects and fixture links across seven Cortex-M cores passed; maximum65535capacity M4 compile passed; actual WSL ASan/UBSan fixture passed. Independent scoped spec/quality review PASS. Controller and board/hardware work remain pending.
 
 **References:** Approved A6-3; docs/protocol/spi-link.md frozen version1; SDK status/ownership conventions. CRC16 uses published CCITT-FALSE parameters and0x29b1 check vector.
+
+## 161. docs(spi): state peer export and integration boundaries
+
+Commit: `pending: docs(spi): state peer export and integration boundaries`
+
+**Intent and problem:** Explain safe use and current completion scope of the portable SPI peer core.
+
+**What changed:** Documented board serialization, CS/READY/DONE publication, FIFO/export lifetime and reset requirements, failure retry and open board/controller gates. Added SPI source to allocation coverage with an injected-allocation regression and updated progress.
+
+**Design rationale and trade-offs:** A parser core is useful independently but is not complete board firmware. Explicit scope and source coverage prevent claiming peripheral initialization or hardware delivery from portable software tests.
+
+**Validation:** 26 resource/audit tests and repository preservation/path/graph checks pass. Native42/42 and scoped peer review pass. No physical target firmware or capture has executed.
+
+**References:** examples/spi_receiver/README.md; docs/protocol/spi-link.md; tools/audit_allocations.py explicit source roots.
 

@@ -22,7 +22,7 @@ Updated 2026-11-09. P0 cleanup passed before SDK work began. Focused local imple
 | A5-2 service/health | Bounded poll and opt-in static worker implemented; health in progress | Zero-budget, one-frame work, immutable BUSY retry, inline completion and backend NOT_READY regressions pass; no mandatory task; static worker uses caller-owned task/stack storage |
 | A6-1 transfer/UART/capture | Local software gate passed after review fixes | Bounded capture, immutable core queue, F401 DMA quiescence/cancel/error tests and actual reference link pass; physical UART capture and performance remain open |
 | A6-2 RTT/uplink | Local software gate passed | Copied/deferred token-checked uplink; dedicated nonblocking RTT; actual SEGGER host ring execution and seven Cortex-M links pass; physical probe/network evidence remains open |
-| A6-3 SPI | Pending | Controller/peer contract preflight recorded; implementation and hardware capture remain open |
+| A6-3 SPI | Capture-peer core implemented and reviewed; controller/board work pending | Incremental CRC/parser, two-slot immutable export and malformed/full-peer tests pass; controller, board bindings and physical capture remain open |
 | A7 flight/fault/reporting | Pending | Trigger windows, retained panic, matched-ELF reports and diagnostic cases remain open |
 | A8 configuration/generation | Pending | Reviewed hardware profiles, binding generation and interactive CLI remain open |
 

@@ -246,12 +246,14 @@ def test_default_source_coverage_uses_only_supported_modern_roots(tmp_path):
     protocol = tmp_path / "sdk/src/protocol"
     cortex = tmp_path / "sdk/ports/cortex_m"
     rtt = tmp_path / "sdk/ports/rtt"
+    spi = tmp_path / "sdk/ports/spi"
     freertos = tmp_path / "sdk/adapters/freertos/src"
     core.mkdir(parents=True)
     recording.mkdir(parents=True)
     protocol.mkdir(parents=True)
     cortex.mkdir(parents=True)
     rtt.mkdir(parents=True)
+    spi.mkdir(parents=True)
     freertos.mkdir(parents=True)
     (core / "lifecycle.c").write_text("void lifecycle(void) {}\n")
     (core / "clock.c").write_text("void clock(void) {}\n")
@@ -261,15 +263,16 @@ def test_default_source_coverage_uses_only_supported_modern_roots(tmp_path):
     (protocol / "v2_encoder.c").write_text("void encode(void) {}\n")
     (cortex / "clock_timer.c").write_text("void timer(void) {}\n")
     (rtt / "rtt.c").write_text("void send(void) { malloc(1); }\n")
+    (spi / "wire.c").write_text("void wire(void) { malloc(1); }\n")
     (freertos / "trace_hooks.c").write_text("void hook(void) { malloc(1); }\n")
     (core / "third_party").mkdir()
     (core / "third_party/malloc.c").write_text("malloc(1);\n")
     coverage = tool.default_source_coverage(tmp_path)
-    assert [Path(path).name for path in coverage["files"]] == ["clock.c", "clock32.c", "disabled.c", "lifecycle.c", "recorder.c", "v2_encoder.c", "clock_timer.c", "rtt.c", "trace_hooks.c"]
+    assert [Path(path).name for path in coverage["files"]] == ["clock.c", "clock32.c", "disabled.c", "lifecycle.c", "recorder.c", "v2_encoder.c", "clock_timer.c", "rtt.c", "wire.c", "trace_hooks.c"]
     assert coverage["missing_roots"] == [str((tmp_path / "sdk/ports/application").resolve()), str((tmp_path / "sdk/ports/stm32f4").resolve())]
     assert coverage["scope"] == "supported modern SDK source roots; excludes compatibility, tests, examples, archives and third-party subtrees"
     result = tool.audit_allocations(coverage["files"], None, source_only=True)
-    assert [(Path(item["path"]).name, item["name"]) for item in result.source_evidence["findings"]] == [("rtt.c", "malloc"), ("trace_hooks.c", "malloc")]
+    assert [(Path(item["path"]).name, item["name"]) for item in result.source_evidence["findings"]] == [("rtt.c", "malloc"), ("wire.c", "malloc"), ("trace_hooks.c", "malloc")]
 
 
 def test_ram_counts_linker_reserved_padding_between_sections(tmp_path):
