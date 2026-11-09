@@ -2191,7 +2191,7 @@ Commit: `95f725f37f15`
 
 ## 157. docs(uart): explain cancellation and open physical gates
 
-Commit: `pending: docs(uart): explain cancellation and open physical gates`
+Commit: `fa2fe0921925`
 
 **Intent and problem:** Make UART source lifetime and required application service explicit and provide a reproducible hardware validation procedure.
 
@@ -2202,4 +2202,18 @@ Commit: `pending: docs(uart): explain cancellation and open physical gates`
 **Validation:** Native41/41, UART3/3, resource26/26 and real F401/MSPM0 links recorded; independent fix review PASS/PASS; links/repository preservation and whitespace checks pass.
 
 **References:** ST RM0368, UM1724 and pinned device sources linked in docs/guides/uart-dma.md; approved A6-1 and capture guide.
+
+## 158. docs(evidence): record UART DMA reference build identity
+
+Commit: `pending: docs(evidence): record UART DMA reference build identity`
+
+**Intent and problem:** Tie the new DMA reference images to exact source, compiler, dependency and output identities for later physical validation.
+
+**What changed:** Added immutable dated receipt for actual F401/MSPM0 ELF/BIN/map hashes, GNU build IDs, whole-image sizes and stable owned input hashes atfa2fe09.
+
+**Design rationale and trade-offs:** A successful build should be traceable without treating it as hardware evidence. The receipt explicitly excludes measured incremental resources, timing and capture; prior dated receipts remain historical and untouched.
+
+**Validation:** Both incremental reference builds passed with unchanged input hashes; firmware/SDK/compiler/dependency identity and artifact hashes recorded. No board execution or automatic flash.
+
+**References:** evidence/portable-sdk/builds/2026-11-09-a6-uart-dma.json; docs/guides/uart-dma.md; dependencies.lock.json.
 
