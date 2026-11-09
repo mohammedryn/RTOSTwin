@@ -1687,7 +1687,7 @@ Commit: `1505fdbf1dc9`
 
 ## 121. fix(audit): include active FreeRTOS adapter sources
 
-Commit: `pending: fix(audit): include active FreeRTOS adapter sources`
+Commit: `7f1bf1427f66`
 
 **Intent and problem:** Keep the default allocation-source scan complete for the active modern SDK after adding the kernel adapter.
 
@@ -1698,4 +1698,46 @@ Commit: `pending: fix(audit): include active FreeRTOS adapter sources`
 **Validation:** The focused fixture first failed because trace_hooks.c was omitted. After the change all26 resource regressions passed with the real Arm fixture. The actual source-only CLI selected18files with zero findings; graphify update succeeded. Independent scoped review approved both specification compliance and quality with no findings. Repository preservation/link checks pass.
 
 **References:** [Source scanner](tools/audit_allocations.py); [Coverage regression](tests/cli/test_resource_tools.py); [Current scope and limits](docs/reports/portable-sdk-progress.md).
+
+## 122. fix(sdk): break observation continuity after recording pause
+
+Commit: `70146b940eef`
+
+**Intent and problem:** Prevent the host from reconstructing a plausible schedule interval through an intentional period when recording was stopped.
+
+**What changed:** Advance the declared clock epoch at unchanged frequency when an initialized previously-started recorder resumes. Add an explicit recording-pause reason, preserve first/idempotent start behavior, fail closed on exhausted epochs and cover old queued records plus in-flight/READY bytes and reentrant service.
+
+**Design rationale and trade-offs:** Stopped calls correctly consume neither sequence numbers nor drops, so sequence continuity cannot signal the missing observation period. A new epoch uses the established conservative host invalidation path without changing the frozen frame/record layouts or discarding queued evidence. An undeclared clock remains undeclared.
+
+**Validation:** Actual C-to-host regression initially included a false blocked55–70 interval, then passed after the epoch change. Native32/32 and focused10schedule tests passed. Review found a separate stale ISR nesting issue, corrected in the following commit before integration. Parent combined Python271passed/1Windows symlink skip and actual M0+/M4 links passed after both fixes.
+
+**References:** [Pause contract](docs/guides/polling.md); [C-to-host regression](tests/integration/test_schedule_reconstruction.py); [Clock epochs](sdk/include/rtostwin/clock.h).
+
+## 123. fix(sdk): reset ISR nesting across recording pauses
+
+Commit: `e2853b537f9d`
+
+**Intent and problem:** Allow healthy interrupt observations to recover when an enter/exit pair straddles stop and resume.
+
+**What changed:** Clear only ISR nesting and overflow bookkeeping under the saved-mask lifecycle lock on the running-to-stopped transition. Preserve ring records, sequence, epoch tags, drop totals and transport ownership. Stopped calls stay NOT_READY; an unmatched post-resume exit is INVALID; new observed pairs restart at depth one.
+
+**Design rationale and trade-offs:** A filtered exit formerly left stale depth that the host, correctly reset by the new epoch, could not match. Resetting observation-only nesting at the boundary allows recovery without inventing a continuous interrupt interval. Overflow saturation remains fail-closed during ordinary uninterrupted recording; an explicit pause begins a new observation period.
+
+**Validation:** The new C-to-host case first lacked the healthy IRQ72–75 interval, and native stale-exit regression first returned OK instead of INVALID. After correction10schedule tests,32default and36ISR-enabled native suites passed in the child; scoped re-review approved the original High finding with no new issues. Root integrated both commits and passed271Python/1skip; unchanged static968B, minimal flash5334/4878B on actual M0+/M4 fixtures. Hardware timing/stack remain unmeasured.
+
+**References:** [Pause and unmatched exit semantics](docs/guides/polling.md); [Nesting regressions](tests/unit/test_freertos_events.c); [Host recovery](tests/integration/test_schedule_reconstruction.py).
+
+## 124. docs(sdk): record verified recording pause behavior
+
+Commit: `pending: docs(sdk): record verified recording pause behavior`
+
+**Intent and problem:** Record both reviewed lifecycle corrections and their actual integrated verification before extending profile source selection.
+
+**What changed:** Add individual explanations for observation-epoch and ISR nesting fixes; update current progress, measured compiled fixture sizes and explicit pending sanitizer/hardware gates.
+
+**Design rationale and trade-offs:** An intentional recording pause is missing evidence even when event sequences remain contiguous. The public status must explain that boundary and preserve historical verification dates rather than attributing earlier sanitizer results to later source changes.
+
+**Validation:** Both pause commits passed scoped re-review. Root Python271passed/1skip, native32/32 and actual M0+/M4 profile links passed. ISR-enabled child36/36 passed; parent later37/37 includes the independently reviewed reference-service addition. Repository preservation/link checks pass. No hardware timing, runtime stack or capture claim.
+
+**References:** [Progress](docs/reports/portable-sdk-progress.md); [Polling/lifecycle guide](docs/guides/polling.md); [Pause regression](tests/integration/test_schedule_reconstruction.py).
 
