@@ -10,6 +10,7 @@ target_include_directories(rtostwin_freertos PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>)
 target_include_directories(rtostwin_freertos PRIVATE
+  "${PROJECT_SOURCE_DIR}/sdk/src"
   "${FREERTOS_KERNEL_PATH}/include" "${FREERTOS_PORT_DIR}" "${FREERTOS_CONFIG_DIR}")
 target_compile_options(rtostwin_freertos PRIVATE -Wall -Wextra -Werror)
 set_target_properties(rtostwin_freertos PROPERTIES EXPORT_NAME freertos)

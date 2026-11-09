@@ -24,6 +24,8 @@ static uint16_t s_map_length;
 static uint32_t s_map_transaction;
 static bool s_map_valid;
 
+uint32_t rtostwin_protocol_generation(void) { return s_generation; }
+
 void rtostwin_protocol_reset(void)
 {
     const uint32_t endian=1u;
