@@ -151,25 +151,28 @@ static bool loss_snapshot(rtostwin_v2_loss_t *loss)
            loss->failed_frames!=s_loss_previous.failed_frames || loss->failed_records!=s_loss_previous.failed_records;
 }
 
-static uint16_t session_payload(uint8_t *out, size_t capacity, const rtostwin_clock_info_t *clock)
+static uint16_t session_payload(uint8_t *out, size_t capacity, const rtostwin_clock_info_t *clock,
+                                rtostwin_v2_session_t *workspace)
 {
-    rtostwin_v2_session_t value;
-    value.capabilities=(uint16_t)(1u|s_build_flags|(clock->frequency_hz!=0u ? 0x400u : 0u));
+    workspace->capabilities=(uint16_t)(1u|s_build_flags|(clock->frequency_hz!=0u ? 0x400u : 0u));
 #if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
-    if(s_map_provider!=NULL) value.capabilities|=0x10u;
+    if(s_map_provider!=NULL) workspace->capabilities|=0x10u;
 #endif
-    value.epoch=clock->epoch; value.frequency_hz=clock->frequency_hz;
-    value.resolution_ticks=clock->frequency_hz!=0u ? 1u : 0u;
-    value.categories=rtostwin_core_categories(); value.record_capacity=RTOSTWIN_RECORD_CAPACITY;
-    value.frame_capacity=RTOSTWIN_FRAME_BYTES; value.clock_reason=clock->reason;
-    return rtostwin_v2_session(out,capacity,&value);
+    workspace->epoch=clock->epoch; workspace->frequency_hz=clock->frequency_hz;
+    workspace->resolution_ticks=clock->frequency_hz!=0u ? 1u : 0u;
+    workspace->categories=rtostwin_core_categories(); workspace->record_capacity=RTOSTWIN_RECORD_CAPACITY;
+    workspace->frame_capacity=RTOSTWIN_FRAME_BYTES; workspace->clock_reason=clock->reason;
+    return rtostwin_v2_session(out,capacity,workspace);
 }
 
 rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *records, uint16_t *bytes)
 {
     rtostwin_clock_info_t current, context;
-    rtostwin_event_t event;
-    rtostwin_v2_loss_t loss;
+    union {
+        rtostwin_event_t event;
+        rtostwin_v2_loss_t loss;
+        rtostwin_v2_session_t session;
+    } workspace;
     uint32_t saved, epoch=0u, next_epoch;
     uint64_t now, timestamp=0u;
     uint8_t *out, type;
@@ -185,7 +188,7 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     (void)rtostwin_get_clock_info(&current);
     now=rtostwin_port_time_now();
     rtostwin_port_unlock(saved);
-    have_event=rtostwin_ring_peek_epoch(0u,&event,&epoch)==RTOSTWIN_STATUS_OK;
+    have_event=rtostwin_ring_peek_epoch(0u,&workspace.event,&epoch)==RTOSTWIN_STATUS_OK;
     if(have_event) rtostwin_clock_context(epoch,&context); else context=current;
     /* An announced context remains usable even after the small clock cache
      * evicts it; its frequency does not change inside an epoch. */
@@ -204,7 +207,7 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
         s_timer_valid=now!=RTOSTWIN_TIME_UNKNOWN && current.frequency_hz!=0u;
     }
     if(rtostwin_transfer_take_failure()) s_reannounce=true;
-    have_loss=loss_snapshot(&loss);
+    have_loss=loss_snapshot(&workspace.loss);
     if(s_stage==SESSION) { type=RTOSTWIN_V2_SESSION; context=s_cycle; cycle_session=true; }
     else if(s_stage==BUILD || s_stage==MAP) type=RTOSTWIN_V2_METADATA;
     else if(s_reannounce || (have_event && (!s_announced_valid || context.epoch!=s_announced.epoch ||
@@ -214,7 +217,7 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     else return RTOSTWIN_STATUS_NOT_READY;
     result=rtostwin_transfer_begin(&out,&capacity);
     if(result!=RTOSTWIN_STATUS_OK) return result;
-    if(type==RTOSTWIN_V2_SESSION) payload=session_payload(out+24u,capacity-26u,&context);
+    if(type==RTOSTWIN_V2_SESSION) payload=session_payload(out+24u,capacity-26u,&context,&workspace.session);
     else if(type==RTOSTWIN_V2_METADATA) {
 #if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
         uint16_t map_length=s_map_length;
@@ -230,15 +233,20 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
         payload=rtostwin_v2_chunk(out+24u,capacity-26u,s_stage==BUILD ? 1u : 2u,
                                   s_stage==BUILD ? 1u : map_transaction,s_chunk,chunk_count,total,
                                   (s_stage==BUILD ? s_build_body : rtostwin_dictionary_storage)+offset,take);
-    } else if(type==RTOSTWIN_V2_LOSS) payload=rtostwin_v2_loss(out+24u,capacity-26u,&loss);
+    } else if(type==RTOSTWIN_V2_LOSS) payload=rtostwin_v2_loss(out+24u,capacity-26u,&workspace.loss);
     else {
         uint16_t limit=(uint16_t)((capacity-30u)/24u);
         if(limit>max_records) limit=max_records;
-        timestamp=event.timestamp;
+        /* The initial peek selected the context; loss sampling reused the workspace.
+         * Re-read the same head and reject a changed or unavailable epoch. */
+        if(rtostwin_ring_peek_epoch(0u,&workspace.event,&next_epoch)!=RTOSTWIN_STATUS_OK || next_epoch!=epoch) {
+            rtostwin_transfer_abort(); return RTOSTWIN_STATUS_NOT_READY;
+        }
+        timestamp=workspace.event.timestamp;
         do {
-            if(rtostwin_v2_event_schema(out+28u+(size_t)count*24u,24u,&event,RECORD_SCHEMA)!=24u) break;
+            if(rtostwin_v2_event_schema(out+28u+(size_t)count*24u,24u,&workspace.event,RECORD_SCHEMA)!=24u) break;
             count++;
-        } while(count<limit && rtostwin_ring_peek_epoch(count,&event,&next_epoch)==RTOSTWIN_STATUS_OK && next_epoch==epoch);
+        } while(count<limit && rtostwin_ring_peek_epoch(count,&workspace.event,&next_epoch)==RTOSTWIN_STATUS_OK && next_epoch==epoch);
         if(count==0u) { rtostwin_transfer_abort(); return RTOSTWIN_STATUS_INVALID; }
         rtostwin_v2_put16(out+24u,count); rtostwin_v2_put16(out+26u,RECORD_SCHEMA);
         payload=(uint16_t)(4u+count*24u);
@@ -255,7 +263,7 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
         s_chunk=0u;
         if(s_stage==BUILD) s_stage=MAP;
         else { s_stage=IDLE; s_initial=false; }
-    } else if(type==RTOSTWIN_V2_LOSS) { s_loss_previous=loss; s_loss_reported=true; }
+    } else if(type==RTOSTWIN_V2_LOSS) { s_loss_previous=workspace.loss; s_loss_reported=true; }
     if(count!=0u) (void)rtostwin_ring_consume(count);
     *records=count; *bytes=length;
     return RTOSTWIN_STATUS_OK;
