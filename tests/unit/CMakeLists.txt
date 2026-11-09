@@ -334,3 +334,11 @@ add_executable(rtostwin_spi_controller test_spi_controller.c ${PROJECT_SOURCE_DI
 target_include_directories(rtostwin_spi_controller PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/examples/spi_receiver)
 target_compile_options(rtostwin_spi_controller PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_spi_controller COMMAND rtostwin_spi_controller)
+add_executable(rtostwin_spi_capture ${PROJECT_SOURCE_DIR}/tests/integration/spi_controller_capture.c
+  ${PROJECT_SOURCE_DIR}/sdk/ports/spi/controller.c ${PROJECT_SOURCE_DIR}/sdk/ports/spi/wire.c
+  ${PROJECT_SOURCE_DIR}/sdk/ports/application/port.c ${PROJECT_SOURCE_DIR}/examples/spi_receiver/receiver.c)
+target_link_libraries(rtostwin_spi_capture PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_spi_capture PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src ${PROJECT_SOURCE_DIR}/sdk/ports/application ${PROJECT_SOURCE_DIR}/examples/spi_receiver)
+target_compile_definitions(rtostwin_spi_capture PRIVATE RTOSTWIN_APPLICATION_HEADER="spi_bindings.example.h")
+target_compile_options(rtostwin_spi_capture PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_spi_capture COMMAND rtostwin_spi_capture)
