@@ -24,7 +24,8 @@ def images(tmp_path_factory):
     spec.loader.exec_module(module)
     report=module.verify(compiler.parent,base,cpus=("cortex-m0plus",))
     assert not report["hardware_executed"] and not report["runtime_stack_measured"]
-    output={case:base/"cortex-m0plus"/case/"profile_consumer.elf" for case in ("baseline","macro-disabled","minimal")}
+    output={case:Path(report["targets"][0]["cases"][case]["elf"]) for case in ("macro-disabled","minimal")}
+    output["baseline"]=output["minimal"].parent.parent/"baseline"/"profile_consumer.elf"
     output["nm"]=compiler.with_name(compiler.name.replace("gcc","nm"))
     output["verify"]=module.verify
     output["root"]=base
@@ -86,3 +87,19 @@ def test_minimal_composition_rejects_linked_storage_regressions(images,bad):
     with pytest.raises(RuntimeError,match="Minimal"):
         module._check_minimal_composition(symbols)
 
+
+
+def test_verifier_uses_fresh_build_and_ignores_environment_flags(images,monkeypatch):
+    cache=images["minimal"].parent / "CMakeCache.txt"
+    text=cache.read_text().replace("CMAKE_C_FLAGS_MINSIZEREL:STRING=-Os -DNDEBUG", "CMAKE_C_FLAGS_MINSIZEREL:STRING=-O0 -DNDEBUG")
+    text=text.replace("RTOSTWIN_FLOAT_ABI:STRING=soft", "RTOSTWIN_FLOAT_ABI:STRING=hard")
+    cache.write_text(text)
+    monkeypatch.setenv("CFLAGS", "-O0 -mfloat-abi=hard")
+    monkeypatch.setenv("GCC_EXEC_PREFIX", "invalid-compiler-prefix/")
+    result=images["verify"](images["compiler"].parent,images["root"],cpus=("cortex-m0plus",))
+    new_elf=Path(result["targets"][0]["cases"]["minimal"]["elf"])
+    assert new_elf != images["minimal"]
+    new_cache=(new_elf.parent / "CMakeCache.txt").read_text()
+    assert "CMAKE_C_FLAGS_MINSIZEREL:STRING=-Os -DNDEBUG" in new_cache
+    assert "-mfloat-abi=hard" not in new_cache
+    assert result["targets"][0]["float_abi"] == "soft"

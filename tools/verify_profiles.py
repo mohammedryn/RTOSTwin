@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import tempfile
 
 try:
     from .measure_resources import measure_resources
@@ -17,8 +18,8 @@ ROOT=Path(__file__).resolve().parents[1]
 CASES=("baseline","macro-disabled","minimal")
 
 
-def _run(arguments):
-    result=subprocess.run([str(value) for value in arguments],capture_output=True,text=True)
+def _run(arguments, *, env=None):
+    result=subprocess.run([str(value) for value in arguments],capture_output=True,text=True,env=env)
     if result.returncode: raise RuntimeError(result.stdout+result.stderr)
     return result.stdout
 
@@ -80,6 +81,13 @@ def verify(toolchain_bin, output, cpus=("cortex-m0plus","cortex-m4"), *, max_fla
     compiler=toolchain_bin/("arm-none-eabi-gcc"+suffix)
     nm=toolchain_bin/("arm-none-eabi-nm"+suffix)
     if not compiler.is_file() or not nm.is_file(): raise RuntimeError("Provision the pinned Arm compiler and nm")
+    output.mkdir(parents=True,exist_ok=True)
+    build_root=Path(tempfile.mkdtemp(prefix="profile-build-",dir=output))
+    clean_env={key:value for key,value in os.environ.items()
+               if not key.upper().startswith("CMAKE_") and key.upper() not in
+               {"CC","CXX","CFLAGS","CXXFLAGS","CPPFLAGS","LDFLAGS","ASMFLAGS",
+                "GCC_EXEC_PREFIX","COMPILER_PATH","LIBRARY_PATH","CPATH",
+                "C_INCLUDE_PATH","CPLUS_INCLUDE_PATH","OBJC_INCLUDE_PATH"}}
     before=_inputs()
     report={"schema_version":1,"kind":"compile-link-only-profile-foundation",
             "hardware_executed":False,"runtime_stack_measured":False,"runtime_allocation_interposition":False,
@@ -91,15 +99,17 @@ def verify(toolchain_bin, output, cpus=("cortex-m0plus","cortex-m4"), *, max_fla
     for cpu in cpus:
         images={}
         for case in CASES:
-            destination=output/cpu/case
+            destination=build_root/cpu/case
             _run([cmake,"-S",ROOT/"tests/integration/profiles","-B",destination,"-G","Ninja",
                   "-DCMAKE_TOOLCHAIN_FILE="+str(ROOT/"cmake/toolchains/arm-none-eabi.cmake"),
                   "-DRTOSTWIN_TOOLCHAIN_BIN="+str(toolchain_bin),"-DRTOSTWIN_CPU="+cpu,
                   "-DRTOSTWIN_RECORD_CAPACITY=16","-DRTOSTWIN_FRAME_BYTES=128","-DRTOSTWIN_COMPILED_CATEGORIES=1",
                   "-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF",
+                  "-DRTOSTWIN_FLOAT_ABI=soft","-DRTOSTWIN_FPU=",
+                  "-DCMAKE_C_FLAGS_MINSIZEREL=-Os -DNDEBUG",
                   "-DRTOSTWIN_BUILD_FREERTOS_ADAPTER=OFF","-DRTOSTWIN_BUILD_LEGACY_COMPAT=OFF",
-                  "-DCMAKE_BUILD_TYPE=MinSizeRel","-DRTOSTWIN_PROFILE_CASE="+case])
-            _run([cmake,"--build",destination])
+                  "-DCMAKE_BUILD_TYPE=MinSizeRel","-DRTOSTWIN_PROFILE_CASE="+case],env=clean_env)
+            _run([cmake,"--build",destination],env=clean_env)
             images[case]=destination/"profile_consumer.elf"
         row={"cpu":cpu,"float_abi":"soft","optimization":"MinSizeRel (-Os)","cases":{}}
         for case in CASES[1:]:
