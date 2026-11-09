@@ -2107,7 +2107,7 @@ Commit: `f2ecc2e4b814`
 
 ## 151. feat(rtt): add dedicated nonblocking frame transport
 
-Commit: `pending: feat(rtt): add dedicated nonblocking frame transport`
+Commit: `a957f1fba420`
 
 **Intent and problem:** Carry complete SDK frames through a reserved SEGGER RTT up-channel without waiting or truncating a frame.
 
@@ -2118,4 +2118,18 @@ Commit: `pending: feat(rtt): add dedicated nonblocking frame transport`
 **Validation:** TDD missing source RED, focused RTT conformance passed and full minimal native39/39 passed. Real upstream host execution and seven Arm links8/8 passed. Independent initial and expanded spec/code-quality reviews PASS. Repository preservation/path checks and whitespace pass. Physical probe/cache/timing evidence remains open.
 
 **References:** Approved A6-2; official SEGGER RTT commit4d8feab3150f86f37a9d323ddc88d6cdf5673072 RTT/SEGGER_RTT.c WriteSkipNoLock and LICENSE.md; SDK port ownership and transfer.c.
+
+## 152. test(rtt): exercise pinned source across seven cores
+
+Commit: `pending: test(rtt): exercise pinned source across seven cores`
+
+**Intent and problem:** Verify the adapter against the real SEGGER implementation rather than only an API fake, including the Cortex-M range requested by the user.
+
+**What changed:** Added actual-source host exact-fit/full-ring/repeated-BUSY/wrap execution and real SDK/adapter/upstream links for M0/M0+/M3/M4/M7/M23/M33. CI explicitly provisions the exact dependency and runs the matrix. Allocation coverage now includes the RTT helper with a regression that detects an injected allocation there.
+
+**Design rationale and trade-offs:** The host fixture advances only probe read offsets and checks exact ring bytes/core counters. Arm links reference the actual implementation with consistent RTT_USE_ASM=0, correct CPU/ABI package guards and external Config include. Windows simulation lock functions exist only in the single-threaded host fixture. These checks establish compiled compatibility, not every-chip or physical capture certification.
+
+**Validation:** Actual pinned source8/8 tests passed in12.10seconds;26 resource/audit tests pass; source scan23files/0call-like allocation findings. Independent delta review PASS/PASS. Remote CI configured but not run; absent dependency is an explicit skip.
+
+**References:** User request for Cortex-M family coverage; dependencies.lock.json, upstream pinned source/Config defaults, tests/integration/rtt/consumer.c and tools/audit_allocations.py scope policy.
 
