@@ -27,7 +27,9 @@ typedef struct {
         rtostwin_health_task_runtime_t *, uint16_t capacity, uint16_t *count);
     rtostwin_status_t (*enumerate)(void *, rtostwin_health_identity_t *,
         uint16_t capacity, uint16_t *count);
-    /* One bounded step. BUSY means incomplete; OK yields observed words. */
+    /* One bounded step. BUSY means incomplete; OK yields observed words.
+     * Multi-step providers must discard partial work when the health context
+     * generation changes, checking both before and after each step. */
     rtostwin_status_t (*watermark_step)(void *, uint32_t id, uint32_t generation,
                                         uint32_t *words);
 } rtostwin_health_source_t;
@@ -40,6 +42,8 @@ typedef struct {
 #define RTOSTWIN_HEALTH_SOURCE_INIT { RTOSTWIN_HEALTH_ABI_VERSION, (uint16_t)sizeof(rtostwin_health_source_t), NULL, NULL, NULL, NULL }
 /* Configure after init, before start. Zero periods disable that work. */
 rtostwin_status_t rtostwin_health_configure(const rtostwin_health_config_t *config);
+/* Nonzero for a live health context; zero means unavailable/exhausted. */
+uint32_t rtostwin_health_context_generation(void);
 #ifdef __cplusplus
 }
 #endif

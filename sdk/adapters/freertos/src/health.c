@@ -3,6 +3,7 @@
 #include "objects.h"
 #include "core/internal.h"
 #include "health/stack.h"
+#include "health/health.h"
 #include "protocol/metadata.h"
 #include <string.h>
 #if (RTOSTWIN_COMPILED_CATEGORIES & 16u) != 0u
@@ -16,7 +17,7 @@ static rtostwin_freertos_health_config_t s_config;
 static uint32_t s_version, s_session;
 static bool s_initialized;
 static rtostwin_health_stack_scan_t s_scan;
-static uint32_t s_scan_id, s_scan_generation;
+static uint32_t s_scan_id, s_scan_generation, s_scan_context;
 
 rtostwin_status_t rtostwin_freertos_health_init(const rtostwin_freertos_health_config_t *config)
 {
@@ -31,7 +32,7 @@ rtostwin_status_t rtostwin_freertos_health_init(const rtostwin_freertos_health_c
     if(rtostwin_core_running()) status=RTOSTWIN_STATUS_BUSY;
     else {
         memset(s_reg,0,sizeof(s_reg)); memset(&s_scan,0,sizeof(s_scan)); s_config=*config;
-        s_version=1u; s_session=rtostwin_protocol_generation(); s_scan_id=s_scan_generation=0u; s_initialized=true;
+        s_version=1u; s_session=rtostwin_protocol_generation(); s_scan_id=s_scan_generation=s_scan_context=0u; s_initialized=true;
     }
     rtostwin_port_unlock(saved); rtostwin_core_service_leave(); return status;
 }
@@ -91,6 +92,7 @@ static rtostwin_status_t sample(void *context,rtostwin_health_sample_t *out,rtos
     (void)context;
     if(!out || !tasks || !count || rtostwin_objects_version(&version)!=RTOSTWIN_STATUS_OK) return RTOSTWIN_STATUS_BUSY;
     saved=rtostwin_port_lock(); config=s_config; registration_version=s_version; rtostwin_port_unlock(saved);
+    if(!stable(version,registration_version)) return RTOSTWIN_STATUS_BUSY;
     for(i=0u;i<RTOSTWIN_OBJECT_CAPACITY;i++) {
         registration_t r; uint32_t id=0u,gen=0u; uint64_t runtime=0u; bool live;
         saved=rtostwin_port_lock(); r=s_reg[i]; live=r.token && rtostwin_objects_lookup(r.token,1u,&id,&gen)==RTOSTWIN_STATUS_OK;
@@ -118,9 +120,11 @@ static rtostwin_status_t sample(void *context,rtostwin_health_sample_t *out,rtos
 }
 static rtostwin_status_t watermark(void *context,uint32_t id,uint32_t generation,uint32_t *words)
 {
-    uint32_t saved,version,rv; unsigned i; registration_t r={0}; bool found=false,done; uint32_t read;
+    uint32_t saved,version,rv,health_context; unsigned i; registration_t r={0}; bool found=false,done; uint32_t read;
     (void)context;
     if(!words || rtostwin_objects_version(&version)!=RTOSTWIN_STATUS_OK) return RTOSTWIN_STATUS_BUSY;
+    health_context=rtostwin_health_context_generation();
+    if(!health_context) { s_scan.active=false; *words=0u; return RTOSTWIN_STATUS_BUSY; }
     saved=rtostwin_port_lock(); rv=s_version;
     for(i=0u;i<RTOSTWIN_OBJECT_CAPACITY;i++) {
         uint32_t current_id,current_generation;
@@ -128,12 +132,15 @@ static rtostwin_status_t watermark(void *context,uint32_t id,uint32_t generation
     }
     rtostwin_port_unlock(saved);
     if(!found || !r.stack) return RTOSTWIN_STATUS_UNSUPPORTED;
-    if(!s_scan.active || s_scan_id!=id || s_scan_generation!=generation) {
+    if(!stable(version,rv)) { s_scan.active=false; *words=0u; return RTOSTWIN_STATUS_BUSY; }
+    if(!s_scan.active || s_scan_id!=id || s_scan_generation!=generation || s_scan_context!=health_context) {
         if(!rtostwin_health_stack_begin(&s_scan,r.stack,r.words,r.pattern,generation)) return RTOSTWIN_STATUS_INVALID;
-        s_scan_id=id; s_scan_generation=generation;
+        s_scan_id=id; s_scan_generation=generation; s_scan_context=health_context;
     }
     done=rtostwin_health_stack_step(&s_scan,generation,64u,words,&read);
-    if(!stable(version,rv)) { s_scan.active=false; *words=0u; return RTOSTWIN_STATUS_BUSY; }
+    if(!stable(version,rv) || rtostwin_health_context_generation()!=health_context) {
+        s_scan.active=false; *words=0u; return RTOSTWIN_STATUS_BUSY;
+    }
     return done ? RTOSTWIN_STATUS_OK : RTOSTWIN_STATUS_BUSY;
 }
 const rtostwin_health_source_t *rtostwin_freertos_health_source(void)

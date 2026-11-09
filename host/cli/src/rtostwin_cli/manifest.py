@@ -88,15 +88,19 @@ _HEALTH_HEADERS_V2 = {
     'install/include/rtostwin/config.h': '26634e155f1d242e82997b09d336de544be57bdc16e67c0c5735b377354a34ed',
     'install/include/rtostwin/health.h': 'ce101ebe0394ed45cac72a29eaeeffc37d97efad103d34e0ab0fda270fb48c00',
 }
+# The provider context generation API is required by the v3 health contract.
+_HEALTH_HEADERS_V3 = dict(_HEALTH_HEADERS_V2, **{
+    'install/include/rtostwin/health.h': '8d8577b7256e14090f30b01f546301c9858cb10a0c08600f7b18398cdbae91f2',
+})
 _FREERTOS_HEALTH_HEADER_V2 = ('install/include/rtostwin_freertos_health.h', 'c8c34609d3f05794ee51406a38d8468b5b60a7b555859da425164ae9ad4cdeaf')
 
 def _verify_health_header_contract(root, files, config):
-    expected = dict(_HEALTH_HEADERS_V2)
+    expected = dict(_HEALTH_HEADERS_V3)
     if config.rtos_kind == 'freertos': expected.update([_FREERTOS_HEALTH_HEADER_V2])
     for name, digest in expected.items():
         if name not in files: raise ManifestError('Missing health contract header: ' + name)
         actual = hashlib.sha256((root / name).read_text(encoding='utf-8').encode('utf-8')).hexdigest()
-        if actual != digest: raise ManifestError('Health contract header differs from canonical v2: ' + name)
+        if actual != digest: raise ManifestError('Health contract header differs from canonical v3: ' + name)
 
 
 def _verify_worker_header_contract(root, files, config):

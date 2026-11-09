@@ -34,6 +34,10 @@ void rtostwin_health_invalidate(void) {
     s_baseline=false; s_pending=false; s_elapsed=s_idle=0u;
     if(s_cache_stamp && s_cache_stamp<UINT32_MAX) ++s_cache_stamp; else s_cache_stamp=0u;
 }
+uint32_t rtostwin_health_context_generation(void) {
+    uint32_t saved=rtostwin_port_lock(), generation=s_cache_stamp;
+    rtostwin_port_unlock(saved); return generation;
+}
 void rtostwin_health_consumed(void) { s_pending=false; }
 bool rtostwin_health_pending(uint32_t epoch, const uint8_t **body, uint16_t *length, uint32_t *transaction)
 {

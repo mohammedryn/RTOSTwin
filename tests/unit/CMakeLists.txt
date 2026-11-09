@@ -297,3 +297,14 @@ if(NOT RTOSTWIN_TEST_APPLICATION_CATEGORY)
     rtostwin_record_epochs rtostwin_metadata rtostwin_poll rtostwin_example_service
     PROPERTIES DISABLED TRUE)
 endif()
+
+if(RTOSTWIN_TEST_HEALTH_CATEGORY)
+  add_executable(rtostwin_freertos_health_epoch test_freertos_health_epoch.c fakes/fake_port.c
+    ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/health.c ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c)
+  target_link_libraries(rtostwin_freertos_health_epoch PRIVATE RTOSTwin::rtostwin)
+  target_include_directories(rtostwin_freertos_health_epoch PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src
+    ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/include ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src ${CMAKE_CURRENT_SOURCE_DIR}/fakes/freertos)
+  target_compile_definitions(rtostwin_freertos_health_epoch PRIVATE configGENERATE_RUN_TIME_STATS=1)
+  target_compile_options(rtostwin_freertos_health_epoch PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+  add_test(NAME rtostwin_freertos_health_epoch COMMAND rtostwin_freertos_health_epoch)
+endif()

@@ -175,7 +175,9 @@ Optional stack ranges are explicitly registered static storage, low address
 first, in 32-bit FreeRTOS words using the configured fill pattern. The caller must
 keep the entire range allocated even after task deletion until sampling is
 quiescent. Each step reads at most 64 words outside the SDK mask and validates
-identity/version before and after. A dynamic stack without a lifetime pin is
+identity, registry version and health context before and after. An incomplete
+scan restarts after an epoch, pause or other health-context invalidation. A dynamic
+stack without a lifetime pin is
 unsupported; register no range for it. The result is an observed fill-pattern
 prefix, potentially spanning multiple polls and concurrent stack activity; it is
 not exact instantaneous use or proof against overflow. Unsupported or incomplete

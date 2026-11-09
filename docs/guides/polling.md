@@ -66,6 +66,10 @@ until the next period; an incomplete watermark step retries after at least one
 clock tick. Each successful watermark step advances one task, so the time to
 refresh all tasks can be the configured period multiplied by their count.
 Callbacks must be bounded and nonblocking. `poll(0)` does no source work.
+A provider with multi-step watermark work must capture
+`rtostwin_health_context_generation()` at the start of a scan and check it before
+and after each step; discard partial results whenever it changes or returns zero.
+This also applies across stop/resume, clock changes and failed snapshots.
 
 The source returns coherent snapshots and known task identities, each bounded by
 object capacity. Unknown fields and flags must be zero. Task IDs and generations
