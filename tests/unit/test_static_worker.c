@@ -30,6 +30,8 @@ int main(void)
  c.period_ticks=0; assert(rtostwin_freertos_worker_start(&c)==RTOSTWIN_STATUS_INVALID); c.period_ticks=3;
  c.poll_budget=0; assert(rtostwin_freertos_worker_start(&c)==RTOSTWIN_STATUS_INVALID); c.poll_budget=7;
  c.priority=configMAX_PRIORITIES; assert(rtostwin_freertos_worker_start(&c)==RTOSTWIN_STATUS_INVALID); c.priority=2;
+ c.period_ticks=65536; assert(rtostwin_freertos_worker_start(&c)==RTOSTWIN_STATUS_INVALID); c.period_ticks=3;
+ c.stack_depth=65536; assert(rtostwin_freertos_worker_start(&c)==RTOSTWIN_STATUS_INVALID); c.stack_depth=128;
  c.stack_depth=0; assert(rtostwin_freertos_worker_start(&c)==RTOSTWIN_STATUS_INVALID); c.stack_depth=128;
  c.stack_buffer=(StackType_t *)&tcb; assert(rtostwin_freertos_worker_start(&c)==RTOSTWIN_STATUS_INVALID); c.stack_buffer=stack;
  fail_create=1; assert(rtostwin_freertos_worker_start(&c)==RTOSTWIN_STATUS_NOT_READY);
