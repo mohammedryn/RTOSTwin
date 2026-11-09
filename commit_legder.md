@@ -2247,7 +2247,7 @@ Commit: `c054f35b10b2`
 
 ## 161. docs(spi): state peer export and integration boundaries
 
-Commit: `pending: docs(spi): state peer export and integration boundaries`
+Commit: `be0558a479c5`
 
 **Intent and problem:** Explain safe use and current completion scope of the portable SPI peer core.
 
@@ -2258,4 +2258,256 @@ Commit: `pending: docs(spi): state peer export and integration boundaries`
 **Validation:** 26 resource/audit tests and repository preservation/path/graph checks pass. Native42/42 and scoped peer review pass. No physical target firmware or capture has executed.
 
 **References:** examples/spi_receiver/README.md; docs/protocol/spi-link.md; tools/audit_allocations.py explicit source roots.
+
+## 162. fix(host): recover health intervals without events
+
+Commit: `fb4b49cf29b6`
+
+**Intent and problem:** Let a health-only stream establish CPU intervals without requiring scheduler/event traffic.
+
+**What changed:** Added independent health anchors and invalidation after transport/context loss.
+
+**Design rationale and trade-offs:** A health bundle must work independently of trace events. Later review tightened fresh BUILD/MAP replay; this first commit is part of that reviewed sequence, not the final recovery rule.
+
+**Validation:** Health-only host regression failed before the change; host tests passed. See subsequent fresh-context regression fixes.
+
+**References:** host/cli/src/rtostwin_cli/state.py; frozen v2 HEALTH schema.
+
+## 163. feat(sdk): bound health counter interval arithmetic
+
+Commit: `5cc3e8ac9681`
+
+**Intent and problem:** Derive interval CPU/runtime values only when counter evidence is compatible.
+
+**What changed:** Added bounded 32/64-bit delta arithmetic with epoch/width/rate/idle/skew and representability checks.
+
+**Design rationale and trade-offs:** Unsigned subtraction alone cannot distinguish reset or missed wraps. The provider declares epoch and maximum advance; invalid intervals remain unknown, and valid task/idle deltas share lifetime baselines.
+
+**Validation:** Focused wrap/reset/rate/idle/overflow arithmetic regressions passed; actual Arm compilation exercised both counter widths.
+
+**References:** sdk/src/health/runtime.c; PRD A5 interval semantics.
+
+## 164. feat(sdk): bound static stack fill scanning
+
+Commit: `9e4b02b67795`
+
+**Intent and problem:** Make optional fill-pattern watermark work incremental rather than scan whole stacks in a recording hook.
+
+**What changed:** Added caller-owned static-range scanner limited to64words per step with generation validation and explicit partial progress.
+
+**Design rationale and trade-offs:** Static storage must remain allocated through service quiescence; identity checks cannot make freed dynamic stack memory safe. Observed fill is evidence of high-water use, not an overflow proof.
+
+**Validation:** Focused scan limits, prefix, invalid range and generation tests passed. Later provider-context fix restarts partial scans across pauses/epochs.
+
+**References:** sdk/src/health/stack.c; pinned FreeRTOS11.1 stack fill conventions.
+
+## 165. feat(sdk): sample and stream bounded health snapshots
+
+Commit: `2fc187ede5ed`
+
+**Intent and problem:** Connect independent health schedules, coherent sources and real wire output through the existing SDK.
+
+**What changed:** Added ABI1 source/config, one optional callback per nonzero poll, independent sample/enumeration/watermark periods, immutable HEALTH chunks and health profile. Added known-task FreeRTOS runtime/static-stack provider.
+
+**Design rationale and trade-offs:** Reuse the frame queue and object dictionary; no parallel recorder or required task. Callbacks run outside the SDK mask, runtime lacks fake current-task precision, and hardware/heap fields are unknown without actual evidence. Default expensive watermark work stays off.
+
+**Validation:** Focused producer/schedule/provider tests and actual pinned kernel headers passed; real C-to-host integration follows separately. Review corrections later in this sequence are required for final behavior.
+
+**References:** sdk/include/rtostwin/health.h; sdk/src/health/health.c; pinned FreeRTOS11.1 tasks.c and frozen v2 HEALTH24+16/task.
+
+## 166. fix(freertos): initialize watermark scan candidate
+
+Commit: `5fd35d1a5e70`
+
+**Intent and problem:** Keep optimized target compilation defined on every candidate-selection path.
+
+**What changed:** Initialized the provider scan candidate before the bounded selection loop.
+
+**Design rationale and trade-offs:** Explicit initialization satisfies real optimized Arm dataflow analysis and avoids relying on an inferred path assumption.
+
+**Validation:** Strict pinned Arm compile passed after the warning correction.
+
+**References:** sdk/adapters/freertos/src/health.c; Arm GNU13.3.1 diagnostic.
+
+## 167. feat(cli): package and inspect health profiles
+
+Commit: `3cc066c36fde`
+
+**Intent and problem:** Expose actual compiled health support through CLI/package metadata and guarded headers.
+
+**What changed:** Added health profile/category validation, build selection and versioned canonical health-header inspection while preserving the old worker-enabled rule.
+
+**Design rationale and trade-offs:** Content hashes alone cannot validate a rehashed weakened guard. Known complete header contracts and actual defined archive symbols bind the selected feature; old minimal exceptions stay narrow.
+
+**Validation:** Profile/header/archive tampering and actual installed Arm worker+health consumer passed. Parent also built a real old worker-v1 package from675f050 and the new inspector accepted it unchanged.
+
+**References:** host/cli/src/rtostwin_cli/{config,build,manifest}.py; schema1/SDK0.2.0 contract.
+
+## 168. test(audit): cover health source roots
+
+Commit: `a83ce7a6cd3c`
+
+**Intent and problem:** Include optional health modules in explicit allocation-source coverage.
+
+**What changed:** Added health source root and its missing-root/selection regression; integrated with new RTT/UART/SPI roots without losing any.
+
+**Design rationale and trade-offs:** Coverage must name supported source families; a source scan remains supplemental and does not certify indirect calls or third-party/runtime behavior.
+
+**Validation:** Resource/audit tests pass with source selection and injected allocations; current integrated audit is rerun at the health gate.
+
+**References:** tools/audit_allocations.py; tests/cli/test_resource_tools.py.
+
+## 169. test(health): replay producer frames through host
+
+Commit: `4a2f220dc2b8`
+
+**Intent and problem:** Prove the actual C producer and common host agree on health-only recovery.
+
+**What changed:** Added real producer fixtures at frame sizes54/128, host decoding after a dropped frame, and integration guidance.
+
+**Design rationale and trade-offs:** Wire goldens and isolated fake callbacks are insufficient for end-to-end schema/transaction correctness. Preserve raw bytes and recover without pretending lost intervals were observed.
+
+**Validation:** Two actual C-to-Python recovery fixtures passed; no board/kernel execution is inferred.
+
+**References:** tests/integration/health_producer.c; tests/integration/test_health_recovery.py; frozen v2 schemas.
+
+## 170. fix(freertos): invalidate health provider on new session
+
+Commit: `5bb2ee9b37b5`
+
+**Intent and problem:** Prevent a registered provider from reading task handles belonging to a previous SDK session.
+
+**What changed:** Bound provider registration to SDK session and reject stale sources before accessing saved handles/ranges.
+
+**Design rationale and trade-offs:** Kernel handle addresses can remain plausible after a session change. A lifetime boundary must invalidate the source rather than reuse old identities.
+
+**Validation:** Session turnover/provider regression passed; scoped review later added a direct stale-source-before-read regression.
+
+**References:** sdk/adapters/freertos/src/health.c; core session lifecycle.
+
+## 171. fix(sdk): expose stateless health feature-off status
+
+Commit: `d92e08f9fee2`
+
+**Intent and problem:** Allow public health calls in minimal/disabled consumers without pulling optional storage or ports.
+
+**What changed:** Added feature-off configure/context API stubs and tests.
+
+**Design rationale and trade-offs:** Unavailable features report UNSUPPORTED and a zero context token. A stub must not silently allocate caches, create tasks or pretend measurements exist.
+
+**Validation:** Feature-off native test and disabled/minimal actual profile links passed.
+
+**References:** sdk/src/health/disabled.c; profiles compile-out contract.
+
+## 172. fix(sdk): reject inconsistent health intervals
+
+Commit: `baa1852e309e`
+
+**Intent and problem:** Suppress plausible but contradictory runtime snapshots and preserve immutable retries.
+
+**What changed:** Validated malformed counts/flags/lifetimes and bounded aggregate deltas; covered slow-backend retry behavior.
+
+**Design rationale and trade-offs:** A source callback is an evidence boundary. Unknown or internally inconsistent values must not become valid CPU percentages, while already queued frame bytes remain unchanged.
+
+**Validation:** Malformed snapshot, lifetime, interval and frozen-retry tests passed.
+
+**References:** sdk/src/health/{health,runtime}.c; tests/unit/test_health_capture.c.
+
+## 173. fix(freertos): validate runtime counter width
+
+Commit: `5a74aa083d1a`
+
+**Intent and problem:** Match the provider declaration to the actual kernel counter type.
+
+**What changed:** Reject mismatched32/64-bit declarations and compile against pinned runtime-stats type variants.
+
+**Design rationale and trade-offs:** A width mismatch changes wrap arithmetic even if the same numeric snapshot seems valid. The ABI must describe the actual counter representation.
+
+**Validation:** Actual pinned FreeRTOS tasks/queue/category variants and32/64runtime-source compiles passed.
+
+**References:** configRUN_TIME_COUNTER_TYPE and FreeRTOS11.1 public runtime APIs.
+
+## 174. test(sdk): select event suites by category
+
+Commit: `eb43006a0715`
+
+**Intent and problem:** Run health-only verification without asking filtered application events to behave as enabled trace.
+
+**What changed:** Conditionally disabled seven suites that specifically exercise application recording budgets when category1 is absent.
+
+**Design rationale and trade-offs:** Keep those suites active in minimal/trace and retain health/provider/core transport checks in health-only mode. This changes test applicability, not feature behavior.
+
+**Validation:** Minimal event suites passed; health-only focused suites passed with explicit disabled test accounting.
+
+**References:** tests/unit/CMakeLists.txt category selection; RTOSTWIN_CATEGORY_APPLICATION.
+
+## 175. fix(sdk): invalidate stale health on context changes
+
+Commit: `f9e8a6abc032`
+
+**Intent and problem:** Stop cached runtime/watermark evidence from surviving incompatible clock/source/lifetime contexts.
+
+**What changed:** Invalidate pending unencoded health and cache stamps on epoch, rate, width and idle identity changes.
+
+**Design rationale and trade-offs:** READY/IN_FLIGHT bytes stay immutable; unencoded evidence can be discarded when its context is no longer current. The later provider generation fix also restarts partial source scans.
+
+**Validation:** Context-change and pending-body regressions failed before fix and passed afterward.
+
+**References:** sdk/src/health/health.c; clock epoch/pause lifecycle.
+
+## 176. test(sdk): cover enabled health profile selection
+
+Commit: `043018538b3b`
+
+**Intent and problem:** Replace obsolete tests expecting health to be unavailable now that the real bundle exists.
+
+**What changed:** Assert enabled health/default category selection and continue rejecting unavailable flight/reserved bits.
+
+**Design rationale and trade-offs:** Tests must distinguish an implemented bundle from a future profile without weakening unknown-setting diagnostics.
+
+**Validation:** Focused profile selection9/9 passed; full pre-review checkpoint403Python tests passed with1Windows privilege skip.
+
+**References:** tests/integration/test_profile_selection.py; CLI configuration validation.
+
+## 177. fix(host): require fresh health context after loss
+
+Commit: `864ba3a0855a`
+
+**Intent and problem:** Prevent SESSION alone from reviving stale object/build context after CRC loss or a dropped map.
+
+**What changed:** Track fresh SESSION, complete BUILD and complete MAP independently; identical transaction replay requires all verified chunks before health trust returns. Added gap/CRC/LOSS/epoch/lost-map and partial replay regressions.
+
+**Design rationale and trade-offs:** Retained objects are useful historical evidence, not proof of the current map. Health recovers only after fresh context and two healthy anchors; existing conservative event/schedule recovery stays intact.
+
+**Validation:** RED reproduced SESSION-only false recovery; targeted state/recovery/package41tests passed after both fixes. Independent scoped re-review marks finding ADDRESSED and spec/quality PASS.
+
+**References:** host/cli/src/rtostwin_cli/state.py; A5-2 fresh-context requirement and v2 atomic replay.
+
+## 178. fix(freertos): restart scans after health context breaks
+
+Commit: `b7628aa083f3`
+
+**Intent and problem:** Prevent partial stack scans and saved source handles from crossing health epoch/pause/session invalidation.
+
+**What changed:** Added nonzero context-generation query, pre/post-step validation and restart, real130word scan epoch/pause regression, stale-session-before-read test and canonical health-header rulev3.
+
+**Design rationale and trade-offs:** A new timestamp cannot make old prefix reads fresh. Restarting on a context generation change preserves bounded64word steps and consistent evidence. Feature-off generation stays zero and old worker-v1 packages remain accepted under their exact rule.
+
+**Validation:** Actual multi-step provider2/2, focused health4/4 and feature-off1/1 passed. Targeted Python/Arm41tests passed; independent scoped re-review marks both original findings addressed with no new blockers.
+
+**References:** sdk/adapters/freertos/src/health.c; rtostwin_health_context_generation; host canonical header rulev3.
+
+## 179. test(uplink): respect health-only event filtering
+
+Commit: `pending: test(uplink): respect health-only event filtering`
+
+**Intent and problem:** Keep transport conformance applicable when a selected health-only profile deliberately filters application events.
+
+**What changed:** Assert NOT_READY for unknown-clock application recording only when that category is compiled; assert successful filtering otherwise. All ownership/refusal/deferred completion checks remain enabled in both profiles.
+
+**Design rationale and trade-offs:** Filtering is intentional and is not recorder failure. Disabling the entire uplink suite would lose useful transport coverage, so only the category-dependent expectation changes.
+
+**Validation:** Health-only uplink initially failed the old application-event expectation; both health and minimal focused selections now pass2/2. Full minimal45/45 and health42applicable suites pass;7application-only health suites remain explicitly disabled.
+
+**References:** tests/unit/test_uplink.c; recorder.c filtering contract; approved A5 profile/category behavior.
 

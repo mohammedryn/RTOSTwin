@@ -69,7 +69,11 @@ int main(void)
     assert(rtostwin_uplink_tx_start(frame, RTOSTWIN_FRAME_BYTES + 1u) == RTOSTWIN_STATUS_INVALID);
     assert(rtostwin_start() == RTOSTWIN_STATUS_OK);
     before = calls;
+#if (RTOSTWIN_COMPILED_CATEGORIES & RTOSTWIN_CATEGORY_APPLICATION) != 0u
     assert(rtostwin_record(0x8000u, 1u, 2u) == RTOSTWIN_STATUS_NOT_READY); /* Unknown clock. */
+#else
+    assert(rtostwin_record(0x8000u, 1u, 2u) == RTOSTWIN_STATUS_OK); /* Intentional filtering. */
+#endif
     assert(calls == before); /* Recording cannot invoke an uplink. */
     assert(rtostwin_transfer_queue(frame, sizeof(frame), 2u) == RTOSTWIN_STATUS_OK);
     response = RTOSTWIN_STATUS_BUSY;
