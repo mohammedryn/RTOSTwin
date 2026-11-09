@@ -287,3 +287,13 @@ if(RTOSTWIN_TEST_HEALTH_CATEGORY)
   target_compile_options(rtostwin_freertos_health PRIVATE -Wall -Wextra -Werror -UNDEBUG)
   add_test(NAME rtostwin_freertos_health COMMAND rtostwin_freertos_health)
 endif()
+
+# These suites explicitly exercise application event recording and budgets.
+# Health-only profiles select none of that category; their behavior is covered
+# by rtostwin_health_wire and the health-only C-to-host integration fixture.
+math(EXPR RTOSTWIN_TEST_APPLICATION_CATEGORY "${RTOSTWIN_COMPILED_CATEGORIES} & 1")
+if(NOT RTOSTWIN_TEST_APPLICATION_CATEGORY)
+  set_tests_properties(rtostwin_recorder rtostwin_overflow rtostwin_preemption
+    rtostwin_record_epochs rtostwin_metadata rtostwin_poll rtostwin_example_service
+    PROPERTIES DISABLED TRUE)
+endif()
