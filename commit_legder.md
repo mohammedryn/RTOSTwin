@@ -2093,7 +2093,7 @@ Commit: `5456db0000a9`
 
 ## 150. feat(uplink): submit frames through application connections
 
-Commit: `pending: feat(uplink): submit frames through application connections`
+Commit: `f2ecc2e4b814`
 
 **Intent and problem:** Let an existing application connection carry complete SDK frames without adding a network stack or waiting in recording hooks.
 
@@ -2104,4 +2104,18 @@ Commit: `pending: feat(uplink): submit frames through application connections`
 **Validation:** TDD configure initially failed on absent adapter. Two focused native suites pass, full minimal CTest38/38 passes, pinned Arm13.3.1 M0+ strict compilation passes. Independent scoped spec and code-quality review both PASS. graphify update completed; git diff --check clean. A mistakenly rerun P0-only --migration-freeze check correctly rejects already-approved A1 behavior changes; current repository checks run without that historical flag.
 
 **References:** Approved implementation plan A6-2 and PRD transport ownership contract; sdk/include/rtostwin/port.h and sdk/src/core/transfer.c; docs/guides/application-uplink.md. No external code copied.
+
+## 151. feat(rtt): add dedicated nonblocking frame transport
+
+Commit: `pending: feat(rtt): add dedicated nonblocking frame transport`
+
+**Intent and problem:** Carry complete SDK frames through a reserved SEGGER RTT up-channel without waiting or truncating a frame.
+
+**What changed:** Added versioned RTT configuration, one-time dedicated static ring ownership, application-port binding and fake/core conformance test. Pinned external SEGGER V8.58.0 dependency and taught repository checks its external header.
+
+**Design rationale and trade-offs:** Official WriteSkipNoLock returns a boolean complete-copy result. A dedicated exclusive writer permits the payload copy outside the SDK mask; a full ring preserves exact SDK retry bytes. Configuration cannot erase unread data after success. No new task, heap, protocol or network stack; upstream source stays external.
+
+**Validation:** TDD missing source RED, focused RTT conformance passed and full minimal native39/39 passed. Real upstream host execution and seven Arm links8/8 passed. Independent initial and expanded spec/code-quality reviews PASS. Repository preservation/path checks and whitespace pass. Physical probe/cache/timing evidence remains open.
+
+**References:** Approved A6-2; official SEGGER RTT commit4d8feab3150f86f37a9d323ddc88d6cdf5673072 RTT/SEGGER_RTT.c WriteSkipNoLock and LICENSE.md; SDK port ownership and transfer.c.
 

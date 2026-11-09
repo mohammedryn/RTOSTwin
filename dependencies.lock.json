@@ -18,6 +18,15 @@
   },
   "sources": [
     {
+      "name": "SEGGER RTT",
+      "version": "8.58.0",
+      "repository": "https://github.com/SEGGERMicro/RTT.git",
+      "tag": "V8.58.0",
+      "commit": "4d8feab3150f86f37a9d323ddc88d6cdf5673072",
+      "license": "SEGGER source redistribution license; retain upstream LICENSE.md",
+      "use": "Optional dedicated nonblocking RTT transport; not bundled in core archives"
+    },
+    {
       "name": "FreeRTOS-Kernel",
       "version": "11.1.0",
       "repository": "https://github.com/FreeRTOS/FreeRTOS-Kernel.git",

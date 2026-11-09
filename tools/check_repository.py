@@ -89,7 +89,7 @@ def main() -> int:
                 if field == "includes": include_dirs.add(p)
     include_dirs.add(ROOT / "sdk/compat/v1")
     include_dirs.add(ROOT / "sdk/src")  # Modern target's private include root.
-    external_headers = {"FreeRTOS.h", "task.h", "queue.h", "stm32f4xx_hal.h"}
+    external_headers = {"FreeRTOS.h", "task.h", "queue.h", "stm32f4xx_hal.h", "SEGGER_RTT.h"}
     code_files = [p for name in ("sdk", "tests/legacy_c", "examples/legacy") for p in (ROOT / name).rglob("*") if p.suffix in (".c", ".h")]
     for p in code_files:
         for include in re.findall(r'^\s*#\s*include\s*"([^"]+)"', p.read_text(encoding="utf-8"), flags=re.M):

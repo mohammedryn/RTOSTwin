@@ -209,3 +209,12 @@ target_include_directories(rtostwin_uplink_exhaustion PRIVATE ${PROJECT_SOURCE_D
 target_compile_definitions(rtostwin_uplink_exhaustion PRIVATE RTOSTWIN_UPLINK_TRANSFER_ID_MAX=2)
 target_compile_options(rtostwin_uplink_exhaustion PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_uplink_exhaustion COMMAND rtostwin_uplink_exhaustion)
+
+add_executable(rtostwin_rtt test_rtt.c ${PROJECT_SOURCE_DIR}/sdk/ports/rtt/rtt.c
+  ${PROJECT_SOURCE_DIR}/sdk/ports/application/port.c)
+target_link_libraries(rtostwin_rtt PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_rtt PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src
+  ${PROJECT_SOURCE_DIR}/sdk/ports/rtt ${CMAKE_CURRENT_SOURCE_DIR}/fakes/rtt)
+target_compile_definitions(rtostwin_rtt PRIVATE RTOSTWIN_APPLICATION_HEADER="rtt_bindings.example.h")
+target_compile_options(rtostwin_rtt PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_rtt COMMAND rtostwin_rtt)
