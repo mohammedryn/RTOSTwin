@@ -1897,7 +1897,7 @@ Commit: `776a958b7aad`
 
 ## 136. docs(sdk): explain reviewed profile source selection
 
-Commit: `pending: docs(sdk): explain reviewed profile source selection`
+Commit: `5fe676e4ccc8`
 
 **Intent and problem:** Record the real disabled/minimal/trace implementation and its reviewed compatibility correction without claiming unavailable bundles or hardware certification.
 
@@ -1908,4 +1908,32 @@ Commit: `pending: docs(sdk): explain reviewed profile source selection`
 **Validation:** Independent review round1 corrected the legacy exception; scoped re-review passes spec and quality. Integrated312Python/1Windows symlink skip,34minimal/38trace/12disabled native suites, actual M0+/M4 disabled/minimal/trace links and20source files/0allocation findings pass. Minimal5334/4878flash and968static bytes remain synthetic results.394original/262immutable/76link checks and graph refresh pass. Only CMake append conflict was resolved by retaining both example-service and capacity suites; both execute successfully. Protocol-stack remediation is separate ongoing work, not counted complete.
 
 **References:** [Current progress](docs/reports/portable-sdk-progress.md); [Profile policy](docs/guides/profiles.md); [Actual linked verifier](tools/verify_profiles.py); [Package inspection](host/cli/src/rtostwin_cli/manifest.py).
+
+## 137. fix(protocol): reduce preparation compiler frame
+
+Commit: `c3ba16d1a401`
+
+**Intent and problem:** Remove unnecessary overlapping protocol temporaries after a real M0+ compiler path exceeded the caller-stack release target.
+
+**What changed:** Share SESSION/LOSS/EVENT payload workspace in a local union, pass caller workspace to the private session helper and re-peek the original event head after loss sampling. Abort without consuming if that defensive read fails or changes epoch. Add an actual linked compiler-frame regression with a160-byte local preparation limit.
+
+**Design rationale and trade-offs:** Mutually exclusive selected frame types do not need simultaneous payload storage. A local workspace saves caller stack without spending scarce static RAM or making pure encoders nonreentrant. A bounded extra peek preserves original epoch/timestamp evidence and accepted-frame ownership. This pulls a measured compiler issue forward from R1; it does not certify runtime stack.
+
+**Validation:** Actual pinned M0+ test first failed at200bytes and passed at152; M4prepare144. Static remains968bytes; flash5358/4906,24/28bytes higher. Partial nested encoder path296to248bytes excludes otherport/library/IRQ costs. Parent313Python/1skip,34minimal/38trace native,7Armconsumerlinks,8WSLsanitizers and actual M0+/M4 profile budgets pass. Independent spec/quality review passes; two minor coverage observations are retained for final review: defensive re-peek/LOSS injection and explicit test-environment compiler pinning.
+
+**References:** [Serialized preparation](sdk/src/protocol/metadata.c); [Actual compiler regression](tests/integration/test_protocol_stack.py); [Resource separation](docs/guides/profiles.md); [Measured release target](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
+
+## 138. docs(sdk): record protocol stack preparation evidence
+
+Commit: `pending: docs(sdk): record protocol stack preparation evidence`
+
+**Intent and problem:** Keep current resource results and the remaining runtime-stack gate clear after the localized compiler-stack improvement.
+
+**What changed:** Record the focused fix and its trade-offs in the requested ledger; update compiled flash/frame sizes and fresh integrated verification status while retaining hardware limits.
+
+**Design rationale and trade-offs:** A smaller per-function compiler frame and a partial call-path sum are useful optimization evidence, but neither proves whole runtime stack use. The status now states both the improvement and what still must be measured. Worker/health and the remaining SDK additions continue independently.
+
+**Validation:** Fresh root313Python/1skip,34minimal/38trace native,7actualArmarchive/install/consumer links,8actualWSLsanitizer suites and controlled M0+/M4 resource images pass. Disabled12/12 was verified before the non-disabled-only stack change. Repository394original/262immutable/76active links and graph refresh pass. No hardware claim or release target relaxation.
+
+**References:** [Current progress](docs/reports/portable-sdk-progress.md); [Linked verifier](tools/verify_profiles.py); [Protocol resource regression](tests/integration/test_protocol_stack.py).
 
