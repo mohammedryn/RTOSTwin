@@ -31,6 +31,24 @@ def _inputs():
     return {path.relative_to(ROOT).as_posix():hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(set(files))}
 
 
+def _compiler_frames(destination, symbols):
+    """Compiler function frames only; no caller/callee/IRQ high-water inference."""
+    linked={line.split()[-1] for line in symbols.splitlines() if line.split()}
+    frames={}
+    for path in sorted(destination.rglob("*.su")):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if not line.strip(): continue
+            location,size,qualifier=line.rsplit("\t",2)
+            name=location.rsplit(":",1)[-1]
+            if name not in linked: continue
+            value={"bytes":int(size),"qualifier":qualifier}
+            if value["bytes"]<0: raise ValueError("Negative compiler frame size")
+            if name in frames and frames[name]!=value:
+                raise ValueError("Ambiguous compiler stack data for "+name)
+            frames[name]=value
+    return frames
+
+
 def verify(toolchain_bin, output, cpus=("cortex-m0plus","cortex-m4"), *, max_flash_bytes=6144, max_static_ram_bytes=1024):
     if any(type(limit) is not int or limit<=0 for limit in (max_flash_bytes,max_static_ram_bytes)):
         raise ValueError("Profile budgets must be positive integers")
@@ -58,6 +76,7 @@ def verify(toolchain_bin, output, cpus=("cortex-m0plus","cortex-m4"), *, max_fla
                   "-DCMAKE_TOOLCHAIN_FILE="+str(ROOT/"cmake/toolchains/arm-none-eabi.cmake"),
                   "-DRTOSTWIN_TOOLCHAIN_BIN="+str(toolchain_bin),"-DRTOSTWIN_CPU="+cpu,
                   "-DRTOSTWIN_RECORD_CAPACITY=16","-DRTOSTWIN_FRAME_BYTES=128","-DRTOSTWIN_COMPILED_CATEGORIES=1",
+                  "-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF",
                   "-DRTOSTWIN_BUILD_FREERTOS_ADAPTER=OFF","-DRTOSTWIN_BUILD_LEGACY_COMPAT=OFF",
                   "-DCMAKE_BUILD_TYPE=MinSizeRel","-DRTOSTWIN_PROFILE_CASE="+case])
             _run([cmake,"--build",destination])
@@ -76,7 +95,8 @@ def verify(toolchain_bin, output, cpus=("cortex-m0plus","cortex-m4"), *, max_fla
                 if actual["static_and_retained_ram_bytes"]>max_static_ram_bytes:
                     raise RuntimeError(f"Minimal image exceeds configured static RAM budget: {actual['static_and_retained_ram_bytes']} > {max_static_ram_bytes}")
             row["cases"][case]={"elf":str(images[case]),"elf_sha256":hashlib.sha256(images[case].read_bytes()).hexdigest(),
-                                "resources":resource,"defined_sdk_symbols":[line.split()[-1] for line in symbols.splitlines() if "rtostwin" in line.lower()]}
+                                "resources":resource,"compiler_frames":_compiler_frames(images[case].parent,symbols),
+                                "defined_sdk_symbols":[line.split()[-1] for line in symbols.splitlines() if "rtostwin" in line.lower()]}
         report["targets"].append(row)
     if _inputs()!=before: raise RuntimeError("Profile inputs changed during verification")
     output.mkdir(parents=True,exist_ok=True)

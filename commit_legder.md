@@ -1337,7 +1337,7 @@ Commit: `994df76518f1`
 
 ## 96. test(profiles): measure disabled macros and minimal linked consumers
 
-Commit: `pending: test(profiles): measure disabled macros and minimal linked consumers`
+Commit: `382200775a7f`
 
 **Intent and problem:** Make argument-elision and the initial minimal resource limits observable in actual linked Arm images.
 
@@ -1348,4 +1348,18 @@ Commit: `pending: test(profiles): measure disabled macros and minimal linked con
 **Validation:** Real images show zero SDK code/storage/symbols for macro-disabled consumers. Minimal M0+ flash5360B/static968B and M4flash4900B/static968B satisfy this synthetic fixture limits. A budget regression failed when no rejection occurred, then passed for both flash and RAM. FullPython245passed/one skip before final provenance fields, targeted4/4after; native29/29 and repository checks pass.
 
 **References:** [Profile guide](docs/guides/profiles.md); [Reproducible verifier](tools/verify_profiles.py); [Consumer sources](tests/integration/profiles/consumer.c); [ELF accounting](tools/measure_resources.py).
+
+## 97. feat(audit): separate compiler stack estimates from measured stack
+
+Commit: `pending: feat(audit): separate compiler stack estimates from measured stack`
+
+**Intent and problem:** Expose compiler frame information for optimization without presenting it as runtime stack proof.
+
+**What changed:** Collect GCC stack-usage files for linked profile symbols, reject ambiguous/negative data and retain qualifier/byte counts separately from unmeasured caller-stack fields. Disable LTO for this controlled fixture and add the linked budget verifier to Arm CI.
+
+**Design rationale and trade-offs:** A per-function compiler frame excludes callees, library/interrupt work and context frames. Keeping the categories separate prevents a small local estimate from incorrectly passing the 256-byte measured stack requirement.
+
+**Validation:** The new real-image test first failed because compiler_frames was absent. Allfiveprofile tests now pass, including linked frame presence, zero SDK bytes and both explicit budget failures. Full Python246passed/one Windows privilege skip, native29/29 and repository checks pass. Remote CI is configured, not executed.
+
+**References:** [Compiler/report separation](docs/guides/profiles.md); [Verifier](tools/verify_profiles.py); [Actual frame regression](tests/cli/test_profiles.py); [Release stack requirement](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
 

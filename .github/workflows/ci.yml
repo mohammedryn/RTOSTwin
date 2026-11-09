@@ -68,3 +68,5 @@ jobs:
           echo "$RUNNER_TEMP/rtostwin-arm/arm-gnu-toolchain-13.3.rel1-x86_64-arm-none-eabi/bin" >> "$GITHUB_PATH"
       - name: Compile, install and link seven target packages
         run: python tools/verify_cross_builds.py --toolchain-bin "$ARM_GCC_BIN"
+      - name: Verify disabled instrumentation and minimal linked budgets
+        run: python tools/verify_profiles.py --toolchain-bin "$ARM_GCC_BIN"

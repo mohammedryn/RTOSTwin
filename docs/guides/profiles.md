@@ -36,5 +36,8 @@ dummy uplink. It has no device startup/vector table and is never flashed. The
 report leaves runtime caller stack, allocation interposition, RTOS storage,
 physical backend cost, CPU and interrupt timing unmeasured. Compiler stack-usage
 files can guide optimization but cannot replace measured stack high-water marks.
+The JSON report includes available per-function compiler frames for linked
+symbols; those exclude called functions and interrupt/context frames, and are
+never relabeled as measured total caller stack.
 The [release workload](../superpowers/specs/2026-11-08-portable-sdk-prd-design.md)
 still requires real 60-second captures and the declared hardware/stack budgets.

@@ -29,6 +29,7 @@ def images(tmp_path_factory):
     output["verify"]=module.verify
     output["root"]=base
     output["compiler"]=compiler
+    output["report"]=report
     return output
 
 
@@ -63,3 +64,11 @@ def test_default_minimal_has_no_health_worker_panic_or_object_registry(images):
 def test_configured_profile_budget_cannot_silently_pass(images,budget):
     with pytest.raises(RuntimeError,match="exceeds configured"):
         images["verify"](images["compiler"].parent,images["root"],cpus=("cortex-m0plus",),**{budget:1})
+
+
+def test_compiler_frame_estimates_do_not_claim_measured_stack(images):
+    case=images["report"]["targets"][0]["cases"]["minimal"]
+    assert case["compiler_frames"]["rtostwin_poll"]["bytes"]>0
+    assert case["compiler_frames"]["rtostwin_protocol_prepare"]["bytes"]>0
+    assert case["resources"]["incremental_caller_stack_bytes"] is None
+    assert not images["report"]["runtime_stack_measured"]
