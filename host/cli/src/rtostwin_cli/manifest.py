@@ -70,6 +70,8 @@ def _configuration(identity):
         raise ManifestError('Invalid normalized configuration schema')
     for section, fields in shapes.items():
         actual = set(normalized[section])
+        if section == 'sdk' and normalized['build']['profile'] != 'minimal':
+            fields = fields | {'object_capacity'}
         if actual != fields and not (section == 'sdk' and actual == fields | {'object_capacity'}):
             raise ManifestError(f'Invalid normalized {section} fields')
         for value in normalized[section].values():
@@ -283,11 +285,17 @@ def inspect_artifact(path: Path) -> BuildManifest:
                     not inputs['dependency_files']):
                 raise ManifestError('Unsupported FreeRTOS dependency provenance')
         header = (path.parent / 'install/include/rtostwin/build_config.h').read_text(encoding='utf-8')
+        # Only old schema-1 minimal packages lack both guards and the optional field.
+        # A partial or malformed modern header is not a legacy header.
+        guard_declarations = re.findall(r'^\s*#\s*define\s+RTOSTWIN_(?:OBJECT_CAPACITY|PROFILE)\b', header, re.MULTILINE)
+        legacy_minimal = (config.profile == 'minimal' and
+                          'object_capacity' not in identity['configuration']['sdk'] and
+                          not guard_declarations)
         for key in ('record_capacity', 'frame_bytes', 'compiled_categories', 'object_capacity', 'profile'):
             found = re.search(r'^#define RTOSTWIN_' + key.upper() + r'\s+(\d+)u?\s*$', header, re.MULTILINE)
             expected = {'minimal': 0, 'disabled': 1, 'trace': 2}[config.profile] if key == 'profile' else getattr(config, key)
-            if found is None and key in ('object_capacity', 'profile') and expected == (32 if key == 'object_capacity' else 0):
-                continue  # Prior schema-1 minimal packages predate these guards.
+            if found is None and key in ('object_capacity', 'profile') and legacy_minimal:
+                continue
             if found is None or int(found[1]) != expected:
                 raise ManifestError(f'Generated header does not match configuration: {key}')
         return BuildManifest(data)

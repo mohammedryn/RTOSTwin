@@ -105,7 +105,7 @@ def test_dependency_output_overlap_rejected_before_any_command_or_write(tmp_path
         build_sdk(config, output)
     assert set(tmp_path.rglob('*')) == before
 
-@pytest.mark.parametrize('profile,capacity', [('disabled',32),('trace',2)])
+@pytest.mark.parametrize('profile,capacity', [('disabled',32),('trace',32),('trace',2)])
 def test_actual_profile_build_and_inspect(tmp_path,profile,capacity):
     import os
     from rtostwin_cli.config import ProjectConfig
@@ -119,4 +119,5 @@ def test_actual_profile_build_and_inspect(tmp_path,profile,capacity):
     result=build_sdk(config,tmp_path/'output')
     inspected=inspect_artifact(tmp_path/'output')
     assert result.data['identity']['configuration']==config.normalized()
+    assert result.data['identity']['configuration']['sdk']['object_capacity']==capacity
     assert inspected.data['identity']['config_fingerprint']==config.config_fingerprint

@@ -121,3 +121,11 @@ def test_profile_defaults_and_object_capacity(tmp_path, profile, categories):
 def test_profile_invalid_combinations(tmp_path, profile, sdk):
     from rtostwin_cli.config import load_config, validate_config
     assert not validate_config(load_config(write_config(tmp_path,build=f'profile="{profile}"',sdk=sdk))).ok
+
+
+@pytest.mark.parametrize('profile', ['trace', 'disabled'])
+def test_nonminimal_default_object_capacity_is_normalized(tmp_path, profile):
+    from rtostwin_cli.config import load_config
+    config=load_config(write_config(tmp_path,build=f'profile="{profile}"'))
+    assert config.object_capacity==32
+    assert config.normalized()['sdk']['object_capacity']==32

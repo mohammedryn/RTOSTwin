@@ -234,3 +234,82 @@ def test_normalized_optional_object_capacity_remains_strict(change):
     config['sdk'].update(change)
     with pytest.raises(ManifestError):
         _configuration({'configuration':config,'abi_version':1,'config_fingerprint':1153871760})
+
+def _repackage_with_configuration(tmp_path, profile, *, omit_capacity=False, include_capacity=False, missing_guards=()):
+    from rtostwin_cli.config import ProjectConfig, canonical_bytes
+    from rtostwin_cli.manifest import digest_object
+    package(tmp_path)
+    categories={'minimal':1,'disabled':0,'trace':15}[profile]
+    config=ProjectConfig(path=tmp_path/'p', name='fixture', source=tmp_path, cpu='cortex-m4',
+                         profile=profile, compiled_categories=categories)
+    normalized=config.normalized()
+    if omit_capacity:
+        normalized['sdk'].pop('object_capacity',None)
+    if include_capacity:
+        normalized['sdk']['object_capacity']=32
+    inputs_path=tmp_path/'inputs.json'
+    inputs=json.loads(inputs_path.read_text())
+    inputs['configuration']=normalized
+    inputs_path.write_bytes(canonical_bytes(inputs)+b'\n')
+    header=tmp_path/'install/include/rtostwin/build_config.h'
+    fields={'RECORD_CAPACITY':16,'FRAME_BYTES':128,'COMPILED_CATEGORIES':categories,
+            'OBJECT_CAPACITY':32,'PROFILE':{'minimal':0,'disabled':1,'trace':2}[profile]}
+    header.write_text(''.join(f'#define RTOSTWIN_{key} {value}u\n' for key,value in fields.items() if key not in missing_guards))
+    path=tmp_path/'manifest.json'; data=json.loads(path.read_text())
+    identity=data['identity']; identity['configuration']=normalized
+    identity['config_digest']=digest_object(normalized)
+    identity['config_fingerprint']=config.config_fingerprint
+    for member in ('inputs.json','install/include/rtostwin/build_config.h'):
+        data['files'][member]=hashlib.sha256((tmp_path/member).read_bytes()).hexdigest()
+    data['sdk_artifact_id']=digest_object({'identity':identity,'files':data['files']})
+    path.write_text(json.dumps(data))
+    return path
+
+
+@pytest.mark.parametrize('profile', ['trace','disabled'])
+def test_nonminimal_inspection_rejects_rehashed_missing_object_field(tmp_path,profile):
+    from rtostwin_cli.manifest import ManifestError, inspect_artifact
+    path=_repackage_with_configuration(tmp_path,profile,omit_capacity=True)
+    with pytest.raises(ManifestError,match='normalized sdk'):
+        inspect_artifact(path)
+
+
+@pytest.mark.parametrize('profile', ['trace','disabled'])
+def test_nonminimal_inspection_rejects_rehashed_missing_object_guard(tmp_path,profile):
+    from rtostwin_cli.manifest import ManifestError, inspect_artifact
+    path=_repackage_with_configuration(tmp_path,profile,missing_guards=('OBJECT_CAPACITY',))
+    with pytest.raises(ManifestError,match='header'):
+        inspect_artifact(path)
+
+
+@pytest.mark.parametrize('missing', [('OBJECT_CAPACITY',),('PROFILE',)])
+def test_minimal_inspection_rejects_partial_legacy_guard_pair(tmp_path,missing):
+    from rtostwin_cli.manifest import ManifestError, inspect_artifact
+    path=_repackage_with_configuration(tmp_path,'minimal',missing_guards=missing)
+    with pytest.raises(ManifestError,match='header'):
+        inspect_artifact(path)
+
+
+def test_minimal_inspection_accepts_both_current_guards(tmp_path):
+    from rtostwin_cli.manifest import inspect_artifact
+    inspect_artifact(_repackage_with_configuration(tmp_path,'minimal'))
+
+
+def test_minimal_current_capacity_field_cannot_use_legacy_header(tmp_path):
+    from rtostwin_cli.manifest import ManifestError, inspect_artifact
+    path=_repackage_with_configuration(tmp_path,'minimal',include_capacity=True,missing_guards=('OBJECT_CAPACITY','PROFILE'))
+    with pytest.raises(ManifestError,match='header'):
+        inspect_artifact(path)
+
+
+def test_minimal_malformed_guards_cannot_masquerade_as_legacy(tmp_path):
+    from rtostwin_cli.manifest import ManifestError, inspect_artifact, digest_object
+    path=_repackage_with_configuration(tmp_path,'minimal',missing_guards=('OBJECT_CAPACITY','PROFILE'))
+    header=tmp_path/'install/include/rtostwin/build_config.h'
+    header.write_text(header.read_text()+'#define RTOSTWIN_OBJECT_CAPACITY invalid\n#define RTOSTWIN_PROFILE invalid\n')
+    data=json.loads(path.read_text())
+    data['files']['install/include/rtostwin/build_config.h']=hashlib.sha256(header.read_bytes()).hexdigest()
+    data['sdk_artifact_id']=digest_object({'identity':data['identity'],'files':data['files']})
+    path.write_text(json.dumps(data))
+    with pytest.raises(ManifestError,match='header'):
+        inspect_artifact(path)
