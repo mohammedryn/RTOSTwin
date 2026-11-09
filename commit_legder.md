@@ -1365,7 +1365,7 @@ Commit: `741bb9304b2a`
 
 ## 98. fix(protocol): preserve scheduler schema bytes on checkout
 
-Commit: `pending: fix(protocol): preserve scheduler schema bytes on checkout`
+Commit: `fe5fcceeb785`
 
 **Intent and problem:** Keep the independently frozen scheduler-schema digest valid in fresh Windows checkouts and task integration.
 
@@ -1373,7 +1373,21 @@ Commit: `pending: fix(protocol): preserve scheduler schema bytes on checkout`
 
 **Design rationale and trade-offs:** The isolated original file retained LF after authoring, but cherry-pick applied normal Windows CRLF conversion because the original policy matched only v2.md. The raw-byte regression exposed this integration gap; an explicit v2 document pattern makes the receipt portable while preserving historical v1 attributes.
 
-**Validation:** Integrated full suite initially reported261passed/1failed/1skip solely on the schema2 raw digest. After the checkout correction the focused freeze test passes, and394path/262immutable/77link checks pass. Native integrated31/31 had already passed; full combined rerun follows.
+**Validation:** Integrated full suite initially reported261passed/1failed/1skip solely on the schema2 raw digest. The corrected raw bytes match the receipt. The first focused pytest command failed during CLI import collection; the following standalone-test commit records its fix and actual green result. The394path/262immutable/77link checks and native integrated31/31 passed; full combined rerun follows.
 
 **References:** [Schema2 freeze](protocol/v2/fixtures/freeze.json); [Checkout policy](.gitattributes); [Scheduler schema](docs/protocol/v2-record-schema-2.md).
+
+## 99. test(host): make schedule checks independently runnable
+
+Commit: `pending: test(host): make schedule checks independently runnable`
+
+**Intent and problem:** Make the documented focused schedule test command work on a clean source checkout without depending on test collection order.
+
+**What changed:** Resolve the local CLI source root explicitly before importing schedule/wire helpers and correct the prior checkout-entry validation wording.
+
+**Design rationale and trade-offs:** The full suite happened to add the CLI path through other test modules. A targeted command must establish its own source import path. This changes test setup only; runtime and frozen wire bytes remain unchanged.
+
+**Validation:** The initial focused command failed with ModuleNotFoundError. After setup correction all9standalone schedule/schema tests pass, and an independent raw SHA comparison confirms every schema2 receipt entry. Native integration31/31 had passed; full combined rerun is required after the corrected checkout.
+
+**References:** [Standalone schedule tests](tests/integration/test_schedule_reconstruction.py); [Frozen schema2 receipt](protocol/v2/fixtures/freeze.json).
 

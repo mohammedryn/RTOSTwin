@@ -1,7 +1,9 @@
 """Frozen schema-2 event vectors and schema-1 rejection."""
 import json
+import sys
 import struct
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'host/cli/src'))
 from rtostwin_cli.wire import decode_stream, validate_payload, DecodeLimits
 
 ROOT = Path(__file__).resolve().parents[2]
