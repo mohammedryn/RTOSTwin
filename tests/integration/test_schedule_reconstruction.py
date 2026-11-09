@@ -85,3 +85,11 @@ def test_apply_frame_reconstruction_invalidates_on_device_loss():
     later=struct.pack('<HHQIHHII',1,2,40,3,0x1000,0,7,2)
     apply(3,5,40,later)
     assert ('ready',7,30,40) not in state.schedule.intervals
+
+
+def test_schema2_freeze_receipt_matches_contract_files():
+    import hashlib
+    receipt=json.loads((ROOT/'protocol/v2/fixtures/freeze.json').read_text())['record_schema_2']
+    assert receipt['authored_before_codec_changes']
+    for name, expected in receipt['sha256'].items():
+        assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==expected

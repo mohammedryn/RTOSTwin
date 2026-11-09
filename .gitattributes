@@ -10,3 +10,4 @@ protocol/v1/wire_format.h -text
 /tools/*.sh text eol=lf
 /docs/protocol/v2.md text eol=lf
 /protocol/v2/** text eol=lf
+/docs/protocol/v2-record-schema-2.md text eol=lf
