@@ -18,6 +18,10 @@ rtostwin_status_t rtostwin_stop(void);
 /* Application IDs 0x8000..0xffff; task/ordinary IRQ contexts respectively. */
 rtostwin_status_t rtostwin_record(uint16_t id, uint32_t arg0, uint32_t arg1);
 rtostwin_status_t rtostwin_record_isr(uint16_t id, uint32_t arg0, uint32_t arg1);
+/* Task/main-loop only. Queue at most max_records and submit at most one frame;
+ * never wait for completion. Zero budget performs no clock/transport work.
+ * Processed records may remain READY when bytes_submitted is zero/BUSY. */
+rtostwin_poll_result_t rtostwin_poll(uint16_t max_records);
 void rtostwin_tx_complete(bool success);
 void rtostwin_get_stats(rtostwin_stats_t *out);
 

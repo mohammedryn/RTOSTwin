@@ -102,8 +102,18 @@ void rtostwin_transfer_abort(void)
 
 rtostwin_status_t rtostwin_transfer_send(void)
 {
+    uint16_t ignored;
+    return rtostwin_transfer_send_bytes(&ignored);
+}
+
+rtostwin_status_t rtostwin_transfer_send_bytes(uint16_t *accepted_bytes)
+{
     rtostwin_status_t result;
-    uint32_t saved = rtostwin_port_lock();
+    uint16_t length;
+    uint32_t saved;
+    if(accepted_bytes==NULL) return RTOSTWIN_STATUS_INVALID;
+    *accepted_bytes=0u;
+    saved = rtostwin_port_lock();
     unsigned index = s_next; /* Oldest slot, unless only one was queued. */
     if (s_owned >= 0) {
         rtostwin_stats_add(&rtostwin_stats.transport_busy, 1u);
@@ -116,9 +126,11 @@ rtostwin_status_t rtostwin_transfer_send(void)
         return RTOSTWIN_STATUS_NOT_READY;
     }
     s_slots[index].state = IN_FLIGHT;
+    length=s_slots[index].length;
     s_owned = (int)index; /* Publish before backend call: completion can be inline. */
     rtostwin_port_unlock(saved);
-    result = rtostwin_port_tx_start(s_slots[index].bytes, s_slots[index].length);
+    result = rtostwin_port_tx_start(s_slots[index].bytes, length);
+    if(result==RTOSTWIN_STATUS_OK) *accepted_bytes=length;
     if (result != RTOSTWIN_STATUS_OK) {
         saved = rtostwin_port_lock();
         s_owned = -1;

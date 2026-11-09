@@ -12,7 +12,7 @@ sys.path.insert(0,str(ROOT/"host/cli/src"))
 from rtostwin_cli.wire import DecodeLimits, decode_stream
 from rtostwin_cli.state import SessionState, apply_frame
 
-SOURCES=["core/lifecycle.c","core/config.c","core/stats.c","core/clock.c","core/transfer.c",
+SOURCES=["core/lifecycle.c","core/config.c","core/stats.c","core/clock.c","core/transfer.c","core/poll.c",
          "recording/ring.c","recording/recorder.c","protocol/v2_encoder.c","protocol/v2_framer.c","protocol/metadata.c"]
 
 

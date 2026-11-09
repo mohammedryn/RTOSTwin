@@ -7,6 +7,8 @@ extern rtostwin_stats_t rtostwin_stats;
 void rtostwin_stats_add(uint32_t *counter, uint32_t amount);
 bool rtostwin_core_running(void);
 bool rtostwin_core_initialized(void);
+rtostwin_status_t rtostwin_core_service_enter(void);
+void rtostwin_core_service_leave(void);
 uint32_t rtostwin_core_categories(void);
 rtostwin_status_t rtostwin_config_validate(const rtostwin_config_t *config);
 void rtostwin_clock_reset(void);

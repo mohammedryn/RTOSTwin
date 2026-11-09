@@ -58,7 +58,7 @@ int main(int argc, char **argv)
     const rtostwin_config_t config=RTOSTWIN_CONFIG_INIT;
     uint8_t pending[RTOSTWIN_FRAME_BYTES];
     uint32_t now,done=0u;
-    uint16_t pending_bytes=0u,records,bytes;
+    uint16_t pending_bytes=0u;
     unsigned i;
     (void)argv;
     if(argc>1) { failure_scenario(); return 0; }
@@ -77,10 +77,10 @@ int main(int argc, char **argv)
         }
         if(now%1000u==0u) (void)rtostwin_record(0x8001u,now,0u);
         if(now%2000u==0u) {
-            rtostwin_status_t result=rtostwin_protocol_prepare(4u,&records,&bytes);
-            assert(result==RTOSTWIN_STATUS_OK || result==RTOSTWIN_STATUS_FULL || result==RTOSTWIN_STATUS_NOT_READY);
-            assert(records<=4u && bytes<=RTOSTWIN_FRAME_BYTES);
-            if(rtostwin_transfer_send()==RTOSTWIN_STATUS_OK) {
+            rtostwin_poll_result_t result=rtostwin_poll(4u);
+            assert(result.status==RTOSTWIN_STATUS_OK || result.status==RTOSTWIN_STATUS_BUSY || result.status==RTOSTWIN_STATUS_FULL);
+            assert(result.records_processed<=4u && result.bytes_submitted<=RTOSTWIN_FRAME_BYTES);
+            if(result.bytes_submitted!=0u) {
                 assert(pending_bytes==0u && fake_tx_size<=sizeof(pending));
                 pending_bytes=(uint16_t)fake_tx_size;
                 memcpy(pending,fake_tx_data,pending_bytes);

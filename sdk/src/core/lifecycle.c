@@ -3,12 +3,29 @@
 #include "protocol/metadata.h"
 #include <string.h>
 
-static bool s_initialized, s_running;
+static bool s_initialized, s_running, s_service_active;
 static uint32_t s_categories;
 
 bool rtostwin_core_running(void) { return s_running; }
 bool rtostwin_core_initialized(void) { return s_initialized; }
 uint32_t rtostwin_core_categories(void) { return s_categories; }
+
+rtostwin_status_t rtostwin_core_service_enter(void)
+{
+    uint32_t saved=rtostwin_port_lock();
+    rtostwin_status_t result;
+    if(!s_initialized) result=RTOSTWIN_STATUS_NOT_READY;
+    else if(s_service_active) result=RTOSTWIN_STATUS_BUSY;
+    else { s_service_active=true; result=RTOSTWIN_STATUS_OK; }
+    rtostwin_port_unlock(saved); return result;
+}
+
+void rtostwin_core_service_leave(void)
+{
+    uint32_t saved=rtostwin_port_lock();
+    s_service_active=false;
+    rtostwin_port_unlock(saved);
+}
 
 rtostwin_status_t rtostwin_init(const rtostwin_config_t *config)
 {
@@ -16,7 +33,7 @@ rtostwin_status_t rtostwin_init(const rtostwin_config_t *config)
     uint32_t saved;
     if (result != RTOSTWIN_STATUS_OK) return result;
     saved = rtostwin_port_lock();
-    if (s_running || rtostwin_transfer_owned()) {
+    if (s_running || s_service_active || rtostwin_transfer_owned()) {
         rtostwin_port_unlock(saved);
         return RTOSTWIN_STATUS_BUSY;
     }
@@ -35,10 +52,11 @@ rtostwin_status_t rtostwin_start(void)
 {
     uint32_t saved = rtostwin_port_lock();
     rtostwin_status_t result = RTOSTWIN_STATUS_NOT_READY;
-    if (s_initialized) {
+    if (s_initialized && (!s_service_active || s_running)) {
         s_running = true;
         result = RTOSTWIN_STATUS_OK;
     }
+    else if(s_initialized) result=RTOSTWIN_STATUS_BUSY;
     rtostwin_port_unlock(saved);
     return result;
 }
@@ -49,7 +67,7 @@ rtostwin_status_t rtostwin_stop(void)
     rtostwin_status_t result = RTOSTWIN_STATUS_NOT_READY;
     if (s_initialized) {
         s_running = false;
-        result = rtostwin_transfer_owned() ? RTOSTWIN_STATUS_BUSY : RTOSTWIN_STATUS_OK;
+        result = (s_service_active || rtostwin_transfer_owned()) ? RTOSTWIN_STATUS_BUSY : RTOSTWIN_STATUS_OK;
     }
     rtostwin_port_unlock(saved);
     return result;

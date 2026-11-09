@@ -15,4 +15,5 @@ rtostwin_status_t rtostwin_transfer_commit(uint16_t length, uint16_t records);
 void rtostwin_transfer_abort(void);
 rtostwin_status_t rtostwin_transfer_queue(const uint8_t *data, size_t length, uint16_t records);
 rtostwin_status_t rtostwin_transfer_send(void);
+rtostwin_status_t rtostwin_transfer_send_bytes(uint16_t *accepted_bytes);
 #endif

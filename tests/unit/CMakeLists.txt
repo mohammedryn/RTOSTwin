@@ -93,3 +93,8 @@ target_link_libraries(rtostwin_metadata PRIVATE RTOSTwin::rtostwin)
 target_include_directories(rtostwin_metadata PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
 target_compile_options(rtostwin_metadata PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_metadata COMMAND rtostwin_metadata)
+
+add_executable(rtostwin_poll test_poll.c)
+target_link_libraries(rtostwin_poll PRIVATE RTOSTwin::rtostwin)
+target_compile_options(rtostwin_poll PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_poll COMMAND rtostwin_poll)

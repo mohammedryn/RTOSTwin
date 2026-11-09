@@ -1281,7 +1281,7 @@ Commit: `21682e85422a`
 
 ## 92. docs(protocol): record verified codec and replay software gate
 
-Commit: `pending: docs(protocol): record verified codec and replay software gate`
+Commit: `7d7a51eddcc4`
 
 **Intent and problem:** Record the completed local A4-2 software evidence and leave physical and downstream gates explicit.
 
@@ -1292,4 +1292,18 @@ Commit: `pending: docs(protocol): record verified codec and replay software gate
 **Validation:** Integrated Python241passed/one Windows privilege skip; native27/27; seven actual Arm archive/install/consumer links; seven WSL ASan/UBSan suites; frozen v1/v2 digest checks and394path/262immutable preservation checks pass. Model late-join maxima were0.9999s at both frame capacities. Both reference images also compile/link; hardware not executed.
 
 **References:** [Protocol evidence](evidence/portable-sdk/builds/2026-11-09-a4-protocol.json); [Progress](docs/reports/portable-sdk-progress.md); [Producer contract](docs/architecture/protocol-producer.md).
+
+## 93. feat(sdk): expose bounded nonblocking application polling
+
+Commit: `pending: feat(sdk): expose bounded nonblocking application polling`
+
+**Intent and problem:** Provide the public application-driven drain API without creating a mandatory RTOS task or waiting for transport completion.
+
+**What changed:** Add one-frame polling with record-budget and accepted-byte reporting, a reentrant service guard, safe stopped READY draining and lifecycle protection. Route the actual UART service model through the public API and verify C++ linkage.
+
+**Design rationale and trade-offs:** Processed records enter owned READY storage and may differ from the bytes accepted this call. Separating those counts makes BUSY/backpressure truthful. Short saved-mask guards protect transitions; encoding/backend execution remains unmasked, and overlapping polls return instead of blocking.
+
+**Validation:** Initial poll regression failed because the public API was absent. All28native suites pass, including zero budget, record limit, unchanged BUSY retries, inline completion, reentrant calls/lifecycle and stopped draining. Full Python241passed/one Windows privilege skip; actual public-API recovery model14/14passes. Eight actual WSL ASan/UBSan suites pass. Worker/health/profile completion is not claimed.
+
+**References:** [Polling guide](docs/guides/polling.md); [Public API contract](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [Poll regression](tests/unit/test_poll.c).
 

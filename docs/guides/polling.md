@@ -1,0 +1,42 @@
+# Servicing telemetry
+
+Call `rtostwin_poll(max_records)` from the bare-metal main loop or an application
+task after SDK initialization/start. It requires no additional RTOS task or heap.
+An optional static worker and health sampling are later A5 integration work.
+
+```c
+/* After init, clock declaration and start; run on the chosen service schedule. */
+rtostwin_poll_result_t result = rtostwin_poll(4u);
+```
+
+Each call prepares at most one frame, processes at most the supplied record
+budget and attempts at most one transport start. It never waits for UART/DMA,
+a receiver or another poll call. The application backend must also return
+promptly under the port contract. Record hooks only publish fixed-size records;
+they do not run polling, CRC, transport or health enumeration.
+
+`records_processed` counts records moved into immutable READY storage.
+`bytes_submitted` counts bytes accepted by the backend during this call, which
+may belong to a frame prepared earlier. Neither means the host received them.
+BUSY can therefore have processed records and zero submitted bytes. Retried frames
+keep the same bytes and sequence. Completion updates successful/failed transport
+statistics independently. A zero budget performs no clock or transport work.
+
+Calls from multiple task contexts are serialized with a short saved-mask guard;
+an overlapping/reentrant call returns BUSY. Initialization cannot reset an active
+service call. Stop disables new recording immediately; polling may still submit
+existing READY frames while stopped. Once those complete, a stopped idle poll
+returns NOT_READY. An initialized running idle poll returns OK with zero counts.
+Polling is not an ISR API.
+
+Choose the service interval from event rate, records/frame, metadata overhead,
+buffer capacity and actual transport capacity. With 128-byte frames, four events
+fit in 126 bytes; the tested software model uses a 2 ms service interval and
+921600 baud/8N1 at 1000 events/s. A 54-byte frame carries one event, so the same
+service interval cannot sustain that rate. Overload drops are counted and timing
+across missing records becomes unknown. These figures describe the deterministic
+model, not measured MCU CPU time, interrupt latency or physical UART throughput.
+
+See the [producer contract](../architecture/protocol-producer.md),
+[runtime requirements](../design/runtime-integration-clarifications.md) and
+[software evidence](../../evidence/portable-sdk/builds/2026-11-09-a4-protocol.json).
