@@ -2205,7 +2205,7 @@ Commit: `fa2fe0921925`
 
 ## 158. docs(evidence): record UART DMA reference build identity
 
-Commit: `pending: docs(evidence): record UART DMA reference build identity`
+Commit: `604ef5e6a937`
 
 **Intent and problem:** Tie the new DMA reference images to exact source, compiler, dependency and output identities for later physical validation.
 
@@ -2216,4 +2216,18 @@ Commit: `pending: docs(evidence): record UART DMA reference build identity`
 **Validation:** Both incremental reference builds passed with unchanged input hashes; firmware/SDK/compiler/dependency identity and artifact hashes recorded. No board execution or automatic flash.
 
 **References:** evidence/portable-sdk/builds/2026-11-09-a6-uart-dma.json; docs/guides/uart-dma.md; dependencies.lock.json.
+
+## 159. docs(spi): freeze controller-to-capture-peer link contract
+
+Commit: `pending: docs(spi): freeze controller-to-capture-peer link contract`
+
+**Intent and problem:** Define reservation, wire bytes and peer acceptance before implementing the SPI communication path.
+
+**What changed:** Specified CS-bounded length/raw-frame/CRC framing, READY reservation and fresh DONE/ACCEPT handshake, asynchronous driver ownership, bounded deadlines/cancel quiescence, fixed peer FIFO and unchanged raw exports.
+
+**Design rationale and trade-offs:** A DMA completion cannot establish peer acceptance. Separate reservation and result signals allow full-peer BUSY before acceptance and observable post-accept failures. The link carries opaque frames so transport does not duplicate inner protocol selection/decoding. Missing ACK yields unknown delivery rather than automatic duplicate retry. Physical pins/timing are deliberately pending reviewed bindings and execution.
+
+**Validation:** Read-only source/PRD preflight established compatible controller/peer roles and ownership hazards. This commit freezes the contract only; no SPI implementation or hardware result is claimed.
+
+**References:** Approved A6-3 and PRD SPI readiness requirement; docs/protocol/spi-link.md; existing SDK transfer ownership and capture contracts.
 
