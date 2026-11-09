@@ -1,3 +1,12 @@
+add_executable(rtostwin_panic_capture test_panic_capture.c
+  ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic.c
+  ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_crc.c
+  ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_validate.c
+  ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_slot.c)
+target_include_directories(rtostwin_panic_capture PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src/panic ${PROJECT_SOURCE_DIR}/sdk/include)
+target_compile_options(rtostwin_panic_capture PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_panic_capture COMMAND rtostwin_panic_capture)
+
 add_executable(rtostwin_panic_slot test_panic_slot.c
   ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_crc.c
   ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_validate.c

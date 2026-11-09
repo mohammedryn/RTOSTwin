@@ -12,11 +12,14 @@ static void order(void) {
 #error "a platform ordering barrier is required"
 #endif
 }
-void rtostwin_panic_slot_begin(volatile rtostwin_panic_slot_t *slot) {
+void rtostwin_panic_slot_invalidate(volatile rtostwin_panic_slot_t *slot) {
     slot->words[63]=0;
     order();
     slot->words[0]=0;
     order();
+}
+void rtostwin_panic_slot_begin(volatile rtostwin_panic_slot_t *slot) {
+    rtostwin_panic_slot_invalidate(slot);
     slot->bytes[0]='R'; slot->bytes[1]='T'; slot->bytes[2]='P'; slot->bytes[3]='C';
 }
 void rtostwin_panic_slot_write(volatile rtostwin_panic_slot_t *slot, unsigned offset, uint8_t value) {
