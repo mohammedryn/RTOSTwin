@@ -288,3 +288,59 @@ def test_replayed_context_does_not_reuse_an_untrusted_event_anchor():
     assert not state.intervals_current
     assert apply_frame(state, event(8, 12, 102)).accepted
     assert state.intervals_current
+
+
+def test_health_only_cpu_recovers_after_context_replay_without_events():
+    from dataclasses import replace
+    import struct
+    from rtostwin_cli.wire import DecodedFrame
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:5]]
+    state = SessionState(clock=lambda: 0.0)
+    for frame in frames[:3]: assert apply_frame(state, frame).accepted
+    def health(seq, tx):
+        payload = bytearray(frames[4].payload)
+        struct.pack_into('<I', payload, 4, tx)
+        return replace(frames[4], sequence=seq, payload=bytes(payload))
+    assert apply_frame(state, health(3, 1)).accepted
+    assert state.health['cpu'] is None
+    assert apply_frame(state, health(4, 2)).accepted
+    assert state.health['cpu'] is not None and not state.intervals_current
+    assert not apply_frame(state, DecodedFrame(issue='crc')).accepted
+    assert apply_frame(state, health(5, 3)).accepted
+    assert state.health is None
+    assert apply_frame(state, replace(frames[0], sequence=6)).accepted
+    assert apply_frame(state, health(7, 4)).accepted
+    assert state.health['cpu'] is None
+    assert apply_frame(state, health(8, 5)).accepted
+    assert state.health['cpu'] is not None
+
+
+def test_health_wrong_task_generation_does_not_restore_old_metrics():
+    from dataclasses import replace
+    import struct
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:5]]
+    state = SessionState(clock=lambda: 0.0)
+    for frame in frames[:3]: assert apply_frame(state, frame).accepted
+    def health(seq, tx, generation):
+        payload = bytearray(frames[4].payload)
+        struct.pack_into('<I', payload, 4, tx)
+        struct.pack_into('<I', payload, 44, generation)
+        return replace(frames[4], sequence=seq, payload=bytes(payload))
+    assert apply_frame(state, health(3, 1, 2)).accepted
+    assert apply_frame(state, health(4, 2, 3)).accepted
+    assert state.health is None
+    assert apply_frame(state, health(5, 3, 2)).accepted
+    assert state.health['cpu'] is None
+    assert apply_frame(state, health(6, 4, 2)).accepted
+    assert state.health['cpu'] is not None
+
+
+def test_health_received_without_reannounced_context_cannot_restore_heap():
+    from dataclasses import replace
+    from rtostwin_cli.wire import DecodedFrame
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:5]]
+    state = SessionState(clock=lambda: 0.0)
+    for frame in frames[:3]: assert apply_frame(state, frame).accepted
+    assert not apply_frame(state, DecodedFrame(issue='crc')).accepted
+    assert apply_frame(state, replace(frames[4], sequence=3)).accepted
+    assert state.health is None

@@ -54,6 +54,10 @@ class SessionState:
         self.intervals_current = False
         self.schedule.invalidate()
         self._health_anchor = False
+        # A transaction spanning a loss or context change cannot establish
+        # a fresh interval even if its remaining chunks later arrive.
+        for key in list(self._partial):
+            if key[0] == 4: del self._partial[key]
         self.health = None
         self._record_sequence = None
         self._last_timestamp = None
@@ -206,9 +210,16 @@ def apply_frame(state, frame):
                 if subtype == 1: state.build = value
                 else: state.objects = value
             elif frame.type == 4:
-                if not state.intervals_current or not state._health_anchor: value['cpu'] = None
-                state._health_anchor = state.intervals_current
-                state.health = value
+                matches = all(
+                    (obj := (state.objects or {}).get(ident)) is not None
+                    and obj['kind'] == 1 and obj['generation'] == generation
+                    for ident, generation in value['tasks']
+                )
+                trusted = state.baseline_current and state.clock_valid and state._context_trusted and matches
+                healthy = trusted and value['cpu'] is not None
+                if not (healthy and state._health_anchor): value['cpu'] = None
+                state._health_anchor = healthy
+                state.health = value if trusted else None
             else: state.panic = value
             state._completed[lane] = dict(transaction=tx, count=count, total=total, chunks={i: hashlib.sha256(chunk).digest() for i, chunk in entry['chunks'].items()})
             for old in list(state._partial):
