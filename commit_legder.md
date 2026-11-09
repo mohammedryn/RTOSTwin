@@ -2177,7 +2177,7 @@ Commit: `a25b6f85ad74`
 
 ## 156. test(audit): include modern UART DMA source coverage
 
-Commit: `pending: test(audit): include modern UART DMA source coverage`
+Commit: `95f725f37f15`
 
 **Intent and problem:** Keep allocation-source evidence explicit when a supported transport source root is added.
 
@@ -2188,4 +2188,18 @@ Commit: `pending: test(audit): include modern UART DMA source coverage`
 **Validation:** 26 resource/audit tests pass; current scan24sourcefiles/0call-like allocation findings; repository394originalpaths/262immutablefiles passes.
 
 **References:** tools/audit_allocations.py explicit roots and tests/cli/test_resource_tools.py; A1-3 audit attribution contract.
+
+## 157. docs(uart): explain cancellation and open physical gates
+
+Commit: `pending: docs(uart): explain cancellation and open physical gates`
+
+**Intent and problem:** Make UART source lifetime and required application service explicit and provide a reproducible hardware validation procedure.
+
+**What changed:** Added F401 DMA guide, physical capture checklist and current progress. Documented exact resources, SRAM range, bounded steps, late-error/TC semantics, no implicit cancellation and separate delivery/performance evidence.
+
+**Design rationale and trade-offs:** DMA disable is asynchronous, so an application must continue service and preserve storage while BUSY. A host reconnect cannot undo already transmitted bytes, and UART completion cannot certify host receipt.
+
+**Validation:** Native41/41, UART3/3, resource26/26 and real F401/MSPM0 links recorded; independent fix review PASS/PASS; links/repository preservation and whitespace checks pass.
+
+**References:** ST RM0368, UM1724 and pinned device sources linked in docs/guides/uart-dma.md; approved A6-1 and capture guide.
 
