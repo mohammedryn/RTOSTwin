@@ -9,6 +9,7 @@ extern "C" {
 #define RTOSTWIN_CLOCK_REASON_FREQUENCY 1u
 #define RTOSTWIN_CLOCK_REASON_SLEEP 2u
 #define RTOSTWIN_CLOCK_REASON_SERVICE_MISSED 3u
+#define RTOSTWIN_CLOCK_REASON_RECORDING_PAUSE 4u
 
 typedef struct {
     uint32_t frequency_hz, epoch, reason;

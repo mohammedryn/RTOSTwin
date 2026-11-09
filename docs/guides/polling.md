@@ -27,7 +27,14 @@ an overlapping/reentrant call returns BUSY. Initialization cannot reset an activ
 service call. Stop disables new recording immediately; polling may still submit
 existing READY frames while stopped. Once those complete, a stopped idle poll
 returns NOT_READY. An initialized running idle poll returns OK with zero counts.
-Polling is not an ISR API.
+A stopped-to-running transition after the first start creates a same-frequency
+observation epoch with reason `RTOSTWIN_CLOCK_REASON_RECORDING_PAUSE`. Earlier
+queued records retain their original epochs; intervals across the pause are
+unknown. Repeated start while running is idempotent. If no clock has been
+declared, recording remains unavailable until a clock is declared. If the
+epoch is exhausted, restart returns FULL and recording remains stopped; a new
+initialization is required. Stopped calls and category filtering do not count as
+recorder drops. Polling is not an ISR API.
 
 Choose the service interval from event rate, records/frame, metadata overhead,
 buffer capacity and actual transport capacity. With 128-byte frames, four events

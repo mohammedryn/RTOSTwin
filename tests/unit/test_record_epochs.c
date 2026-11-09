@@ -13,6 +13,9 @@ int main(void)
     fake_port_reset();
     assert(rtostwin_init(&config)==RTOSTWIN_STATUS_OK);
     assert(rtostwin_start()==RTOSTWIN_STATUS_OK);
+    assert(rtostwin_stop()==RTOSTWIN_STATUS_OK);
+    assert(rtostwin_start()==RTOSTWIN_STATUS_OK); /* No declared clock: no artificial epoch. */
+    assert(rtostwin_get_clock_info(&context)==RTOSTWIN_STATUS_OK && context.epoch==0u);
     assert(!rtostwin_recorder_last_sequence(&sequence));
     assert(rtostwin_clock_discontinuity(1000u,1u)==RTOSTWIN_STATUS_OK);
     fake_time_value=100u;
@@ -35,6 +38,14 @@ int main(void)
     rtostwin_clock_context(epoch,&context);
     assert(event.timestamp==5u && epoch==3u && context.frequency_hz==3000u);
     assert(rtostwin_recorder_last_sequence(&sequence) && sequence==2u);
+    assert(rtostwin_stop()==RTOSTWIN_STATUS_OK);
+    assert(rtostwin_record(0x8004u,0u,0u)==RTOSTWIN_STATUS_NOT_READY);
+    assert(rtostwin_start()==RTOSTWIN_STATUS_OK);
+    assert(rtostwin_start()==RTOSTWIN_STATUS_OK);
+    assert(rtostwin_get_clock_info(&context)==RTOSTWIN_STATUS_OK);
+    assert(context.epoch==4u && context.frequency_hz==3000u && context.reason==RTOSTWIN_CLOCK_REASON_RECORDING_PAUSE);
+    assert(rtostwin_recorder_last_sequence(&sequence) && sequence==2u);
+    assert(rtostwin_ring_peek_epoch(0u,&event,&epoch)==RTOSTWIN_STATUS_OK && epoch==3u && event.sequence==2u);
     assert(rtostwin_ring_peek_epoch(0u,&event,NULL)==RTOSTWIN_STATUS_INVALID);
     assert(rtostwin_ring_peek_epoch(1u,&event,&epoch)==RTOSTWIN_STATUS_NOT_READY);
     assert(rtostwin_stop()==RTOSTWIN_STATUS_OK);

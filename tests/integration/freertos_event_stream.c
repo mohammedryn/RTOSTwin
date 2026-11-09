@@ -7,12 +7,13 @@
 #include "protocol/metadata.h"
 #include "core/transfer.h"
 #include "fakes/fake_port.h"
-int main(void)
+int main(int argc, char **argv)
 {
     rtostwin_config_t config=RTOSTWIN_CONFIG_INIT;
     uint32_t task,queue;
     uint16_t records,bytes;
     unsigned i;
+    (void)argv;
     fake_port_reset();
     assert(rtostwin_init(&config)==RTOSTWIN_STATUS_OK);
     rtostwin_objects_reset();
@@ -29,7 +30,15 @@ int main(void)
     fake_time_value=45u; assert(rtostwin_isr_exit(5u)==RTOSTWIN_STATUS_OK);
     fake_time_value=50u; rtostwin_trace_resource(queue,task,0x3010u,2u);
     fake_time_value=55u; rtostwin_trace_task(task,0x1003u,0u);
-    for(i=0u;i<16u;i++) {
+    if(argc>1) {
+        assert(rtostwin_stop()==RTOSTWIN_STATUS_OK);
+        fake_time_value=60u; rtostwin_trace_task(task,0x1004u,0u);
+        assert(rtostwin_start()==RTOSTWIN_STATUS_OK);
+        fake_time_value=70u; rtostwin_trace_task(task,0x1004u,0u);
+        fake_time_value=80u; rtostwin_trace_task(task,0x1000u,0u);
+        fake_time_value=90u; rtostwin_trace_task(task,0x1003u,0u);
+    }
+    for(i=0u;i<24u;i++) {
         unsigned j;
         rtostwin_status_t status=rtostwin_protocol_prepare(16u,&records,&bytes);
         if(status==RTOSTWIN_STATUS_NOT_READY) break;
@@ -38,6 +47,6 @@ int main(void)
         for(j=0u;j<bytes;j++) printf("%02x",fake_tx_data[j]);
         puts(""); rtostwin_tx_complete(true);
     }
-    assert(i<16u);
+    assert(i<24u);
     return 0;
 }

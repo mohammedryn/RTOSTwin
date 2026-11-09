@@ -141,3 +141,33 @@ def test_freertos_priority_inheritance_ready_list_reorder_preserves_anchor():
     s.apply((15,1,0x1004,0,7,2))
     s.apply((20,2,0x1000,0,7,2))
     assert ('ready',7,10,20) in s.intervals
+
+
+def test_c_pause_breaks_schedule_continuity_and_recovers(tmp_path):
+    import shutil
+    import subprocess
+    from rtostwin_cli.state import SessionState, apply_frame
+    compiler=shutil.which('gcc') or 'C:/MinGW/bin/gcc.exe'
+    binary=tmp_path/'event_producer.exe'
+    sources=['core/lifecycle.c','core/config.c','core/stats.c','core/clock.c','core/transfer.c',
+             'recording/ring.c','recording/recorder.c','protocol/v2_encoder.c','protocol/v2_framer.c','protocol/metadata.c']
+    cmd=[compiler,'-std=c99','-Wall','-Wextra','-Werror','-UNDEBUG','-DRTOSTWIN_COMPILED_CATEGORIES=31']
+    for path in ('sdk/include','sdk/src','sdk/adapters/freertos/include','sdk/adapters/freertos/src','tests/unit'):
+        cmd+=['-I'+str(ROOT/path)]
+    cmd += [str(ROOT/'sdk/src'/name) for name in sources]
+    cmd += [str(ROOT/path) for path in ('sdk/adapters/freertos/src/objects.c','sdk/adapters/freertos/src/trace_hooks.c',
+                                        'tests/integration/freertos_event_stream.c','tests/unit/fakes/fake_port.c')]
+    cmd += ['-o',str(binary)]
+    result=subprocess.run(cmd,capture_output=True,text=True)
+    assert result.returncode==0,result.stderr
+    frames=[bytes.fromhex(line) for line in subprocess.check_output([str(binary), "pause"],text=True).splitlines()]
+    state=SessionState()
+    for raw in frames:
+        decoded=list(decode_stream([raw]))
+        assert len(decoded)==1 and decoded[0].issue is None
+        result=apply_frame(state,decoded[0])
+        assert result.accepted,result.issue
+    assert ('run',1,45,55) in state.schedule.intervals
+    assert ('blocked',1,55,70) not in state.schedule.intervals
+    assert ('ready',1,70,80) in state.schedule.intervals
+    assert ('run',1,80,90) in state.schedule.intervals

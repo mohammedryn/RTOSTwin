@@ -158,3 +158,9 @@ target_include_directories(rtostwin_object_id_exhaustion PRIVATE ${PROJECT_SOURC
 target_compile_definitions(rtostwin_object_id_exhaustion PRIVATE RTOSTWIN_COMPILED_CATEGORIES=2 RTOSTWIN_OBJECT_ID_MAX=2)
 target_compile_options(rtostwin_object_id_exhaustion PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_object_id_exhaustion COMMAND rtostwin_object_id_exhaustion)
+
+add_executable(rtostwin_pause_exhaustion test_pause_exhaustion.c fakes/fake_port.c)
+target_link_libraries(rtostwin_pause_exhaustion PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_pause_exhaustion PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
+target_compile_options(rtostwin_pause_exhaustion PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_pause_exhaustion COMMAND rtostwin_pause_exhaustion)

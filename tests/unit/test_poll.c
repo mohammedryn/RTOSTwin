@@ -96,6 +96,12 @@ int main(void)
     poll(1u,RTOSTWIN_STATUS_NOT_READY,0u,0u);
     assert(rtostwin_start()==RTOSTWIN_STATUS_OK);
     assert(rtostwin_record(0x8001u,6u,0u)==RTOSTWIN_STATUS_OK);
+    poll(1u,RTOSTWIN_STATUS_OK,0u,54u); /* New epoch is announced first. */
+    rtostwin_tx_complete(true);
+    poll(1u,RTOSTWIN_STATUS_OK,0u,102u);
+    rtostwin_tx_complete(true);
+    poll(1u,RTOSTWIN_STATUS_OK,0u,44u);
+    rtostwin_tx_complete(true);
     poll(1u,RTOSTWIN_STATUS_OK,1u,54u);
     rtostwin_tx_complete(false);
     complete_inline=true; reenter=true;

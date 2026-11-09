@@ -3,7 +3,7 @@
 #include "protocol/metadata.h"
 #include <string.h>
 
-static bool s_initialized, s_running, s_service_active;
+static bool s_initialized, s_running, s_service_active, s_started;
 static uint32_t s_categories;
 
 bool rtostwin_core_running(void) { return s_running; }
@@ -43,6 +43,7 @@ rtostwin_status_t rtostwin_init(const rtostwin_config_t *config)
     rtostwin_protocol_reset();
     memset(&rtostwin_stats, 0, sizeof(rtostwin_stats));
     s_categories = config->enabled_categories;
+    s_started = false;
     s_initialized = true;
     rtostwin_port_unlock(saved);
     return RTOSTWIN_STATUS_OK;
@@ -53,8 +54,10 @@ rtostwin_status_t rtostwin_start(void)
     uint32_t saved = rtostwin_port_lock();
     rtostwin_status_t result = RTOSTWIN_STATUS_NOT_READY;
     if (s_initialized && (!s_service_active || s_running)) {
-        s_running = true;
         result = RTOSTWIN_STATUS_OK;
+        if (!s_running && s_started && rtostwin_clock_frequency() != 0u)
+            result = rtostwin_clock_discontinuity(rtostwin_clock_frequency(), RTOSTWIN_CLOCK_REASON_RECORDING_PAUSE);
+        if (result == RTOSTWIN_STATUS_OK) { s_running = true; s_started = true; }
     }
     else if(s_initialized) result=RTOSTWIN_STATUS_BUSY;
     rtostwin_port_unlock(saved);
