@@ -1757,7 +1757,7 @@ Commit: `4045c9f66816`
 
 ## 126. test(examples): record public service firmware provenance
 
-Commit: `pending: test(examples): record public service firmware provenance`
+Commit: `a3067e1a146e`
 
 **Intent and problem:** Preserve the actual compile/link identities for the newly connected reference applications without replacing the earlier lifecycle-only evidence.
 
@@ -1768,4 +1768,144 @@ Commit: `pending: test(examples): record public service firmware provenance`
 **Validation:** Final incremental builds succeeded with unchanged owned-source hashes. F401 buildIDc1f5f9253a8e87b0e6a30778210439f0207695bc and MSPM0a31532abb3c0391d5edb063399d0ae0ff1a903f9 match readelf. Seven actual Cortex-M archive/install/consumer links and eight WSL ASan/UBSan suites reran successfully after pause/reference changes. Whole-image sizes remain9476/16/5064 and9020/12/5040text/data/bss; hardware false and incremental SDK measurement false are explicit. Existing262 immutable history files remain unchanged.
 
 **References:** [New reference receipt](evidence/portable-sdk/builds/2026-11-09-a4-reference-service.json); [Earlier lifecycle receipt](evidence/portable-sdk/builds/2026-11-09-a2-initial.json); [Build commands and limits](examples/stm32f401re/README.md).
+
+## 127. feat(sdk): bound object registry by configuration
+
+Commit: `514cef4ed9ec`
+
+**Intent and problem:** Make dictionary storage a configured bounded resource while retaining stable object lifetimes.
+
+**What changed:** Expose an object limit from1to32, derive registry sentinel/token checks/map sizes from it and include nondefault limits in generated guards and the compatibility fingerprint.
+
+**Design rationale and trade-offs:** Trace users need to choose a storage limit rather than always allocate32objects. Keeping the reviewed upper bound and existing token representation preserves generation retirement and constant indexed lookup. The default32 contribution is zero so the prior minimal fingerprint stays unchanged.
+
+**Validation:** Capacity2 compilation first failed on the fixed macro; after implementation allocation/FULL,26-byte snapshots, reuse and stale-token checks pass. Default native33/33, trace limits1and2 native34/34 and actual linked trace-two registry32bytes/maps26bytes pass in the reviewed task.
+
+**References:** [Registry](sdk/adapters/freertos/src/objects.c); [Configured capacity tests](tests/unit/test_freertos_objects.c); [Profile limits](docs/guides/profiles.md).
+
+## 128. refactor(sdk): isolate caller-owned clock utility
+
+Commit: `cd1dd9a07550`
+
+**Intent and problem:** Keep the guarded32-bit clock extension reusable without pulling in global SDK clock state or a port in disabled builds.
+
+**What changed:** Extract the existing caller-owned reset/sample implementation into a shared explicit source file; enabled and disabled source lists select the same utility.
+
+**Design rationale and trade-offs:** Duplicating the utility would allow wrap/guard semantics to diverge by profile. Separating pure caller-owned state from global lifecycle state preserves API linkage and lets disabled consumers use it without linking recorder or transport state.
+
+**Validation:** Existing wrap, missed-service, reset and clock tests pass. Actual no-port disabled consumers link; shared utility has no hidden global storage. Default native and actual M0+/M4 resource checks pass.
+
+**References:** [Shared clock utility](sdk/src/core/clock32.c); [Clock tests](tests/unit/test_clock.c); [Public clock contract](sdk/include/rtostwin/clock.h).
+
+## 129. feat(sdk): select disabled minimal and trace profiles
+
+Commit: `1f86f1f89024`
+
+**Intent and problem:** Make selected resource profiles control real source and storage rather than only package labels.
+
+**What changed:** Add canonical source selection and generated profile guards; enforce exact minimal16slots/two128-byte buffers/application masks; allow configured trace mask15; implement stateless disabled APIs and automatic macro argument elision. Reject health/flight until implemented.
+
+**Design rationale and trade-offs:** Source selection removes dependencies before linking. Disabled valid init validates configuration and start/stop are constant successful no-ops so ordinary startup assertions do not halt the application; record/poll/features remain explicitly unsupported. Its lifecycle has no initialized-state tracking by design. Profile contributes to fingerprint while default minimal remains compatible.
+
+**Validation:** Disabled initially failed no-port linking; invalid minimal and unavailable feature configurations initially compiled unexpectedly. Tests pass after source/validation changes. Revised disabled startup regression first failed on UNSUPPORTED then passed. Public widths/frozen bytes unchanged; actual minimal remains5334/4878flash and968static on M0+/M4. Full health/flight/worker and hardware certification remain open.
+
+**References:** [Profile source selection](sdk/CMakeLists.txt); [Disabled API policy](docs/guides/profiles.md); [Selection regressions](tests/integration/test_profile_selection.py).
+
+## 130. feat(cli): validate and package available profiles
+
+Commit: `9bdb8cc1eb50`
+
+**Intent and problem:** Keep CLI validation, build arguments and installed-package inspection consistent with actual available SDK profiles.
+
+**What changed:** Support disabled/minimal/trace configuration and profile defaults, pass object/profile settings to CMake, validate strict optional object capacity and inspect actual Arm packages. Retain prior schema1 minimal normalization and installed-header compatibility.
+
+**Design rationale and trade-offs:** A successful package must identify its compiled policy and capacities. Normalized defaults keep existing minimal identities stable while nondefault limits and other profiles carry explicit identity. Health/flight requests fail visibly until the corresponding features exist.
+
+**Validation:** CLI initially rejected the object field and accepted an invalid minimal capacity; corrected tests pass. Actual disabled/trace Arm build+inspect initially rejected profile identities, then passed. The review identified an overly broad legacy exception, corrected separately before integration.
+
+**References:** [CLI configuration](host/cli/src/rtostwin_cli/config.py); [Build arguments](host/cli/src/rtostwin_cli/build.py); [Package inspector](host/cli/src/rtostwin_cli/manifest.py).
+
+## 131. test(sdk): exercise disabled root build
+
+Commit: `ba166c459371`
+
+**Intent and problem:** Make the documented repository-root disabled build usable with testing enabled.
+
+**What changed:** Select meaningful disabled API/elision tests instead of enabled recorder/protocol fixtures while retaining the11applicable legacy suites.
+
+**Design rationale and trade-offs:** An external no-port consumer alone did not test the normal root build: enabled fixtures referenced deliberately absent internals. Profile-aware test selection preserves useful checks and avoids making a valid disabled build fail or silently selecting no tests.
+
+**Validation:** Root disabled configure/build first failed on protocol/ring references. Corrected build and CTest --no-tests=error pass12/12, including legacy tests and no-port disabled behavior.
+
+**References:** [Unit source selection](tests/unit/CMakeLists.txt); [Profile selection tests](tests/integration/test_profile_selection.py).
+
+## 132. test(sdk): audit disabled and bounded trace links
+
+Commit: `a09e6bc88993`
+
+**Intent and problem:** Verify selected profiles in actual linked Arm images and keep production source coverage explicit.
+
+**What changed:** Extend the controlled M0+/M4 verifier with whole-library disabled and trace-two consumers; check no disabled mutable storage/port references and actual registry/map sizes. Give registry storage a unique audit symbol and cover new source files.
+
+**Design rationale and trade-offs:** Macro-only elision does not establish that direct disabled APIs are independent of the enabled library. Aggregate RAM totals also cannot prove a configured dictionary limit. Named linked symbols and full images provide complementary compiled evidence; runtime stack and allocation interposition remain separate.
+
+**Validation:** Absent linked cases first failed; trace audit then exposed ambiguous generic slot symbols. Corrected actual links show zero macro-only SDK bytes, no whole-disabled mutable storage/port dependency,32-byte two-object registry and26-byte map buffers. Minimal composition, fresh-build provenance and explicit budgets still pass.
+
+**References:** [Actual linked verifier](tools/verify_profiles.py); [Profile fixtures](tests/integration/profiles/consumer.c); [Linked regressions](tests/cli/test_profiles.py).
+
+## 133. test(sdk): cover single-entry registry boundary
+
+Commit: `9daba457ff41`
+
+**Intent and problem:** Keep the smallest supported object capacity usable through adapter tests.
+
+**What changed:** Make the adapter fixture assert FULL at its one-entry boundary rather than demand a second object; retain larger scenario fixtures only where enough slots exist.
+
+**Design rationale and trade-offs:** A configured bound is meaningful only if the supported lower boundary is tested. Tests should require exhaustion at capacity rather than accidentally encode the default allocation size as a product requirement.
+
+**Validation:** Trace capacity-one CTest first failed on the fixture's second allocation expectation; corrected full capacity-one suite passed34/34. Capacity-two and default limits also pass.
+
+**References:** [Adapter test](tests/unit/test_freertos_adapter.c); [Capacity contract](docs/guides/profiles.md).
+
+## 134. test(sdk): reject profile-only archive mismatch
+
+Commit: `a440d2835b33`
+
+**Intent and problem:** Prove that otherwise identical application and archive configurations cannot silently disagree on selected profile.
+
+**What changed:** Add a negative consumer case differing only in profile identity and require configuration mismatch.
+
+**Design rationale and trade-offs:** Buffer/category mismatch checks would not catch a missing profile contribution if another field happened to differ too. A profile-only case isolates that compatibility requirement.
+
+**Validation:** The additive profile-only regression passes after the main child299passed/1skip run. Installed-header conflicting defines and object-capacity mismatches remain covered separately.
+
+**References:** [Installed package regressions](tests/cli/test_package.py); [Generated guards](sdk/cmake/build_config.h.in).
+
+## 135. fix(cli): restrict legacy profile inspection
+
+Commit: `776a958b7aad`
+
+**Intent and problem:** Limit old-header compatibility to prior minimal packages rather than accept incomplete current trace/disabled identities.
+
+**What changed:** Require normalized object capacity and its generated guard for trace/disabled; recognize the coherent prior minimal guard form and reject partial/malformed current guards. Keep normalization/build output aligned with inspection.
+
+**Design rationale and trade-offs:** A default value is not a substitute for a required compatibility guard. Broad defaulting let a rehashed package lose consumer mismatch protection while still passing inspection. The old minimal shape is preserved deliberately, while current profiles carry complete metadata.
+
+**Validation:** Seven new cases first accepted missing/partial metadata and failed; corrected focused inspection/config/build tests passed83with1Windows privilege skip, including actual default32 trace/disabled Arm packages. Full integrated Python312passed/1skip, native34minimal/38trace/12disabled passed. Scoped re-review approved the original finding and found no new actionable issues; old-minimal fixtures remain accepted.
+
+**References:** [Manifest validation](host/cli/src/rtostwin_cli/manifest.py); [Inspection regressions](tests/cli/test_manifest.py); [CLI profile configuration](host/cli/src/rtostwin_cli/config.py).
+
+## 136. docs(sdk): explain reviewed profile source selection
+
+Commit: `pending: docs(sdk): explain reviewed profile source selection`
+
+**Intent and problem:** Record the real disabled/minimal/trace implementation and its reviewed compatibility correction without claiming unavailable bundles or hardware certification.
+
+**What changed:** Explain all9integrated focused profile commits individually in the requested ledger; refresh public source/CLI/storage behavior, exact software checks and remaining gates. Keep prior evidence receipts tied to their recorded revisions.
+
+**Design rationale and trade-offs:** A named profile must control sources, storage and package identity together. Disabled startup uses validated no-op init/start/stop so a profile change does not halt normal application startup; recording and unavailable features still refuse explicitly. Old minimal header compatibility is narrow and tested. Health/flight require their actual later implementations, and measured caller stack remains an open release gate.
+
+**Validation:** Independent review round1 corrected the legacy exception; scoped re-review passes spec and quality. Integrated312Python/1Windows symlink skip,34minimal/38trace/12disabled native suites, actual M0+/M4 disabled/minimal/trace links and20source files/0allocation findings pass. Minimal5334/4878flash and968static bytes remain synthetic results.394original/262immutable/76link checks and graph refresh pass. Only CMake append conflict was resolved by retaining both example-service and capacity suites; both execute successfully. Protocol-stack remediation is separate ongoing work, not counted complete.
+
+**References:** [Current progress](docs/reports/portable-sdk-progress.md); [Profile policy](docs/guides/profiles.md); [Actual linked verifier](tools/verify_profiles.py); [Package inspection](host/cli/src/rtostwin_cli/manifest.py).
 
