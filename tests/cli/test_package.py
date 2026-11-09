@@ -135,3 +135,15 @@ int main(void){const rtostwin_config_t c=RTOSTWIN_CONFIG_INIT;return rtostwin_in
     exe=tmp_path/'consumer.exe'
     require_pass(run(shutil.which('gcc'),'-std=c99','-I'+str(ROOT/'sdk/include'),*definitions,source,install/'lib/librtostwin.a','-o',exe))
     require_pass(run(exe))
+
+def test_profile_alone_changes_archive_fingerprint(tmp_path):
+    build=tmp_path/'disabled'
+    require_pass(run('cmake','-S',ROOT,'-B',build,'-G','Ninja','-DBUILD_TESTING=OFF','-DRTOSTWIN_PROFILE=disabled'))
+    require_pass(run('cmake','--build',build))
+    source=tmp_path/'consumer.c'
+    source.write_text('''#include <rtostwin/rtostwin.h>
+int main(void) { const rtostwin_config_t c=RTOSTWIN_CONFIG_INIT; return rtostwin_init(&c)==RTOSTWIN_STATUS_CONFIG_MISMATCH ? 0 : 1; }
+''')
+    exe=tmp_path/'consumer.exe'
+    require_pass(run(shutil.which('gcc'),'-I'+str(ROOT/'sdk/include'),'-DRTOSTWIN_PROFILE=2','-DRTOSTWIN_COMPILED_CATEGORIES=0',source,build/'sdk/librtostwin.a','-o',exe))
+    require_pass(run(exe))
