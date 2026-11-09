@@ -2,7 +2,8 @@
 #include <rtostwin_freertos_health.h>
 #include <rtostwin/port.h>
 #include "objects.h"
-static uint32_t depth, runtime=40u, task_token;
+static uint32_t depth, runtime=40u, task_token, session_generation=1u;
+uint32_t rtostwin_protocol_generation(void) { return session_generation; }
 uint32_t rtostwin_port_lock(void) { return depth++; }
 void rtostwin_port_unlock(uint32_t old) { assert(depth==old+1u); depth=old; }
 rtostwin_status_t rtostwin_core_service_enter(void) { return RTOSTWIN_STATUS_OK; }
@@ -28,5 +29,6 @@ int main(void) {
     assert(rtostwin_objects_remove(token,1u)==RTOSTWIN_STATUS_OK);
     assert(source->sample(source->context,&sample,tasks,1u,&count)==RTOSTWIN_STATUS_BUSY);
     assert(source->watermark_step(source->context,id,gen,&words)!=RTOSTWIN_STATUS_OK);
+    session_generation=2u; assert(rtostwin_freertos_health_source()==NULL);
     return 0;
 }
