@@ -6,6 +6,8 @@
  * completion may run in an ordinary IRQ. Call reset/owned under port lock. */
 void rtostwin_transfer_reset(void);
 bool rtostwin_transfer_owned(void);
+/* Atomically consume notification of one or more failed completions. */
+bool rtostwin_transfer_take_failure(void);
 /* Reserve one static slot, build unmasked, then publish or abort. Only the
  * serialized task consumer may use these functions; no pointer survives commit. */
 rtostwin_status_t rtostwin_transfer_begin(uint8_t **out, size_t *capacity);

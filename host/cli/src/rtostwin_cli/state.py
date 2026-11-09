@@ -34,6 +34,7 @@ class SessionState:
     _sequence: int | None = None
     _record_sequence: int | None = None
     _last_timestamp: int | None = None
+    _context_trusted: bool = False
     _health_anchor: bool = False
     _build_incompatible: bool = False
     _partial: dict = field(default_factory=dict)
@@ -55,6 +56,7 @@ class SessionState:
         self._last_timestamp = None
 
     def _error(self, issue):
+        self._context_trusted = False
         self.errors[issue] = self.errors.get(issue, 0) + 1
         self._invalidate()
         return ApplyResult(False, issue)
@@ -63,6 +65,7 @@ class SessionState:
         self.session_id = self.session = self.build = self.objects = self.panic = self.loss = self.trigger = None
         self.events = ()
         self.clock_valid = False
+        self._context_trusted = False
         self._build_incompatible = False
         self._sequence = None
         self._partial.clear(); self._completed.clear(); self._invalidate()
@@ -153,7 +156,7 @@ def apply_frame(state, frame):
     if state.session_id != frame.session_id:
         state.reconnect(); state.session_id = frame.session_id
     if state._sequence is not None and frame.sequence != (state._sequence + 1) & 0xffffffff:
-        state.sequence_gaps += 1; state._invalidate()
+        state.sequence_gaps += 1; state._context_trusted = False; state._invalidate()
     state._sequence = frame.sequence
     p = frame.payload
     if frame.type == 1:
@@ -163,7 +166,7 @@ def apply_frame(state, frame):
             return state._error('semantic')
         if state.session and (state.session['epoch'], state.clock_valid, state.session['frequency_hz'], state.session['resolution_ticks']) != (epoch, bool(cap & 0x400), freq, resolution):
             state._invalidate()
-        state.session = new; state.clock_valid = bool(cap & 0x400)
+        state.session = new; state.clock_valid = bool(cap & 0x400); state._context_trusted = True
     elif frame.type in (2, 4, 7):
         schema, subtype, reserved, tx, index, count, total = struct.unpack_from('<HBBIHHI', p)
         key = (frame.type, subtype, tx); data = p[16:]
@@ -218,7 +221,7 @@ def apply_frame(state, frame):
                 continue
             if ident == 0x4000:
                 state._invalidate(); state.clock_valid = False
-            elif state.baseline_current and state.clock_valid and state._record_sequence is not None and state._last_timestamp is not None:
+            elif state.baseline_current and state.clock_valid and state._context_trusted and state._record_sequence is not None and state._last_timestamp is not None:
                 state.intervals_current = True
             state._record_sequence = seq; state._last_timestamp = stamp
         state.events = events

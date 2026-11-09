@@ -9,7 +9,7 @@ static replay_stage_t s_stage;
 static uint32_t s_generation, s_session, s_sequence, s_timer_epoch;
 static uint64_t s_last_replay;
 static bool s_initial, s_timer_valid, s_announced_valid, s_identity_frozen;
-static bool s_loss_reported;
+static bool s_loss_reported, s_reannounce;
 static uint16_t s_build_flags, s_chunk;
 static rtostwin_clock_info_t s_cycle, s_announced;
 static rtostwin_v2_build_t s_build;
@@ -21,7 +21,7 @@ void rtostwin_protocol_reset(void)
     s_generation++; if(s_generation==0u) s_generation++;
     s_session=s_generation; s_sequence=0u; s_timer_epoch=0u; s_last_replay=0u;
     s_stage=IDLE; s_initial=true; s_timer_valid=s_announced_valid=s_identity_frozen=false;
-    s_loss_reported=false;
+    s_loss_reported=s_reannounce=false;
     s_build_flags=s_chunk=0u;
     memset(&s_build,0,sizeof(s_build)); memset(&s_loss_previous,0,sizeof(s_loss_previous));
     s_build.fingerprint=RTOSTWIN_CONFIG_FINGERPRINT; s_build.word_bytes=4u;
@@ -125,11 +125,12 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
         s_timer_epoch=current.epoch; s_last_replay=now;
         s_timer_valid=now!=RTOSTWIN_TIME_UNKNOWN && current.frequency_hz!=0u;
     }
+    if(rtostwin_transfer_take_failure()) s_reannounce=true;
     have_loss=loss_snapshot(&loss);
     if(s_stage==SESSION) { type=RTOSTWIN_V2_SESSION; context=s_cycle; cycle_session=true; }
     else if(s_stage==BUILD || s_stage==MAP) type=RTOSTWIN_V2_METADATA;
-    else if(have_event && (!s_announced_valid || context.epoch!=s_announced.epoch ||
-                          context.frequency_hz!=s_announced.frequency_hz)) type=RTOSTWIN_V2_SESSION;
+    else if(s_reannounce || (have_event && (!s_announced_valid || context.epoch!=s_announced.epoch ||
+                          context.frequency_hz!=s_announced.frequency_hz))) type=RTOSTWIN_V2_SESSION;
     else if(have_loss && !s_loss_reported) type=RTOSTWIN_V2_LOSS;
     else if(have_event) type=RTOSTWIN_V2_EVENTS;
     else return RTOSTWIN_STATUS_NOT_READY;
@@ -164,7 +165,7 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     if(result!=RTOSTWIN_STATUS_OK) { rtostwin_transfer_abort(); return result; }
     s_identity_frozen=true; s_sequence++;
     if(type==RTOSTWIN_V2_SESSION) {
-        s_announced=context; s_announced_valid=true;
+        s_announced=context; s_announced_valid=true; s_reannounce=false;
         if(cycle_session) { s_stage=BUILD; s_chunk=0u; }
     } else if(type==RTOSTWIN_V2_METADATA && ++s_chunk==chunk_count) {
         s_chunk=0u;

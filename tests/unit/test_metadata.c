@@ -70,6 +70,22 @@ int main(void)
     frame(3u,1u); assert(get16(fake_tx_data+24u)==1u);
     frame(1u,0u); assert(get32(fake_tx_data+28u)==2u && get32(fake_tx_data+32u)==2000000u);
     frame(3u,1u);
+    /* A dependent EVENTS frame may already be READY when SESSION fails. */
+    assert(rtostwin_transfer_send()==RTOSTWIN_STATUS_NOT_READY);
+    assert(rtostwin_clock_discontinuity(3000000u,3u)==RTOSTWIN_STATUS_OK);
+    assert(rtostwin_record(0x8003u,0u,0u)==RTOSTWIN_STATUS_OK);
+    frame(1u,0u); frame(2u,0u); frame(2u,0u);
+    assert(rtostwin_clock_discontinuity(4000000u,4u)==RTOSTWIN_STATUS_OK);
+    assert(rtostwin_record(0x8004u,0u,0u)==RTOSTWIN_STATUS_OK);
+    frame(1u,0u); frame(2u,0u); frame(2u,0u);
+    frame(3u,1u);
+    assert(rtostwin_protocol_prepare(1u,&records,&bytes)==RTOSTWIN_STATUS_OK);
+    assert(rtostwin_transfer_send()==RTOSTWIN_STATUS_OK && fake_tx_data[3]==1u);
+    assert(rtostwin_protocol_prepare(1u,&records,&bytes)==RTOSTWIN_STATUS_OK && records==1u);
+    rtostwin_tx_complete(false);
+    assert(rtostwin_transfer_send()==RTOSTWIN_STATUS_OK && fake_tx_data[3]==3u);
+    rtostwin_tx_complete(true);
+    frame(1u,0u); assert(get32(fake_tx_data+28u)==4u);
     assert(rtostwin_ring_count()==0u && rtostwin_stop()==RTOSTWIN_STATUS_OK);
     assert(rtostwin_set_session_id(3u)==RTOSTWIN_STATUS_BUSY);
     assert(rtostwin_init(&config)==RTOSTWIN_STATUS_OK);

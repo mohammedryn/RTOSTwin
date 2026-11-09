@@ -94,3 +94,38 @@ def test_frozen_contract_digests_match_bytes_consumed_by_both_languages():
     receipt=json.loads((ROOT/"protocol/v2/fixtures/freeze.json").read_text())
     for name,want in receipt["sha256"].items():
         assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==want,name
+
+
+def test_failed_epoch_session_with_ready_events_and_corrupt_reannouncement(tmp_path):
+    compiler=shutil.which("gcc") or "C:/MinGW/bin/gcc.exe"
+    binary=tmp_path/"failure.exe"
+    command=[compiler,"-std=c99","-Wall","-Wextra","-Werror","-UNDEBUG",
+             "-DRTOSTWIN_FRAME_BYTES=54", "-I"+str(ROOT/"sdk/include"),
+             "-I"+str(ROOT/"sdk/src"),"-I"+str(ROOT/"tests/unit")]
+    command += [str(ROOT/"sdk/src"/name) for name in SOURCES]
+    command += [str(ROOT/"tests/integration/stream_producer.c"),str(ROOT/"tests/unit/fakes/fake_port.c"),"-o",str(binary)]
+    subprocess.run(command,check=True,capture_output=True)
+    lines=subprocess.check_output([str(binary),"failure"],text=True).splitlines()
+    state=SessionState(clock=lambda:0.0)
+    failed=corrupted=recovered=False
+    for line in lines:
+        _, outcome, data=line.split()
+        raw=bytes.fromhex(data)
+        if outcome=='F':
+            assert raw[3]==1 and int.from_bytes(raw[28:32],"little")==2
+            failed=True
+            continue
+        if failed and not corrupted and raw[3]==1:
+            damaged=bytearray(raw); damaged[-1]^=1
+            for frame in decode_stream([bytes(damaged)],DecodeLimits()):
+                apply_frame(state,frame)
+            corrupted=True
+            continue
+        deliver(state,0,raw)
+        if failed and not recovered:
+            if raw[3]==1 and int.from_bytes(raw[28:32],"little")==2:
+                recovered=True
+            else:
+                assert not state.intervals_current
+    assert failed and corrupted and recovered
+    assert state.session['frequency_hz']==2000000 and state.intervals_current

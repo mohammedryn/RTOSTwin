@@ -130,8 +130,11 @@ def test_intervals_recover_after_baseline_and_loss_with_fresh_events():
     from rtostwin_cli.wire import DecodedFrame
     apply_frame(state, DecodedFrame(issue='crc'))
     assert not state.intervals_current
-    # A fresh frame's first record anchors the interval; the second completes it.
+    # A damaged frame could have been SESSION; replay context first.
     assert apply_frame(state, replace(frames[3], sequence=4)).accepted
+    assert not state.intervals_current
+    assert apply_frame(state, replace(frames[0], sequence=5)).accepted
+    assert apply_frame(state, replace(frames[3], sequence=6)).accepted
     assert state.intervals_current
 
 
@@ -247,3 +250,24 @@ def test_valid_task_object_reference_allows_interval_recovery():
     payload = struct.pack('<HH', 2, 1) + b''.join(struct.pack('<QIHHII', *event) for event in events)
     assert apply_frame(state, replace(frames[3], timestamp=100, payload=payload)).accepted
     assert state.intervals_current
+
+
+def test_missing_session_distrusts_clock_until_a_session_replays():
+    from dataclasses import replace
+    from rtostwin_cli.wire import DecodedFrame
+    frames = [next(iter(decode_stream([bytes.fromhex(v['hex'])], DecodeLimits()))) for v in VECTORS[:4]]
+    for disruption in ('gap', 'crc'):
+        state = SessionState(clock=lambda: 0.0)
+        for frame in frames: assert apply_frame(state, frame).accepted
+        if disruption == 'crc':
+            assert not apply_frame(state, DecodedFrame(issue='crc')).accepted
+            seq = 4
+        else:
+            seq = 5
+        assert apply_frame(state, replace(frames[3], sequence=seq)).accepted
+        assert not state.intervals_current
+        assert apply_frame(state, replace(frames[3], sequence=seq+1)).accepted
+        assert not state.intervals_current
+        assert apply_frame(state, replace(frames[0], sequence=seq+2)).accepted
+        assert apply_frame(state, replace(frames[3], sequence=seq+3)).accepted
+        assert state.intervals_current

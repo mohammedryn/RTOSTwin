@@ -13,6 +13,7 @@ static tx_slot_t s_slots[2];
 static int s_owned = -1;
 static int s_building = -1;
 static unsigned s_next;
+static bool s_failed;
 
 void rtostwin_transfer_reset(void)
 {
@@ -20,9 +21,19 @@ void rtostwin_transfer_reset(void)
     s_owned = -1;
     s_building = -1;
     s_next = 0u;
+    s_failed = false;
 }
 
 bool rtostwin_transfer_owned(void) { return s_owned >= 0 || s_building >= 0; }
+
+bool rtostwin_transfer_take_failure(void)
+{
+    uint32_t saved=rtostwin_port_lock();
+    bool failed=s_failed;
+    s_failed=false;
+    rtostwin_port_unlock(saved);
+    return failed;
+}
 
 rtostwin_status_t rtostwin_transfer_queue(const uint8_t *data, size_t length, uint16_t records)
 {
@@ -126,6 +137,7 @@ void rtostwin_tx_complete(bool success)
         tx_slot_t *slot = &s_slots[s_owned];
         if (success) rtostwin_stats_add(&rtostwin_stats.records_sent, slot->records);
         else {
+            s_failed = true;
             rtostwin_stats_add(&rtostwin_stats.transport_failed_frames, 1u);
             rtostwin_stats_add(&rtostwin_stats.transport_failed_records, slot->records);
         }
