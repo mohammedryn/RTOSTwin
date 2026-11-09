@@ -103,16 +103,18 @@ void rtostwin_transfer_abort(void)
 rtostwin_status_t rtostwin_transfer_send(void)
 {
     uint16_t ignored;
-    return rtostwin_transfer_send_bytes(&ignored);
+    bool attempted;
+    return rtostwin_transfer_send_bytes(&ignored, &attempted);
 }
 
-rtostwin_status_t rtostwin_transfer_send_bytes(uint16_t *accepted_bytes)
+rtostwin_status_t rtostwin_transfer_send_bytes(uint16_t *accepted_bytes, bool *attempted)
 {
     rtostwin_status_t result;
     uint16_t length;
     uint32_t saved;
-    if(accepted_bytes==NULL) return RTOSTWIN_STATUS_INVALID;
+    if(accepted_bytes==NULL || attempted==NULL) return RTOSTWIN_STATUS_INVALID;
     *accepted_bytes=0u;
+    *attempted=false;
     saved = rtostwin_port_lock();
     unsigned index = s_next; /* Oldest slot, unless only one was queued. */
     if (s_owned >= 0) {
@@ -129,6 +131,7 @@ rtostwin_status_t rtostwin_transfer_send_bytes(uint16_t *accepted_bytes)
     length=s_slots[index].length;
     s_owned = (int)index; /* Publish before backend call: completion can be inline. */
     rtostwin_port_unlock(saved);
+    *attempted=true;
     result = rtostwin_port_tx_start(s_slots[index].bytes, length);
     if(result==RTOSTWIN_STATUS_OK) *accepted_bytes=length;
     if (result != RTOSTWIN_STATUS_OK) {

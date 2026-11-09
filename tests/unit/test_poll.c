@@ -52,6 +52,24 @@ int main(void)
     poll(1u,RTOSTWIN_STATUS_OK,0u,44u);
     calls=tx_calls;
     poll(1u,RTOSTWIN_STATUS_OK,0u,0u); assert(tx_calls==calls);
+    /* A backend rejection is distinct from an empty READY queue. */
+    assert(rtostwin_record(0x8001u,99u,0u)==RTOSTWIN_STATUS_OK);
+    backend=RTOSTWIN_STATUS_NOT_READY;
+    calls=tx_calls;
+    poll(1u,RTOSTWIN_STATUS_NOT_READY,1u,0u);
+    assert(tx_calls==calls+1u && last_size==54u); memcpy(saved,last,last_size);
+    poll(1u,RTOSTWIN_STATUS_NOT_READY,0u,0u);
+    assert(tx_calls==calls+2u && last_size==54u && memcmp(saved,last,last_size)==0);
+    backend=RTOSTWIN_STATUS_OK;
+    poll(1u,RTOSTWIN_STATUS_OK,0u,54u);
+    assert(tx_calls==calls+3u && last_size==54u && memcmp(saved,last,last_size)==0);
+    assert(rtostwin_stop()==RTOSTWIN_STATUS_OK);
+    assert(rtostwin_init(&config)==RTOSTWIN_STATUS_OK);
+    assert(rtostwin_clock_discontinuity(1000000u,1u)==RTOSTWIN_STATUS_OK);
+    assert(rtostwin_start()==RTOSTWIN_STATUS_OK);
+    poll(1u,RTOSTWIN_STATUS_OK,0u,54u);
+    poll(1u,RTOSTWIN_STATUS_OK,0u,102u);
+    poll(1u,RTOSTWIN_STATUS_OK,0u,44u);
     now=42u;
     assert(rtostwin_record(0x8001u,1u,0u)==RTOSTWIN_STATUS_OK);
     assert(rtostwin_record(0x8001u,2u,0u)==RTOSTWIN_STATUS_OK);
