@@ -121,3 +121,17 @@ def test_actual_profile_build_and_inspect(tmp_path,profile,capacity):
     assert result.data['identity']['configuration']==config.normalized()
     assert result.data['identity']['configuration']['sdk']['object_capacity']==capacity
     assert inspected.data['identity']['config_fingerprint']==config.config_fingerprint
+
+
+def test_actual_trace_with_health_category_builds_and_inspects(tmp_path):
+    import os
+    from rtostwin_cli.config import ProjectConfig
+    from rtostwin_cli.build import build_sdk
+    from rtostwin_cli.manifest import inspect_artifact
+    compiler=Path(os.environ.get('ARM_NONE_EABI_GCC',''))
+    if not compiler.is_file(): pytest.skip('Pinned Arm compiler unavailable')
+    root=Path(__file__).resolve().parents[2]
+    config=ProjectConfig(path=tmp_path/'p.toml',name='trace-health',source=root,cpu='cortex-m4',toolchain_bin=compiler.parent,
+                         profile='trace',compiled_categories=31,object_capacity=2)
+    build_sdk(config,tmp_path/'output')
+    assert inspect_artifact(tmp_path/'output').data['identity']['config_fingerprint']==config.config_fingerprint
