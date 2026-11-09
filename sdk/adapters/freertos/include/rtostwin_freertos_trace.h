@@ -2,7 +2,7 @@
 #define RTOSTWIN_FREERTOS_TRACE_H
 #include <stdint.h>
 #include <rtostwin/config.h>
-#if defined(RTOSTWIN_FREERTOS_TRACE_ENABLE) && (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
+#if defined(RTOSTWIN_FREERTOS_TRACE_ENABLE) && (RTOSTWIN_COMPILED_CATEGORIES & 26u) != 0u
 #if (RTOSTWIN_COMPILED_CATEGORIES & 8u) != 0u && defined(configUSE_QUEUE_SETS) && configUSE_QUEUE_SETS != 0
 #error "RTOSTwin trace helpers do not support FreeRTOS queue sets"
 #endif
@@ -29,7 +29,7 @@ void rtostwin_trace_resource(uint32_t resource, uint32_t task, uint16_t event, u
 /* Helpers are deliberately not bound to FreeRTOS trace macros automatically.
  * Applications must compose them explicitly and provide a context predicate
  * RTOSTWIN_FREERTOS_IN_ISR() safe in ordinary kernel interrupt contexts. */
-#if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
+#if (RTOSTWIN_COMPILED_CATEGORIES & 26u) != 0u
 #define RTOSTWIN_TRACE_TASK_CREATE(t) ((t)->uxTaskNumber=rtostwin_trace_create(1u))
 #define RTOSTWIN_TRACE_TASK_DELETE(t) rtostwin_trace_delete((t)->uxTaskNumber,1u)
 #else

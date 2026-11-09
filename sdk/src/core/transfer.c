@@ -91,6 +91,15 @@ rtostwin_status_t rtostwin_transfer_commit(uint16_t length, uint16_t records)
     return RTOSTWIN_STATUS_OK;
 }
 
+#if (RTOSTWIN_COMPILED_CATEGORIES & 16u) != 0u
+rtostwin_status_t rtostwin_transfer_commit_running(uint16_t length, uint16_t records)
+{
+    uint32_t saved=rtostwin_port_lock();
+    rtostwin_status_t result=rtostwin_core_running() ? rtostwin_transfer_commit(length,records) : RTOSTWIN_STATUS_NOT_READY;
+    rtostwin_port_unlock(saved); return result;
+}
+#endif
+
 void rtostwin_transfer_abort(void)
 {
     uint32_t saved=rtostwin_port_lock();

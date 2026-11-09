@@ -3,7 +3,7 @@
 #include "objects.h"
 #include "core/internal.h"
 
-#if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
+#if (RTOSTWIN_COMPILED_CATEGORIES & 26u) != 0u
 static uint32_t s_failures;
 void rtostwin_trace_reset(void) { s_failures=0u; }
 uint32_t rtostwin_trace_create(uint8_t kind)

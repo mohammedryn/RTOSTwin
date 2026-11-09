@@ -1,7 +1,7 @@
 #include "objects.h"
 #include <rtostwin/port.h>
 #include <rtostwin/config.h>
-#if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
+#if (RTOSTWIN_COMPILED_CATEGORIES & 26u) != 0u
 
 #define NONE RTOSTWIN_OBJECT_CAPACITY
 #ifndef RTOSTWIN_OBJECT_TOKEN_GENERATION_MAX
@@ -41,6 +41,17 @@ void rtostwin_objects_reset(void)
     }
     s_last_id=0u; s_transaction=1u; s_initialized=true; s_map_unavailable=false;
     rtostwin_port_unlock(saved);
+}
+
+rtostwin_status_t rtostwin_objects_version(uint32_t *out)
+{
+    uint32_t saved;
+    rtostwin_status_t result=RTOSTWIN_STATUS_OK;
+    if(out==NULL) return RTOSTWIN_STATUS_INVALID;
+    saved=rtostwin_port_lock();
+    if(!s_initialized || s_map_unavailable) result=RTOSTWIN_STATUS_NOT_READY;
+    else *out=s_transaction;
+    rtostwin_port_unlock(saved); return result;
 }
 
 rtostwin_status_t rtostwin_objects_create(uint8_t kind, uint32_t *token, uint32_t *id, uint32_t *generation)

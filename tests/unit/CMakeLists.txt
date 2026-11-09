@@ -250,3 +250,33 @@ add_executable(rtostwin_health_stack test_health_stack.c ${PROJECT_SOURCE_DIR}/s
 target_include_directories(rtostwin_health_stack PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
 target_compile_options(rtostwin_health_stack PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_health_stack COMMAND rtostwin_health_stack)
+
+math(EXPR RTOSTWIN_TEST_HEALTH_CATEGORY "${RTOSTWIN_COMPILED_CATEGORIES} & 16")
+if(RTOSTWIN_TEST_HEALTH_CATEGORY)
+  add_executable(rtostwin_health_wire test_health_wire.c fakes/fake_port.c)
+  target_link_libraries(rtostwin_health_wire PRIVATE RTOSTwin::rtostwin)
+  target_compile_options(rtostwin_health_wire PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+  add_test(NAME rtostwin_health_wire COMMAND rtostwin_health_wire)
+endif()
+
+if(RTOSTWIN_TEST_HEALTH_CATEGORY)
+  foreach(suite schedule capture)
+    add_executable(rtostwin_health_${suite} test_health_${suite}.c ${PROJECT_SOURCE_DIR}/sdk/src/health/health.c ${PROJECT_SOURCE_DIR}/sdk/src/health/runtime.c)
+    target_link_libraries(rtostwin_health_${suite} PRIVATE RTOSTwin::rtostwin)
+    target_include_directories(rtostwin_health_${suite} PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
+    target_compile_options(rtostwin_health_${suite} PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+    add_test(NAME rtostwin_health_${suite} COMMAND rtostwin_health_${suite})
+  endforeach()
+endif()
+
+if(RTOSTWIN_TEST_HEALTH_CATEGORY)
+  add_executable(rtostwin_freertos_health test_freertos_health.c
+    ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/health.c
+    ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c
+    ${PROJECT_SOURCE_DIR}/sdk/src/health/stack.c)
+  target_include_directories(rtostwin_freertos_health PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/sdk/src
+    ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/include ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src ${CMAKE_CURRENT_SOURCE_DIR}/fakes/freertos)
+  target_compile_definitions(rtostwin_freertos_health PRIVATE RTOSTWIN_PROFILE=3 configGENERATE_RUN_TIME_STATS=1)
+  target_compile_options(rtostwin_freertos_health PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+  add_test(NAME rtostwin_freertos_health COMMAND rtostwin_freertos_health)
+endif()
