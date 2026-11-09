@@ -1225,7 +1225,7 @@ Commit: `8cf822700779`
 
 ## 88. feat(protocol): queue epoch-aware events and periodic metadata replay
 
-Commit: `pending: feat(protocol): queue epoch-aware events and periodic metadata replay`
+Commit: `41080f959ca4`
 
 **Intent and problem:** Produce recoverable v2 streams using owned static frames while preserving recorder and clock identity under backpressure.
 
@@ -1236,4 +1236,18 @@ Commit: `pending: feat(protocol): queue epoch-aware events and periodic metadata
 **Validation:** Native metadata regression first failed for absent interfaces. Later overload regression caught LOSS starvation and a zero-ID regression caught inconsistent capability metadata; both now pass. All 27 native suites and full Python 238 passed/one Windows privilege skip; actual C-to-Python replay passes at frame54/128. Six WSL ASan/UBSan suites pass, including metadata/epoch/builder cases. Physical timing/throughput are unmeasured.
 
 **References:** [Producer contract](docs/architecture/protocol-producer.md); [Wire specification](docs/protocol/v2.md); [Metadata regression](tests/unit/test_metadata.c).
+
+## 89. test(protocol): verify producer replay and visible overload end to end
+
+Commit: `pending: test(protocol): verify producer replay and visible overload end to end`
+
+**Intent and problem:** Validate actual C producer output through Python recovery under an explicit transport service model.
+
+**What changed:** Add a deterministic 921600-baud/8N1 completion model with a 1 MHz clock and 2 ms service calls, test 54/128-byte frames, late joins, missing chunks, whole-stream continuity and overload loss. Add randomized C capacity/canary checks and include protocol tests in Linux sanitizers.
+
+**Design rationale and trade-offs:** Fixtures alone cannot prove that firmware scheduling emits a recoverable stream. The smallest frame intentionally cannot carry the declared event rate; tests require counted loss and continued event progress, while the 128-byte model must avoid record gaps. Hardware budgets remain separate.
+
+**Validation:** All 28 cross-language/vector integration cases pass; latest full suite 238 passed/one Windows privilege skip and native 27/27. The newly added overload test first exposed LOSS starvation, fixed in the producer commit, then passed. Frozen v1/v2 digests match. Bounded native frame canaries exercise 1000 deterministic capacity/payload pairs.
+
+**References:** [Service model](tests/integration/stream_producer.c); [Recovery tests](tests/integration/test_v2_recovery.py); [Producer limits](docs/architecture/protocol-producer.md).
 

@@ -83,6 +83,22 @@ int main(int argc, char **argv)
         assert(guarded[0]==0x5au && guarded[55]==0x5au);
         assert(rtostwin_v2_frame(guarded+1u,53u,1u,1u,1u,0u,out,28u)==0u);
     }
+    {
+        uint8_t guarded[514];
+        uint32_t random=UINT32_C(0x5a1733);
+        for(i=0u;i<1000u;i++) {
+            size_t capacity,n;
+            random=random*UINT32_C(1664525)+UINT32_C(1013904223);
+            capacity=(random>>16u)%513u;
+            random=random*UINT32_C(1664525)+UINT32_C(1013904223);
+            n=(random>>16u)%513u;
+            memset(guarded,0x5a,sizeof(guarded)); memset(data,0xaau,sizeof(data));
+            length=rtostwin_v2_frame(guarded+1u,capacity,3u,1u,1u,0u,data,n);
+            assert(length==((capacity>=26u && n<=capacity-26u) ? n+26u : 0u));
+            assert(guarded[0]==0x5au && guarded[capacity+1u]==0x5au);
+            if(length==0u) assert(guarded[1]==0x5au);
+        }
+    }
     if (argc == 2) {
         length=payload(argv[1],out); assert(length>0u);
     } else if (argc == 5 && strcmp(argv[1],"frame")==0) {

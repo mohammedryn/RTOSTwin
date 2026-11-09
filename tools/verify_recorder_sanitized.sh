@@ -12,7 +12,7 @@ task_sources=(
   sdk/src/protocol/v2_encoder.c sdk/src/protocol/v2_framer.c sdk/src/protocol/metadata.c
 )
 cd -- "$task_repo_root"
-for task_suite in recorder overflow preemption record_epochs frame_builder metadata; do
+for task_suite in recorder overflow preemption record_epochs frame_builder metadata v2_protocol; do
   task_test_sources=("tests/unit/test_$task_suite.c")
   if [[ "$task_suite" != preemption ]]; then
     task_test_sources+=(tests/unit/fakes/fake_port.c)
