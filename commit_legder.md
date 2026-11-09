@@ -2163,7 +2163,7 @@ Commit: `56ee1fa66bee`
 
 ## 155. refactor(example): service F401 UART through DMA
 
-Commit: `pending: refactor(example): service F401 UART through DMA`
+Commit: `a25b6f85ad74`
 
 **Intent and problem:** Exercise the modern DMA backend from the existing reference application without a mandatory telemetry task.
 
@@ -2174,4 +2174,18 @@ Commit: `pending: refactor(example): service F401 UART through DMA`
 **Validation:** Fresh actual pinned F401 ELF/BIN/map text/data/bss9940/16/5048 and MSPM09060/12/5040 linked. These whole-image sizes include kernel/application/stacks and are not SDK incremental cost. No flashing or physical capture.
 
 **References:** examples/stm32f401re/{board.c,CMakeLists.txt}; examples/common/main.c; pinned dependencies.lock.json and ST RM0368 resource mapping.
+
+## 156. test(audit): include modern UART DMA source coverage
+
+Commit: `pending: test(audit): include modern UART DMA source coverage`
+
+**Intent and problem:** Keep allocation-source evidence explicit when a supported transport source root is added.
+
+**What changed:** Included sdk/ports/stm32f4 in modern source enumeration and updated missing-root coverage expectations.
+
+**Design rationale and trade-offs:** An allocation audit must state which source families it scanned. This remains supplemental lexical evidence and does not claim third-party or runtime allocation proof.
+
+**Validation:** 26 resource/audit tests pass; current scan24sourcefiles/0call-like allocation findings; repository394originalpaths/262immutablefiles passes.
+
+**References:** tools/audit_allocations.py explicit roots and tests/cli/test_resource_tools.py; A1-3 audit attribution contract.
 

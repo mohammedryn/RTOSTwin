@@ -266,7 +266,7 @@ def test_default_source_coverage_uses_only_supported_modern_roots(tmp_path):
     (core / "third_party/malloc.c").write_text("malloc(1);\n")
     coverage = tool.default_source_coverage(tmp_path)
     assert [Path(path).name for path in coverage["files"]] == ["clock.c", "clock32.c", "disabled.c", "lifecycle.c", "recorder.c", "v2_encoder.c", "clock_timer.c", "rtt.c", "trace_hooks.c"]
-    assert coverage["missing_roots"] == [str((tmp_path / "sdk/ports/application").resolve())]
+    assert coverage["missing_roots"] == [str((tmp_path / "sdk/ports/application").resolve()), str((tmp_path / "sdk/ports/stm32f4").resolve())]
     assert coverage["scope"] == "supported modern SDK source roots; excludes compatibility, tests, examples, archives and third-party subtrees"
     result = tool.audit_allocations(coverage["files"], None, source_only=True)
     assert [(Path(item["path"]).name, item["name"]) for item in result.source_evidence["findings"]] == [("rtt.c", "malloc"), ("trace_hooks.c", "malloc")]
