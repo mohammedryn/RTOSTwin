@@ -244,6 +244,7 @@ def test_default_source_coverage_uses_only_supported_modern_roots(tmp_path):
     core = tmp_path / "sdk/src/core"
     recording = tmp_path / "sdk/src/recording"
     protocol = tmp_path / "sdk/src/protocol"
+    health = tmp_path / "sdk/src/health"
     cortex = tmp_path / "sdk/ports/cortex_m"
     rtt = tmp_path / "sdk/ports/rtt"
     spi = tmp_path / "sdk/ports/spi"
@@ -251,6 +252,7 @@ def test_default_source_coverage_uses_only_supported_modern_roots(tmp_path):
     core.mkdir(parents=True)
     recording.mkdir(parents=True)
     protocol.mkdir(parents=True)
+    health.mkdir(parents=True)
     cortex.mkdir(parents=True)
     rtt.mkdir(parents=True)
     spi.mkdir(parents=True)
@@ -261,6 +263,7 @@ def test_default_source_coverage_uses_only_supported_modern_roots(tmp_path):
     (core / "disabled.c").write_text("void disabled(void) {}\n")
     (recording / "recorder.c").write_text("void record(void) {}\n")
     (protocol / "v2_encoder.c").write_text("void encode(void) {}\n")
+    (health / "health.c").write_text("void health(void) {}\n")
     (cortex / "clock_timer.c").write_text("void timer(void) {}\n")
     (rtt / "rtt.c").write_text("void send(void) { malloc(1); }\n")
     (spi / "wire.c").write_text("void wire(void) { malloc(1); }\n")
@@ -268,7 +271,7 @@ def test_default_source_coverage_uses_only_supported_modern_roots(tmp_path):
     (core / "third_party").mkdir()
     (core / "third_party/malloc.c").write_text("malloc(1);\n")
     coverage = tool.default_source_coverage(tmp_path)
-    assert [Path(path).name for path in coverage["files"]] == ["clock.c", "clock32.c", "disabled.c", "lifecycle.c", "recorder.c", "v2_encoder.c", "clock_timer.c", "rtt.c", "wire.c", "trace_hooks.c"]
+    assert [Path(path).name for path in coverage["files"]] == ["clock.c", "clock32.c", "disabled.c", "lifecycle.c", "recorder.c", "v2_encoder.c", "health.c", "clock_timer.c", "rtt.c", "wire.c", "trace_hooks.c"]
     assert coverage["missing_roots"] == [str((tmp_path / "sdk/ports/application").resolve()), str((tmp_path / "sdk/ports/stm32f4").resolve())]
     assert coverage["scope"] == "supported modern SDK source roots; excludes compatibility, tests, examples, archives and third-party subtrees"
     result = tool.audit_allocations(coverage["files"], None, source_only=True)
@@ -485,3 +488,12 @@ def test_dotless_map_output_section_updates_allocated_context(tmp_path, wrapped_
     assert report.attribution["enabled"]["usage"]["initialized_ram_bytes"] == 4
     assert report.attribution["enabled"]["usage"]["flash_bytes"] == 4
     assert report.attribution["enabled"]["matched_objects"] == ["sdk/lifecycle.o"]
+
+
+def test_all_health_producer_sources_are_in_allocation_audit():
+    tool=load_tool('audit_allocations')
+    root=Path(__file__).resolve().parents[2]
+    coverage=tool.default_source_coverage(root)
+    covered={Path(name).resolve() for name in coverage['files']}
+    assert {root/'sdk/src/health/health.c',root/'sdk/src/health/runtime.c',root/'sdk/src/health/stack.c',
+            root/'sdk/adapters/freertos/src/health.c'} <= covered

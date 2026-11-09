@@ -37,7 +37,7 @@ COMPATIBILITY_V1_SOURCES = tuple(REPO_ROOT / "sdk/compat/v1" / name for name in 
 
 
 DEFAULT_SOURCE_ROOTS = (
-    "sdk/src/core", "sdk/src/recording", "sdk/src/protocol",
+    "sdk/src/core", "sdk/src/recording", "sdk/src/protocol", "sdk/src/health",
     "sdk/ports/cortex_m", "sdk/ports/application", "sdk/ports/rtt", "sdk/ports/stm32f4", "sdk/ports/spi", "sdk/adapters/freertos/src",
 )
 
