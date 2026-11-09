@@ -94,6 +94,7 @@ add_library(rtostwin STATIC
   src/recording/ring.c src/recording/recorder.c
   src/protocol/v2_encoder.c src/protocol/v2_framer.c src/protocol/metadata.c)
 endif()
+target_sources(rtostwin PRIVATE src/flight/disabled.c)
 math(EXPR _rtostwin_health_enabled "${RTOSTWIN_COMPILED_CATEGORIES} & 16")
 if(_rtostwin_health_enabled)
   target_sources(rtostwin PRIVATE src/health/health.c src/health/runtime.c src/health/stack.c)

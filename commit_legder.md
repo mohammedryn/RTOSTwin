@@ -2527,7 +2527,7 @@ Commit: `8279a6f7dcde`
 
 ## 181. docs(flight): define recorder integration and export invariants
 
-Commit: `pending: docs(flight): define recorder integration and export invariants`
+Commit: `9f11b4e67b9f`
 
 **Intent and problem:** Settle flight capture semantics before modifying the existing recorder and frame ownership paths.
 
@@ -2538,4 +2538,18 @@ Commit: `pending: docs(flight): define recorder integration and export invariant
 **Validation:** Contract checked against current recorder, poll/service guard, transfer queue and frozen v2 trigger/event schema. This commit is design only; flight profile remains unavailable until implementation and verification.
 
 **References:** docs/design/flight-recording-contract.md; approved A7-1; docs/protocol/v2.md; sdk/src/{recording,core,protocol} current ownership relationships.
+
+## 182. feat(sdk): define stateless flight capture API boundary
+
+Commit: `pending: feat(sdk): define stateless flight capture API boundary`
+
+**Intent and problem:** Expose explicit trigger/rearm/state APIs while keeping unavailable profiles honest and free of flight storage.
+
+**What changed:** Added public flight types and contracts, feature-off UNSUPPORTED implementations and direct-call tests. Default SDK builds include only the stateless flight stub.
+
+**Design rationale and trade-offs:** An API boundary can land separately from the recorder behavior without advertising a working flight mode. Queries validate null output, and default profiles gain no mutable capture state or implicit task/port dependency.
+
+**Validation:** Feature-off test passed within the46/46 minimal native gate; linked disabled/minimal profile verification retains zero flight state and unchanged minimal5358/4906flash968static. Active flight implementation is staged in the next coherent behavior change.
+
+**References:** sdk/include/rtostwin/flight.h; approved A7-1; docs/design/flight-recording-contract.md.
 
