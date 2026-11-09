@@ -2121,7 +2121,7 @@ Commit: `a957f1fba420`
 
 ## 152. test(rtt): exercise pinned source across seven cores
 
-Commit: `pending: test(rtt): exercise pinned source across seven cores`
+Commit: `f75446ef8713`
 
 **Intent and problem:** Verify the adapter against the real SEGGER implementation rather than only an API fake, including the Cortex-M range requested by the user.
 
@@ -2132,4 +2132,18 @@ Commit: `pending: test(rtt): exercise pinned source across seven cores`
 **Validation:** Actual pinned source8/8 tests passed in12.10seconds;26 resource/audit tests pass; source scan23files/0call-like allocation findings. Independent delta review PASS/PASS. Remote CI configured but not run; absent dependency is an explicit skip.
 
 **References:** User request for Cortex-M family coverage; dependencies.lock.json, upstream pinned source/Config defaults, tests/integration/rtt/consumer.c and tools/audit_allocations.py scope policy.
+
+## 153. docs(rtt): explain ownership and verified coverage
+
+Commit: `pending: docs(rtt): explain ownership and verified coverage`
+
+**Intent and problem:** Make RTT integration and current transport completion status clear without overstating MCU or hardware support.
+
+**What changed:** Documented external source/license provisioning, application binding, static ring lifetime, exclusive channel and init rules, nonblocking completion semantics, costs, test commands and open physical capture gate. Progress now distinguishes A6-1/A6-2/A6-3 and reports the expanded actual-source matrix.
+
+**Design rationale and trade-offs:** A successful target-memory copy is weaker than host delivery. Separating CPU link coverage from vendor peripheral and board evidence gives users an honest integration boundary while keeping the portable recorder reusable.
+
+**Validation:** Documentation links passed repository checks;39native/8upstream/26resource results recorded at this integration. Independent RTT initial and delta reviews pass.
+
+**References:** docs/guides/rtt.md; approved A6-2; official pinned SEGGER source and license; user questions about supported Cortex-M MCUs.
 
