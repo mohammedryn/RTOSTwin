@@ -1,7 +1,7 @@
 #include <assert.h>
 #include <rtostwin/health.h>
 #include "health/health.h"
-static bool running; static uint32_t total=100u, idle=20u;
+static bool running; static uint32_t total=100u, idle=20u, malformed;
 uint32_t rtostwin_port_lock(void) { return 0u; }
 void rtostwin_port_unlock(uint32_t saved) { (void)saved; }
 rtostwin_status_t rtostwin_core_service_enter(void) { return RTOSTWIN_STATUS_OK; }
@@ -16,6 +16,11 @@ static rtostwin_status_t sample(void *c,rtostwin_health_sample_t *v,rtostwin_hea
     (void)c; assert(cap); v->flags=3u; v->heap_free=1000u; v->heap_min=500u;
     v->counter_epoch=1u; v->counter_hz=1000u; v->counter_width=32u; v->idle_id=1u; v->idle_generation=2u;
     v->total=total; v->idle=idle; tasks[0].id=1u; tasks[0].generation=2u; tasks[0].flags=1u; tasks[0].runtime=idle; *n=1u;
+    if(malformed==1u) v->flags|=0x80u;
+    if(malformed==2u) tasks[0].generation=3u;
+    if(malformed==3u) *n=(uint16_t)(cap+1u);
+    if(malformed==4u) { v->flags=2u; v->heap_free=1u; }
+    if(malformed==5u) tasks[0].runtime=idle+1u;
     return RTOSTWIN_STATUS_OK;
 }
 static rtostwin_status_t water(void *c,uint32_t id,uint32_t generation,uint32_t *value) {
@@ -38,5 +43,11 @@ int main(void) {
     assert(rtostwin_health_configure(&cfg)==RTOSTWIN_STATUS_OK); running=true;
     rtostwin_health_service(&clock,0u); rtostwin_health_service(&clock,0u);
     assert(rtostwin_health_pending(1u,&body,&len,&tx) && body[0]==4u && body[32]==4u);
+    for(malformed=1u;malformed<=5u;malformed++) {
+        running=false; rtostwin_health_reset(); cfg.sample_period_ms=100u; cfg.watermark_period_ms=0u;
+        assert(rtostwin_health_configure(&cfg)==RTOSTWIN_STATUS_OK); running=true;
+        rtostwin_health_service(&clock,0u); rtostwin_health_service(&clock,0u);
+        assert(!rtostwin_health_pending(1u,&body,&len,&tx));
+    }
     return 0;
 }

@@ -33,5 +33,17 @@ int main(void) {
     rtostwin_poll(1u); assert(fake_tx_data[3]==4u && fake_tx_data[40]==1u);
     fake_time_value=100u; rtostwin_poll(1u);
     assert(fake_tx_data[3]==4u && fake_tx_data[40]==11u && fake_tx_data[52]==100u && fake_tx_data[56]==50u);
+    {
+        uint8_t frozen[128]; size_t length;
+        fake_tx_result=RTOSTWIN_STATUS_BUSY; fake_time_value=200u; result=rtostwin_poll(1u);
+        assert(result.status==RTOSTWIN_STATUS_BUSY && fake_tx_data[3]==4u);
+        length=fake_tx_size; memcpy(frozen,fake_tx_data,length);
+        fake_time_value=300u; result=rtostwin_poll(1u);
+        assert(result.status==RTOSTWIN_STATUS_BUSY && fake_tx_size==length && memcmp(frozen,fake_tx_data,length)==0);
+        assert(rtostwin_stop()==RTOSTWIN_STATUS_OK);
+        result=rtostwin_poll(1u); assert(result.status==RTOSTWIN_STATUS_BUSY && memcmp(frozen,fake_tx_data,length)==0);
+        fake_tx_result=RTOSTWIN_STATUS_OK;
+        result=rtostwin_poll(1u); assert(result.status==RTOSTWIN_STATUS_OK && memcmp(frozen,fake_tx_data,length)==0);
+    }
     return 0;
 }

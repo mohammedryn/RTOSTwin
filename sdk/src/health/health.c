@@ -143,7 +143,7 @@ void rtostwin_health_service(const rtostwin_clock_info_t *clock, uint64_t now)
             }
         } else if(phase==1u) {
             rtostwin_health_sample_t sample; uint16_t count=0u,i; bool valid=true, cpu=false, task_valid=true;
-            rtostwin_health_counter_sample_t current;
+            rtostwin_health_counter_sample_t current; uint64_t task_total=0u;
             memset(&sample,0,sizeof(sample));
             if(s_source.sample(s_source.context,&sample,s_values,RTOSTWIN_OBJECT_CAPACITY,&count)!=RTOSTWIN_STATUS_OK || !rtostwin_core_running()) {
                 rtostwin_health_invalidate(); return;
@@ -162,7 +162,9 @@ void rtostwin_health_service(const rtostwin_clock_info_t *clock, uint64_t now)
                 if(s_values[i].id!=s_tasks[i].identity.id || s_values[i].generation!=s_tasks[i].identity.generation ||
                    (s_values[i].flags & ~RTOSTWIN_HEALTH_TASK_RUNTIME_VALID) ||
                    (!(s_values[i].flags & RTOSTWIN_HEALTH_TASK_RUNTIME_VALID) && s_values[i].runtime) ||
-                   ((sample.flags & RTOSTWIN_HEALTH_COUNTER_VALID) && sample.counter_width==32u && s_values[i].runtime>UINT32_MAX)) valid=false;
+                   ((sample.flags & RTOSTWIN_HEALTH_COUNTER_VALID) && sample.counter_width==32u && s_values[i].runtime>UINT32_MAX) ||
+                   ((sample.flags & RTOSTWIN_HEALTH_COUNTER_VALID) && (s_values[i].flags & RTOSTWIN_HEALTH_TASK_RUNTIME_VALID) &&
+                    s_values[i].id==sample.idle_id && s_values[i].runtime!=sample.idle)) valid=false;
             }
             if(!valid) { rtostwin_health_invalidate(); return; }
             memset(&current,0,sizeof(current));
@@ -177,8 +179,10 @@ void rtostwin_health_service(const rtostwin_clock_info_t *clock, uint64_t now)
                 uint32_t delta=0u;
                 bool tv=cpu && count==s_count && (s_values[i].flags & RTOSTWIN_HEALTH_TASK_RUNTIME_VALID) && s_tasks[i].runtime_valid &&
                     rtostwin_health_delta(sample.counter_width,s_tasks[i].previous_runtime,s_values[i].runtime,s_elapsed,&delta);
-                s_tasks[i].runtime_delta=tv ? delta : 0u; if(!tv) task_valid=false;
+                s_tasks[i].runtime_delta=tv ? delta : 0u;
+                if(!tv) task_valid=false; else task_total+=delta;
             }
+            if(task_total>s_elapsed) task_valid=false;
             for(i=0u;i<s_count;i++) {
                 s_tasks[i].runtime_valid=count==s_count && (s_values[i].flags & RTOSTWIN_HEALTH_TASK_RUNTIME_VALID)!=0u;
                 s_tasks[i].previous_runtime=s_tasks[i].runtime_valid ? s_values[i].runtime : 0u;
