@@ -106,3 +106,38 @@ provided. The saved-mask port
 contract applies to ordinary task/ISR contexts only; fault and NMI are excluded.
 Refer to [ISR event integration](../design/isr-events.md) for nesting limits.
 Hardware timing and stack measurements remain separate gates.
+
+## Optional static service worker
+
+Set `RTOSTWIN_STATIC_WORKER=ON` together with the trace profile and the FreeRTOS
+adapter to compile this opt-in feature. In CLI configuration use
+`[sdk] static_worker = 1` with `[rtos] kind = "freertos"`. Selection creates no
+task; call `rtostwin_freertos_worker_start` explicitly from task context after
+kernel/port setup. The SDK does not start it from init, start or record.
+
+Include `rtostwin_freertos_worker.h` after making the pinned FreeRTOS headers and
+application configuration available. Initialize `rtostwin_worker_config_t` with
+`RTOSTWIN_WORKER_CONFIG_INIT`, then provide a `StaticTask_t`, a `StackType_t`
+array and its depth in elements, priority below `configMAX_PRIORITIES`, nonzero
+period in ticks and a positive poll record budget. The config object itself may
+be temporary; task and stack buffers remain exclusively owned by the worker for
+the remaining system lifetime. The worker is a singleton and there is no worker
+deletion or restart API. SDK stop and reinit do not delete it: it continues to
+call the same bounded poll, allowing stopped READY data to drain. Reinitialization
+may return BUSY while any poll or transfer is active. Do not externally delete or
+reuse its task or stack storage; restart the system to reclaim them.
+
+A failed task creation returns NOT_READY and allows retry. Repeated or concurrent
+starts return BUSY. Static allocation disabled returns UNSUPPORTED without dynamic
+fallback. Each iteration polls once and delays its own task by the specified ticks,
+including when poll returns BUSY, FULL or UNSUPPORTED. Relative delay avoids
+catch-up spinning. Priority is exactly the caller's choice; higher priorities can
+interfere with application scheduling and sampling rate never changes priority.
+`INCLUDE_vTaskDelay` and `configSUPPORT_STATIC_ALLOCATION` must be enabled for an
+operational worker. No heap, default stack or implicit task is provided.
+
+The linked cost includes the worker control data and the caller's `StaticTask_t`
+and stack array; their sizes depend on FreeRTOS configuration and ABI. Compiler
+frames, declared stack allocation and static storage are not runtime stack usage or
+measured MCU overhead. Health schedules, runtime counters and watermarks remain
+unimplemented; hardware timing and stack measurements remain separate gates.

@@ -49,3 +49,7 @@ model, not measured MCU CPU time, interrupt latency or physical UART throughput.
 See the [producer contract](../architecture/protocol-producer.md),
 [runtime requirements](../design/runtime-integration-clarifications.md) and
 [software evidence](../../evidence/portable-sdk/builds/2026-11-09-a4-protocol.json).
+
+An optional FreeRTOS worker can invoke this same bounded API at a caller-chosen
+period and priority. It is compiled and started explicitly; see the
+[FreeRTOS worker contract](freertos-integration.md#optional-static-service-worker).

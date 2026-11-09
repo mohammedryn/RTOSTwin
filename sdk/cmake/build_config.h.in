@@ -1,6 +1,13 @@
 #ifndef RTOSTWIN_BUILD_CONFIG_H
 #define RTOSTWIN_BUILD_CONFIG_H
 
+#if defined(RTOSTWIN_STATIC_WORKER) && RTOSTWIN_STATIC_WORKER != @RTOSTWIN_STATIC_WORKER_VALUE@
+#error "Static worker conflicts with the compiled SDK archive"
+#endif
+#ifndef RTOSTWIN_STATIC_WORKER
+#define RTOSTWIN_STATIC_WORKER @RTOSTWIN_STATIC_WORKER_VALUE@u
+#endif
+
 #if defined(RTOSTWIN_PROFILE) && RTOSTWIN_PROFILE != @RTOSTWIN_PROFILE_ID@
 #error "Profile conflicts with the compiled SDK archive"
 #endif
