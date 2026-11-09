@@ -1673,7 +1673,7 @@ Commit: `26e036687f24`
 
 ## 120. docs(sdk): explain reviewed kernel events and profile checks
 
-Commit: `pending: docs(sdk): explain reviewed kernel events and profile checks`
+Commit: `1505fdbf1dc9`
 
 **Intent and problem:** Make the implemented event and resource-verification work reviewable one commit at a time and replace stale progress claims with verified current status.
 
@@ -1684,4 +1684,18 @@ Commit: `pending: docs(sdk): explain reviewed kernel events and profile checks`
 **Validation:** Fresh integrated Python270passed/1 Windows symlink-privilege skip; native31/31 default and35/35 all-category; legacy11/11 and bridge79pass. Actual controlled M0+/M4 minimal links5278/4822flash and968static bytes, with linked composition and budget checks. Repository394original/262immutable/77links checks and scoped whitespace check pass. Source-audit adapter extension is independently reviewed but committed separately.
 
 **References:** [Current progress](docs/reports/portable-sdk-progress.md); [Kernel integration](docs/guides/freertos-integration.md); [Profile verification](docs/guides/profiles.md); [Approved implementation plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
+
+## 121. fix(audit): include active FreeRTOS adapter sources
+
+Commit: `pending: fix(audit): include active FreeRTOS adapter sources`
+
+**Intent and problem:** Keep the default allocation-source scan complete for the active modern SDK after adding the kernel adapter.
+
+**What changed:** Add the explicit FreeRTOS source directory to default coverage; extend the fixture with a hook allocation call and verify its detection. Retain direct-file-only discovery and exclusion of nested third-party, archive, compatibility and test sources. Correct the public source-count status.
+
+**Design rationale and trade-offs:** A clean scan is misleading if new production modules are outside its scope. The explicit root list now includes18 current files while preserving ownership boundaries. Source scanning remains supplemental evidence; it does not establish linked or runtime allocation behavior.
+
+**Validation:** The focused fixture first failed because trace_hooks.c was omitted. After the change all26 resource regressions passed with the real Arm fixture. The actual source-only CLI selected18files with zero findings; graphify update succeeded. Independent scoped review approved both specification compliance and quality with no findings. Repository preservation/link checks pass.
+
+**References:** [Source scanner](tools/audit_allocations.py); [Coverage regression](tests/cli/test_resource_tools.py); [Current scope and limits](docs/reports/portable-sdk-progress.md).
 
