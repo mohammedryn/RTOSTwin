@@ -45,7 +45,11 @@ application must explicitly include `rtostwin_freertos_trace.h` from its
 FreeRTOSConfig, define `RTOSTWIN_FREERTOS_TRACE_ENABLE`, set
 `INCLUDE_xTaskGetCurrentTaskHandle=1`, and provide a context predicate
 `RTOSTWIN_FREERTOS_IN_ISR()` that is safe in ordinary maskable interrupts.
-Queue sets are not supported. Explicitly compose existing trace macros: these
+Queue sets are not supported when synchronization hooks are enabled. Compile
+both the kernel sources and adapter with the same SDK generated build config
+and category mask. Disabled-category helper macros are no-ops. Task create/delete
+bindings remain active in synchronization-only builds because resource events
+need task identities; scheduler state bindings are disabled. Explicitly compose existing trace macros: these
 helpers never redefine or silently replace them. For example, if no other tracer
 owns the macros, bind the following names to the corresponding helpers:
 

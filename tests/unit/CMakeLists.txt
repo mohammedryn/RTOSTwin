@@ -115,6 +115,8 @@ target_compile_options(rtostwin_freertos_events PRIVATE -Wall -Wextra -Werror -U
 add_test(NAME rtostwin_freertos_events COMMAND rtostwin_freertos_events)
 endif()
 
+math(EXPR RTOSTWIN_TEST_MAP_CATEGORY "${RTOSTWIN_COMPILED_CATEGORIES} & 10")
+if(RTOSTWIN_TEST_MAP_CATEGORY)
 add_executable(rtostwin_freertos_objects test_freertos_objects.c fakes/fake_port.c
   ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c)
 target_link_libraries(rtostwin_freertos_objects PRIVATE RTOSTwin::rtostwin)
@@ -124,8 +126,8 @@ target_include_directories(rtostwin_freertos_objects PRIVATE
 target_compile_definitions(rtostwin_freertos_objects PRIVATE RTOSTWIN_USE_BUILD_CONFIG=1)
 target_compile_options(rtostwin_freertos_objects PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_freertos_objects COMMAND rtostwin_freertos_objects)
+endif()
 
-math(EXPR RTOSTWIN_TEST_MAP_CATEGORY "${RTOSTWIN_COMPILED_CATEGORIES} & 10")
 if(RTOSTWIN_TEST_MAP_CATEGORY)
 add_executable(rtostwin_object_map_provider test_object_map_provider.c fakes/fake_port.c)
 target_link_libraries(rtostwin_object_map_provider PRIVATE RTOSTwin::rtostwin)
@@ -147,12 +149,12 @@ endif()
 
 add_executable(rtostwin_object_exhaustion test_object_exhaustion.c ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c)
 target_include_directories(rtostwin_object_exhaustion PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src)
-target_compile_definitions(rtostwin_object_exhaustion PRIVATE RTOSTWIN_OBJECT_TOKEN_GENERATION_MAX=2 RTOSTWIN_OBJECT_TRANSACTION_MAX=8)
+target_compile_definitions(rtostwin_object_exhaustion PRIVATE RTOSTWIN_COMPILED_CATEGORIES=2 RTOSTWIN_OBJECT_TOKEN_GENERATION_MAX=2 RTOSTWIN_OBJECT_TRANSACTION_MAX=8)
 target_compile_options(rtostwin_object_exhaustion PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_object_exhaustion COMMAND rtostwin_object_exhaustion)
 
 add_executable(rtostwin_object_id_exhaustion test_object_id_exhaustion.c ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c)
 target_include_directories(rtostwin_object_id_exhaustion PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src)
-target_compile_definitions(rtostwin_object_id_exhaustion PRIVATE RTOSTWIN_OBJECT_ID_MAX=2)
+target_compile_definitions(rtostwin_object_id_exhaustion PRIVATE RTOSTWIN_COMPILED_CATEGORIES=2 RTOSTWIN_OBJECT_ID_MAX=2)
 target_compile_options(rtostwin_object_id_exhaustion PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_object_id_exhaustion COMMAND rtostwin_object_id_exhaustion)

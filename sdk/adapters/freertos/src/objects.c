@@ -1,5 +1,7 @@
 #include "objects.h"
 #include <rtostwin/port.h>
+#include <rtostwin/config.h>
+#if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
 
 #define NONE 32u
 #ifndef RTOSTWIN_OBJECT_TOKEN_GENERATION_MAX
@@ -136,3 +138,5 @@ rtostwin_status_t rtostwin_objects_snapshot(void *context, uint8_t *out, uint16_
     *length=(uint16_t)(2u+count*12u); *transaction=version;
     return RTOSTWIN_STATUS_OK;
 }
+
+#endif /* registry categories */
