@@ -6,6 +6,8 @@
  * completion may run in an ordinary IRQ. Call reset/owned under port lock. */
 void rtostwin_transfer_reset(void);
 bool rtostwin_transfer_owned(void);
+/* Includes READY spans and, for flight, unprocessed failures; caller holds lock. */
+bool rtostwin_transfer_quiescent(void);
 /* Atomically consume notification of one or more failed completions. */
 bool rtostwin_transfer_take_failure(void);
 /* Reserve one static slot, build unmasked, then publish or abort. Only the

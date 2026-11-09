@@ -1,6 +1,7 @@
 #ifndef RTOSTWIN_METADATA_H
 #define RTOSTWIN_METADATA_H
 #include <rtostwin/types.h>
+void rtostwin_protocol_replay(void); /* Flight-only: no queued spans, service serialized. */
 
 uint32_t rtostwin_protocol_generation(void);
 void rtostwin_protocol_reset(void); /* Lifecycle lock held, opens a local session. */

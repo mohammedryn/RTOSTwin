@@ -92,10 +92,18 @@ _HEALTH_HEADERS_V2 = {
 _HEALTH_HEADERS_V3 = dict(_HEALTH_HEADERS_V2, **{
     'install/include/rtostwin/health.h': '8d8577b7256e14090f30b01f546301c9858cb10a0c08600f7b18398cdbae91f2',
 })
+# V4 adds the distinct flight selector and optional worker eligibility.
+_HEALTH_HEADERS_V4 = dict(_HEALTH_HEADERS_V3, **{
+    'install/include/rtostwin/config.h': 'c7cc36e22b8ddbe4929b5d60d4de3348a913a963d26e79628cecb6342e3fca6f',
+})
+_FLIGHT_HEADER_V1 = ('install/include/rtostwin/flight.h', 'a5be2eb9517ca5d6c974cb2d99a1903625bd999c13fb4732127c3da9c954159c')
 _FREERTOS_HEALTH_HEADER_V2 = ('install/include/rtostwin_freertos_health.h', 'c8c34609d3f05794ee51406a38d8468b5b60a7b555859da425164ae9ad4cdeaf')
 
 def _verify_health_header_contract(root, files, config):
     expected = dict(_HEALTH_HEADERS_V3)
+    config_name = 'install/include/rtostwin/config.h'
+    if config_name in files and hashlib.sha256((root / config_name).read_text(encoding='utf-8').encode()).hexdigest() == _HEALTH_HEADERS_V4[config_name]:
+        expected = dict(_HEALTH_HEADERS_V4)
     if config.rtos_kind == 'freertos': expected.update([_FREERTOS_HEALTH_HEADER_V2])
     for name, digest in expected.items():
         if name not in files: raise ManifestError('Missing health contract header: ' + name)
@@ -107,7 +115,7 @@ def _verify_worker_header_contract(root, files, config):
     contract = dict(_WORKER_ENABLED_HEADERS_V1)
     config_name = 'install/include/rtostwin/config.h'
     actual_config = hashlib.sha256((root / config_name).read_text(encoding='utf-8').encode('utf-8')).hexdigest()
-    if actual_config == _HEALTH_HEADERS_V2[config_name]:
+    if actual_config in (_HEALTH_HEADERS_V2[config_name], _HEALTH_HEADERS_V4[config_name]):
         contract[config_name] = actual_config
     elif config.profile != 'trace' or config.compiled_categories & 16:
         raise ManifestError('Legacy worker contract does not support health')
@@ -123,7 +131,7 @@ def _verify_worker_header_contract(root, files, config):
 def _verify_generated_header_v2(root, config):
     expected = _WORKER_ENABLED_BUILD_HEADER_V1
     substitutions = {
-        'RTOSTWIN_STATIC_WORKER_VALUE': config.static_worker, 'RTOSTWIN_PROFILE_ID': {'minimal': 0, 'disabled': 1, 'trace': 2, 'health': 3}[config.profile],
+        'RTOSTWIN_STATIC_WORKER_VALUE': config.static_worker, 'RTOSTWIN_PROFILE_ID': {'minimal': 0, 'disabled': 1, 'trace': 2, 'health': 3, 'flight': 4}[config.profile],
         'RTOSTWIN_OBJECT_CAPACITY': config.object_capacity,
         'RTOSTWIN_RECORD_CAPACITY': config.record_capacity,
         'RTOSTWIN_FRAME_BYTES': config.frame_bytes,
@@ -400,7 +408,7 @@ def inspect_artifact(path: Path) -> BuildManifest:
             raise ManifestError('SDK version/ABI identity mismatch')
         config = _configuration(identity)
         if (identity['compiler']['version'] != '13.3.1' or
-                identity['configuration']['build']['profile'] not in ('minimal', 'disabled', 'trace', 'health')):
+                identity['configuration']['build']['profile'] not in ('minimal', 'disabled', 'trace', 'health', 'flight')):
             raise ManifestError('Unsupported compiler/profile identity')
         tools = identity['build_tools']
         if set(tools) != {'compiler', 'cmake', 'ninja'} or tools['compiler'] != identity['compiler']:
@@ -438,6 +446,17 @@ def inspect_artifact(path: Path) -> BuildManifest:
                       _archive_defines_function(worker_archive, 'rtostwin_freertos_worker_start'))
         if bool(config.static_worker) != bool(has_worker):
             raise ManifestError('Worker implementation does not match configuration')
+        has_flight = _archive_defines_function(path.parent / 'install/lib/librtostwin.a', 'rtostwin_flight_reset')
+        if (config.profile == 'flight') != bool(has_flight):
+            raise ManifestError('Flight implementation does not match configuration')
+        if config.profile == 'flight':
+            for name, expected in [(_FLIGHT_HEADER_V1[0], _FLIGHT_HEADER_V1[1]),
+                                   ('install/include/rtostwin/config.h', _HEALTH_HEADERS_V4['install/include/rtostwin/config.h'])]:
+                if name not in files or hashlib.sha256((path.parent / name).read_text(encoding='utf-8').encode()).hexdigest() != expected:
+                    raise ManifestError('Missing or changed flight contract header: ' + name)
+            if not _archive_defines_function(path.parent / 'install/lib/librtostwin.a', 'rtostwin_recorder_trigger'):
+                raise ManifestError('Missing flight trigger implementation')
+            _verify_generated_header_v2(path.parent, config)
         has_health = _archive_defines_function(path.parent / 'install/lib/librtostwin.a', 'rtostwin_health_service')
         if bool(config.compiled_categories & 16) != bool(has_health):
             raise ManifestError('Health implementation does not match configuration')
@@ -474,7 +493,7 @@ def inspect_artifact(path: Path) -> BuildManifest:
                           not guard_declarations)
         for key in ('record_capacity', 'frame_bytes', 'compiled_categories', 'object_capacity', 'profile'):
             found = re.search(r'^#define RTOSTWIN_' + key.upper() + r'\s+(\d+)u?\s*$', header, re.MULTILINE)
-            expected = {'minimal': 0, 'disabled': 1, 'trace': 2, 'health': 3}[config.profile] if key == 'profile' else getattr(config, key)
+            expected = {'minimal': 0, 'disabled': 1, 'trace': 2, 'health': 3, 'flight': 4}[config.profile] if key == 'profile' else getattr(config, key)
             if found is None and key in ('object_capacity', 'profile') and legacy_minimal:
                 continue
             if found is None or int(found[1]) != expected:

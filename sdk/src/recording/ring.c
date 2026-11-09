@@ -1,6 +1,10 @@
 #include "ring.h"
 #include <rtostwin/config.h>
 #include <rtostwin/port.h>
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+#include "flight/flight.h"
+#include "core/internal.h"
+#endif
 
 static rtostwin_event_t rtostwin_event_storage[RTOSTWIN_RECORD_CAPACITY];
 static uint32_t rtostwin_epoch_storage[RTOSTWIN_RECORD_CAPACITY];
@@ -32,8 +36,17 @@ rtostwin_status_t rtostwin_ring_publish_epoch(const rtostwin_event_t *event, uin
     if (event == NULL) return RTOSTWIN_STATUS_INVALID;
     saved = rtostwin_port_lock();
     if (s_count == RTOSTWIN_RECORD_CAPACITY) {
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+        if (rtostwin_flight_armed()) {
+            if (++s_read == RTOSTWIN_RECORD_CAPACITY) s_read = 0u;
+            --s_count;
+            rtostwin_stats_add(&rtostwin_stats.history_overwritten, 1u);
+        } else
+#endif
+        {
         rtostwin_port_unlock(saved);
         return RTOSTWIN_STATUS_FULL;
+        }
     }
     rtostwin_event_storage[s_write] = *event;
     rtostwin_epoch_storage[s_write] = epoch;

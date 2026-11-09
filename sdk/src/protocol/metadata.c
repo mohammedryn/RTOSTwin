@@ -4,6 +4,17 @@
 #include "core/transfer.h"
 #include <rtostwin/events.h>
 #include <string.h>
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+#include "flight/flight.h"
+static rtostwin_status_t protocol_event_peek(uint16_t offset, rtostwin_event_t *event, uint32_t *epoch)
+{
+    uint32_t index = (uint32_t)rtostwin_flight_cursor() + offset;
+    if (index > UINT16_MAX) return RTOSTWIN_STATUS_NOT_READY;
+    return rtostwin_ring_peek_epoch((uint16_t)index, event, epoch);
+}
+#else
+#define protocol_event_peek rtostwin_ring_peek_epoch
+#endif
 #if (RTOSTWIN_COMPILED_CATEGORIES & 16u) != 0u
 #include "health/health.h"
 #endif
@@ -24,6 +35,9 @@ static bool s_health_turn;
 static uint16_t s_build_flags, s_chunk;
 static rtostwin_clock_info_t s_cycle, s_announced;
 static uint8_t s_build_body[60];
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+void rtostwin_protocol_replay(void) { s_initial=true; s_stage=IDLE; s_chunk=0u; }
+#endif
 static rtostwin_v2_loss_t s_loss_previous;
 #if (RTOSTWIN_COMPILED_CATEGORIES & 26u) != 0u
 static rtostwin_object_map_provider_t s_map_provider;
@@ -187,6 +201,9 @@ static uint16_t session_payload(uint8_t *out, size_t capacity, const rtostwin_cl
                                 rtostwin_v2_session_t *workspace)
 {
     workspace->capabilities=(uint16_t)(1u|s_build_flags|(clock->frequency_hz!=0u ? 0x400u : 0u));
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+    workspace->capabilities = (uint16_t)((workspace->capabilities & ~1u) | 2u);
+#endif
 #if (RTOSTWIN_COMPILED_CATEGORIES & 16u) != 0u
     if((rtostwin_core_categories() & RTOSTWIN_CATEGORY_HEALTH) && rtostwin_health_available()) workspace->capabilities|=4u;
 #endif
@@ -214,6 +231,9 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     size_t capacity;
     uint16_t count=0u, payload=0u, length, chunk_count=0u;
     bool have_event, have_loss, cycle_session=false;
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+    uint32_t head_sequence;
+#endif
     rtostwin_status_t result;
 #if (RTOSTWIN_COMPILED_CATEGORIES & 16u) != 0u
     const uint8_t *health_body=NULL; uint16_t health_length=0u; uint32_t health_transaction=0u;
@@ -241,7 +261,10 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     timestamp=0u;
     have_health=rtostwin_health_pending(current.epoch,&health_body,&health_length,&health_transaction);
 #endif
-    have_event=rtostwin_ring_peek_epoch(0u,&workspace.event,&epoch)==RTOSTWIN_STATUS_OK;
+    have_event=protocol_event_peek(0u,&workspace.event,&epoch)==RTOSTWIN_STATUS_OK;
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+    head_sequence = have_event ? workspace.event.sequence : 0u;
+#endif
     if(have_event) rtostwin_clock_context(epoch,&context); else context=current;
     /* An announced context remains usable even after the small clock cache
      * evicts it; its frequency does not change inside an epoch. */
@@ -261,6 +284,10 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     }
     if(rtostwin_transfer_take_failure()) {
         s_reannounce=true;
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+        s_loss_reported=false;
+        rtostwin_flight_failed();
+#endif
 #if (RTOSTWIN_COMPILED_CATEGORIES & 16u) != 0u
         rtostwin_health_invalidate(); have_health=false; s_health_chunk=0u;
         s_stage=IDLE; s_initial=true;
@@ -284,6 +311,9 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     else if(s_reannounce || (have_event && (!s_announced_valid || context.epoch!=s_announced.epoch ||
                           context.frequency_hz!=s_announced.frequency_hz))) type=RTOSTWIN_V2_SESSION;
     else if(have_loss && !s_loss_reported) type=RTOSTWIN_V2_LOSS;
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+    else if(rtostwin_flight_summary_pending()) type=RTOSTWIN_V2_TRIGGER;
+#endif
 #if (RTOSTWIN_COMPILED_CATEGORIES & 16u) != 0u
     else if(have_health && s_announced_valid && s_announced.epoch==current.epoch &&
             health_map_matches(health_body,health_length) && (!have_event || s_health_turn)) type=RTOSTWIN_V2_HEALTH;
@@ -319,19 +349,26 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     }
 #endif
     else if(type==RTOSTWIN_V2_LOSS) payload=rtostwin_v2_loss(out+24u,capacity-26u,&workspace.loss);
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+    else if(type==RTOSTWIN_V2_TRIGGER) { rtostwin_flight_summary(out+24u); payload=20u; }
+#endif
     else {
         uint16_t limit=(uint16_t)((capacity-30u)/24u);
         if(limit>max_records) limit=max_records;
         /* The initial peek selected the context; loss sampling reused the workspace.
          * Re-read the same head and reject a changed or unavailable epoch. */
-        if(rtostwin_ring_peek_epoch(0u,&workspace.event,&next_epoch)!=RTOSTWIN_STATUS_OK || next_epoch!=epoch) {
+        if(protocol_event_peek(0u,&workspace.event,&next_epoch)!=RTOSTWIN_STATUS_OK || next_epoch!=epoch
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+           || workspace.event.sequence != head_sequence
+#endif
+        ) {
             rtostwin_transfer_abort(); return RTOSTWIN_STATUS_NOT_READY;
         }
         timestamp=workspace.event.timestamp;
         do {
             if(rtostwin_v2_event_schema(out+28u+(size_t)count*24u,24u,&workspace.event,RECORD_SCHEMA)!=24u) break;
             count++;
-        } while(count<limit && rtostwin_ring_peek_epoch(count,&workspace.event,&next_epoch)==RTOSTWIN_STATUS_OK && next_epoch==epoch);
+        } while(count<limit && protocol_event_peek(count,&workspace.event,&next_epoch)==RTOSTWIN_STATUS_OK && next_epoch==epoch);
         if(count==0u) { rtostwin_transfer_abort(); return RTOSTWIN_STATUS_INVALID; }
         rtostwin_v2_put16(out+24u,count); rtostwin_v2_put16(out+26u,RECORD_SCHEMA);
         payload=(uint16_t)(4u+count*24u);
@@ -363,7 +400,12 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
         if(++s_health_chunk==chunk_count) { s_health_chunk=0u; rtostwin_health_consumed(); }
     } else if(type==RTOSTWIN_V2_EVENTS) s_health_turn=true;
 #endif
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+    if(type==RTOSTWIN_V2_TRIGGER) rtostwin_flight_summary_committed();
+    if(count!=0u) rtostwin_flight_advance(count);
+#else
     if(count!=0u) (void)rtostwin_ring_consume(count);
+#endif
     *records=count; *bytes=length;
     return RTOSTWIN_STATUS_OK;
 }

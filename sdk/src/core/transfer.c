@@ -26,6 +26,12 @@ void rtostwin_transfer_reset(void)
 }
 
 bool rtostwin_transfer_owned(void) { return s_owned >= 0 || s_building >= 0; }
+bool rtostwin_transfer_quiescent(void)
+{ return s_owned < 0 && s_building < 0 && s_slots[0].state == FREE && s_slots[1].state == FREE
+#if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
+    && !s_failed
+#endif
+    ; }
 
 bool rtostwin_transfer_take_failure(void)
 {

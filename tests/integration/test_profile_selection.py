@@ -49,7 +49,7 @@ import pytest
 @pytest.mark.parametrize('options', [
     ['-DRTOSTWIN_RECORD_CAPACITY=17'], ['-DRTOSTWIN_FRAME_BYTES=129'],
     ['-DRTOSTWIN_COMPILED_CATEGORIES=2'], ['-DRTOSTWIN_PROFILE=trace','-DRTOSTWIN_COMPILED_CATEGORIES=32'],
-    ['-DRTOSTWIN_PROFILE=health','-DRTOSTWIN_COMPILED_CATEGORIES=32'], ['-DRTOSTWIN_PROFILE=flight'],
+    ['-DRTOSTWIN_PROFILE=health','-DRTOSTWIN_COMPILED_CATEGORIES=32'], ['-DRTOSTWIN_PROFILE=unknown'],
     ['-DRTOSTWIN_PROFILE=disabled','-DRTOSTWIN_BUILD_FREERTOS_ADAPTER=ON'],
 ])
 def test_rejects_unavailable_or_incompatible_bundles(tmp_path, options):

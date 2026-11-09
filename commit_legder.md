@@ -2541,7 +2541,7 @@ Commit: `9f11b4e67b9f`
 
 ## 182. feat(sdk): define stateless flight capture API boundary
 
-Commit: `pending: feat(sdk): define stateless flight capture API boundary`
+Commit: `70587e44bc5d`
 
 **Intent and problem:** Expose explicit trigger/rearm/state APIs while keeping unavailable profiles honest and free of flight storage.
 
@@ -2552,4 +2552,18 @@ Commit: `pending: feat(sdk): define stateless flight capture API boundary`
 **Validation:** Feature-off test passed within the46/46 minimal native gate; linked disabled/minimal profile verification retains zero flight state and unchanged minimal5358/4906flash968static. Active flight implementation is staged in the next coherent behavior change.
 
 **References:** sdk/include/rtostwin/flight.h; approved A7-1; docs/design/flight-recording-contract.md.
+
+## 183. feat(flight): freeze and export triggered recorder windows
+
+Commit: `pending: feat(flight): freeze and export triggered recorder windows`
+
+**Intent and problem:** Retain recent events, capture a bounded post-trigger window and export it without mutating the shared recorder snapshot or reusing owned frames.
+
+**What changed:** Enabled manual-CMake profile4 with shared-ring overwrite/trim accounting, trigger0x4001, post quota, immutable export cursor and frozen/terminal summaries. Rearm excludes active service, READY/owned spans and pending failure evidence. Added capacity/boundary/health and asynchronous failed-export regressions. Versioned canonical config acceptance preserves existing worker/health package inspection; CLI selection follows separately.
+
+**Design rationale and trade-offs:** Use the existing ring/epoch/frame arrays. Trigger trimming is O(1), intentional evictions are separate from recorder loss, and post quota counts only successful eligible records. Frozen snapshots remain intact through BUSY/DMA. Failure clears LOSS suppression and invalidates a terminal marker, so rearm cannot hide an asynchronous failed event/LOSS/terminal frame. No automatic event resend or host-delivery claim.
+
+**Validation:** Missing-profile and positive configuration RED cases recorded. Native flight3/3 with masks1/31, capacity1 health boundary, actual C-to-host5fixtures and7Arm producer links pass; WSL ASan/UBSan flight fixture passes. Independent review finding1/1 ADDRESSED with scoped spec/qualityPASS. Minimal46/46 and unchanged5358/4906flash968static resource checks passed; physical timing/stack/capture remains open.
+
+**References:** Approved A7-1; docs/design/flight-recording-contract.md; frozen v2 event0x4001/TRIGGER schema; sdk/src/recording and core transfer ownership. No external implementation copied.
 

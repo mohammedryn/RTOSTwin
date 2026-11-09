@@ -39,6 +39,9 @@ its exported state means local export completion, not host receipt.
 EXPORTING preserves every retained event and epoch while frames are READY or
 owned by a backend. BUSY retries preserve exact bytes. Failure remains observable;
 accepted failures are not automatically resent as if delivery were known.
+During export, a failed completion requires a fresh LOSS snapshot and terminal
+summary. Rearm remains BUSY while the failure is pending or either frame is
+unresolved; repeated transport failures can therefore delay rearm indefinitely.
 `rtostwin_rearm()` serializes with active poll/service and rejects BUILDING,
 READY and IN_FLIGHT frames. The existing transfer_owned query does not include
 READY, so rearm needs an explicit all-slots-quiescent predicate. Rearm clears
