@@ -53,6 +53,22 @@ int main(int argc, char **argv)
     uint16_t length;
     unsigned i;
     assert(rtostwin_v2_crc16((const uint8_t *)"123456789",9u)==0x29b1u);
+    {
+        const rtostwin_event_t transitions[2] = {{10u,0u,0x1003u,0u,7u,2u},{20u,1u,0x1004u,0u,7u,2u}};
+        static const uint8_t expected[] = {
+            2,0,2,0,10,0,0,0,0,0,0,0,0,0,0,0,3,16,0,0,7,0,0,0,2,0,0,0,
+            20,0,0,0,0,0,0,0,1,0,0,0,4,16,0,0,7,0,0,0,2,0,0,0};
+        assert(rtostwin_v2_events(out,sizeof(out),transitions,2u)==0u);
+        assert(rtostwin_v2_events_schema(out,sizeof(out),transitions,2u,2u)==sizeof(expected));
+        assert(memcmp(out,expected,sizeof(expected))==0);
+        assert(rtostwin_v2_events_schema(out,sizeof(out),transitions,2u,1u)==0u);
+        {
+            rtostwin_v2_build_t build = {{0},{0},0u,4u,1u};
+            assert(rtostwin_v2_build_schema(out,sizeof(out),&build,2u)==60u);
+            assert(out[58] == 2u && out[59] == 0u);
+            assert(rtostwin_v2_build_schema(out,sizeof(out),&build,3u)==0u);
+        }
+    }
     assert(rtostwin_v2_frame(NULL,512u,1u,0u,0u,0u,data,1u)==0u);
     assert(rtostwin_v2_frame(out,512u,0u,0u,0u,0u,data,1u)==0u);
     assert(rtostwin_v2_frame(out,512u,8u,0u,0u,0u,data,1u)==0u);

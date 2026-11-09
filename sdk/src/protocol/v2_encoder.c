@@ -16,11 +16,11 @@ void rtostwin_v2_put64(uint8_t *out, uint64_t value)
     for(i=0u;i<8u;i++) out[i]=(uint8_t)(value>>(8u*i));
 }
 
-static bool event_id_valid(uint16_t id)
+static bool event_id_valid(uint16_t id, uint16_t schema)
 {
-    return id>=0x8000u || (id>=0x1000u && id<=0x1002u) ||
+    return (schema==1u || schema==2u) && (id>=0x8000u || (schema==2u && (id==0x1003u || id==0x1004u)) || (id>=0x1000u && id<=0x1002u) ||
         id==0x2000u || id==0x2001u || (id>=0x3000u && id<=0x3002u) ||
-        id==0x3010u || id==0x3011u || (id>=0x4000u && id<=0x4002u);
+        id==0x3010u || id==0x3011u || (id>=0x4000u && id<=0x4002u));
 }
 
 uint16_t rtostwin_v2_session(uint8_t *out, size_t capacity, const rtostwin_v2_session_t *v)
@@ -39,40 +39,49 @@ uint16_t rtostwin_v2_session(uint8_t *out, size_t capacity, const rtostwin_v2_se
     rtostwin_v2_put32(out+24u,v->clock_reason); return 28u;
 }
 
-uint16_t rtostwin_v2_events(uint8_t *out, size_t capacity, const rtostwin_event_t *events, uint16_t count)
+uint16_t rtostwin_v2_events_schema(uint8_t *out, size_t capacity, const rtostwin_event_t *events, uint16_t count, uint16_t schema)
 {
     uint16_t i;
     size_t length;
     if(out==NULL || events==NULL || capacity<4u || count==0u ||
        count>(capacity-4u)/24u || count>(65535u-4u)/24u) return 0u;
     for(i=0u;i<count;i++)
-        if(events[i].timestamp==UINT64_MAX || (events[i].flags&~1u)!=0u || !event_id_valid(events[i].id)) return 0u;
+        if(events[i].timestamp==UINT64_MAX || (events[i].flags&~1u)!=0u || !event_id_valid(events[i].id,schema)) return 0u;
     length=4u+(size_t)count*24u;
-    rtostwin_v2_put16(out,count); rtostwin_v2_put16(out+2u,1u);
+    rtostwin_v2_put16(out,count); rtostwin_v2_put16(out+2u,schema);
     for(i=0u;i<count;i++) {
         uint8_t *record=out+4u+(size_t)i*24u;
-        (void)rtostwin_v2_event(record,24u,&events[i]);
+        (void)rtostwin_v2_event_schema(record,24u,&events[i],schema);
     }
     return (uint16_t)length;
 }
 
-uint16_t rtostwin_v2_event(uint8_t *out, size_t capacity, const rtostwin_event_t *event)
+uint16_t rtostwin_v2_events(uint8_t *out, size_t capacity, const rtostwin_event_t *events, uint16_t count)
+{ return rtostwin_v2_events_schema(out,capacity,events,count,1u); }
+
+uint16_t rtostwin_v2_event_schema(uint8_t *out, size_t capacity, const rtostwin_event_t *event, uint16_t schema)
 {
     if(out==NULL || event==NULL || capacity<24u || event->timestamp==UINT64_MAX ||
-       (event->flags&~1u)!=0u || !event_id_valid(event->id)) return 0u;
+       (event->flags&~1u)!=0u || !event_id_valid(event->id,schema)) return 0u;
     rtostwin_v2_put64(out,event->timestamp); rtostwin_v2_put32(out+8u,event->sequence);
     rtostwin_v2_put16(out+12u,event->id); rtostwin_v2_put16(out+14u,event->flags);
     rtostwin_v2_put32(out+16u,event->arg0); rtostwin_v2_put32(out+20u,event->arg1);
     return 24u;
 }
 
-uint16_t rtostwin_v2_build(uint8_t *out, size_t capacity, const rtostwin_v2_build_t *v)
+uint16_t rtostwin_v2_event(uint8_t *out, size_t capacity, const rtostwin_event_t *event)
+{ return rtostwin_v2_event_schema(out,capacity,event,1u); }
+
+uint16_t rtostwin_v2_build_schema(uint8_t *out, size_t capacity, const rtostwin_v2_build_t *v, uint16_t schema)
 {
-    if(out==NULL || v==NULL || capacity<60u || v->word_bytes!=4u || v->endian<1u || v->endian>2u) return 0u;
+    if(out==NULL || v==NULL || capacity<60u || (schema!=1u && schema!=2u) || v->word_bytes!=4u || v->endian<1u || v->endian>2u) return 0u;
     memcpy(out,v->firmware_id,20u); memcpy(out+20u,v->sdk_id,32u);
     rtostwin_v2_put32(out+52u,v->fingerprint); out[56]=v->word_bytes; out[57]=v->endian;
-    rtostwin_v2_put16(out+58u,1u); return 60u;
+    rtostwin_v2_put16(out+58u,schema); return 60u;
 }
+
+uint16_t rtostwin_v2_build(uint8_t *out, size_t capacity, const rtostwin_v2_build_t *v)
+{ return rtostwin_v2_build_schema(out,capacity,v,1u); }
 
 uint16_t rtostwin_v2_chunk(uint8_t *out, size_t capacity, uint8_t kind,
                          uint32_t transaction, uint16_t index, uint16_t count,

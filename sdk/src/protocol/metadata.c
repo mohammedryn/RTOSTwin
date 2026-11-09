@@ -4,6 +4,8 @@
 #include "core/transfer.h"
 #include <string.h>
 
+#define RECORD_SCHEMA ((RTOSTWIN_COMPILED_CATEGORIES & RTOSTWIN_CATEGORY_SCHEDULER) ? 2u : 1u)
+
 typedef enum { IDLE, SESSION, BUILD, MAP } replay_stage_t;
 static replay_stage_t s_stage;
 static uint32_t s_generation, s_session, s_sequence, s_timer_epoch;
@@ -139,7 +141,7 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     if(type==RTOSTWIN_V2_SESSION) payload=session_payload(out+24u,capacity-26u,&context);
     else if(type==RTOSTWIN_V2_METADATA) {
         uint8_t body[60];
-        uint16_t total=s_stage==BUILD ? rtostwin_v2_build(body,sizeof(body),&s_build) : 2u;
+        uint16_t total=s_stage==BUILD ? rtostwin_v2_build_schema(body,sizeof(body),&s_build,RECORD_SCHEMA) : 2u;
         size_t room=capacity-42u, offset=(size_t)s_chunk*room, take;
         if(s_stage==MAP) body[0]=body[1]=0u; /* Bare-metal map; registry joins in A4-3. */
         chunk_count=(uint16_t)(((size_t)total+room-1u)/room);
@@ -152,11 +154,11 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
         if(limit>max_records) limit=max_records;
         timestamp=event.timestamp;
         do {
-            if(rtostwin_v2_event(out+28u+(size_t)count*24u,24u,&event)!=24u) break;
+            if(rtostwin_v2_event_schema(out+28u+(size_t)count*24u,24u,&event,RECORD_SCHEMA)!=24u) break;
             count++;
         } while(count<limit && rtostwin_ring_peek_epoch(count,&event,&next_epoch)==RTOSTWIN_STATUS_OK && next_epoch==epoch);
         if(count==0u) { rtostwin_transfer_abort(); return RTOSTWIN_STATUS_INVALID; }
-        rtostwin_v2_put16(out+24u,count); rtostwin_v2_put16(out+26u,1u);
+        rtostwin_v2_put16(out+24u,count); rtostwin_v2_put16(out+26u,RECORD_SCHEMA);
         payload=(uint16_t)(4u+count*24u);
     }
     length=payload!=0u ? rtostwin_v2_frame(out,capacity,type,s_session,s_sequence,timestamp,out+24u,payload) : 0u;
