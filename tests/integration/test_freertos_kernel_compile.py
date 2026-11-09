@@ -26,7 +26,7 @@ BINDINGS='''
 #define traceBLOCKING_ON_QUEUE_PEEK(q) RTOSTWIN_TRACE_QUEUE_BLOCK()
 '''
 
-@pytest.mark.parametrize("categories", [1, 2, 8, 15])
+@pytest.mark.parametrize("categories", [1, 2, 8, 15, 16, 31])
 def test_pinned_kernel_sources_compile_with_opted_in_hooks(tmp_path, categories):
     kernel=Path(os.environ.get('FREERTOS_KERNEL_PATH','D:/rtostwin-tools/FreeRTOS-Kernel-11.1.0'))
     cc=Path(os.environ.get('ARM_NONE_EABI_GCC','D:/rtostwin-tools/arm-13.3/extracted/arm-gnu-toolchain-13.3.rel1-mingw-w64-i686-arm-none-eabi/bin/arm-none-eabi-gcc.exe'))
@@ -158,3 +158,21 @@ int main(void) {
     assert result.returncode==0,result.stderr
     result=subprocess.run([str(binary)],capture_output=True,text=True,timeout=20)
     assert result.returncode==0,result.stderr
+
+
+@pytest.mark.parametrize('counter_type',['uint32_t','uint64_t'])
+def test_health_provider_compiles_with_pinned_runtime_types(tmp_path,counter_type):
+    kernel=Path(os.environ.get('FREERTOS_KERNEL_PATH','D:/rtostwin-tools/FreeRTOS-Kernel-11.1.0'))
+    cc=Path(os.environ.get('ARM_NONE_EABI_GCC','D:/rtostwin-tools/arm-13.3/extracted/arm-gnu-toolchain-13.3.rel1-mingw-w64-i686-arm-none-eabi/bin/arm-none-eabi-gcc.exe'))
+    if not kernel.is_dir() or not cc.is_file(): pytest.skip('pinned kernel or Arm compiler not provisioned')
+    config=(ROOT/'examples/common/freertos/FreeRTOSConfig.h').read_text()
+    index=config.rfind('#endif')
+    extra=f'\n#define configGENERATE_RUN_TIME_STATS 1\n#define configRUN_TIME_COUNTER_TYPE {counter_type}\n#define portCONFIGURE_TIMER_FOR_RUN_TIME_STATS() ((void)0)\n#define portGET_RUN_TIME_COUNTER_VALUE() (0u)\n'
+    (tmp_path/'FreeRTOSConfig.h').write_text(config[:index]+extra+config[index:])
+    command=[str(cc),'-std=c99','-Wall','-Wextra','-Werror','-mcpu=cortex-m4','-mthumb','-mfloat-abi=hard','-mfpu=fpv4-sp-d16',
+             '-DRTOSTWIN_EXAMPLE_CPU_HZ=84000000','-DRTOSTWIN_EXAMPLE_PRIO_BITS=4','-DRTOSTWIN_PROFILE=3',
+             '-I'+str(tmp_path),'-I'+str(ROOT/'sdk/include'),'-I'+str(ROOT/'sdk/src'),'-I'+str(ROOT/'sdk/adapters/freertos/include'),
+             '-I'+str(ROOT/'sdk/adapters/freertos/src'),'-I'+str(kernel/'include'),'-I'+str(kernel/'portable/GCC/ARM_CM4F')]
+    for source in (ROOT/'sdk/adapters/freertos/src/health.c',kernel/'tasks.c'):
+        result=subprocess.run(command+['-c',str(source),'-o',str(tmp_path/(source.name+'.o'))],capture_output=True,text=True)
+        assert result.returncode==0,result.stderr

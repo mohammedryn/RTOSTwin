@@ -24,7 +24,7 @@ rtostwin_status_t rtostwin_freertos_health_init(const rtostwin_freertos_health_c
     if(!config || config->abi_version!=1u || config->struct_size!=sizeof(*config)) return RTOSTWIN_STATUS_CONFIG_MISMATCH;
 #if defined(configGENERATE_RUN_TIME_STATS) && configGENERATE_RUN_TIME_STATS == 1
     if(!config->counter_epoch || !config->counter_hz || (config->counter_width!=32u && config->counter_width!=64u) ||
-       !config->idle_token || !config->read_total) return RTOSTWIN_STATUS_INVALID;
+       !config->idle_token || !config->read_total || config->counter_width!=sizeof(configRUN_TIME_COUNTER_TYPE)*8u) return RTOSTWIN_STATUS_INVALID;
 #endif
     status=rtostwin_core_service_enter(); if(status!=RTOSTWIN_STATUS_OK) return status;
     saved=rtostwin_port_lock();

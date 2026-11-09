@@ -20,6 +20,9 @@ int main(void) {
     const rtostwin_health_source_t *source;
     rtostwin_objects_reset(); assert(rtostwin_objects_create(1u,&token,&id,&gen)==RTOSTWIN_STATUS_OK);
     task_token=token; cfg.counter_epoch=1u; cfg.counter_hz=1000u; cfg.counter_width=32u; cfg.idle_token=token; cfg.read_total=total;
+    cfg.counter_width=64u;
+    assert(rtostwin_freertos_health_init(&cfg)==RTOSTWIN_STATUS_INVALID);
+    cfg.counter_width=32u;
     assert(rtostwin_freertos_health_init(&cfg)==RTOSTWIN_STATUS_OK);
     assert(rtostwin_freertos_health_register((void *)1,token,stack,4u,0xa5u)==RTOSTWIN_STATUS_OK);
     source=rtostwin_freertos_health_source();
