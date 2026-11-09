@@ -245,3 +245,8 @@ add_executable(rtostwin_health_runtime test_health_runtime.c ${PROJECT_SOURCE_DI
 target_include_directories(rtostwin_health_runtime PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
 target_compile_options(rtostwin_health_runtime PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_health_runtime COMMAND rtostwin_health_runtime)
+
+add_executable(rtostwin_health_stack test_health_stack.c ${PROJECT_SOURCE_DIR}/sdk/src/health/stack.c)
+target_include_directories(rtostwin_health_stack PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
+target_compile_options(rtostwin_health_stack PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_health_stack COMMAND rtostwin_health_stack)
