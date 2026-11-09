@@ -1,0 +1,11 @@
+{
+  "protocol": "RTOSTwin",
+  "envelope_version": 2,
+  "record_schema": 2,
+  "extends_record_schema": 1,
+  "record_format": "QIHHII",
+  "events": {
+    "4099": {"name": "task_blocked", "arg0": "task_id", "arg1": "generation"},
+    "4100": {"name": "task_ready", "arg0": "task_id", "arg1": "generation"}
+  }
+}

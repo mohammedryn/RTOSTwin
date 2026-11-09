@@ -8,5 +8,14 @@
     "protocol/v1/fixtures/golden.json": "16c4c9d36b3daf9ec9b0c01dc64bee5692366cb8eaf7445594526bfd64b3fc7a",
     "protocol/v1/wire_format.h": "a6d7168280068e1534a3fcfcc4d9934be389540c1701a26e2d6e0f9db84e46e6",
     "docs/protocol/v1.md": "bf484698c280ebb6b63430ce3a95f09b0e1a5e907ee07776680013bdde719048"
+  },
+  "record_schema_2": {
+    "extends": 1,
+    "authored_before_codec_changes": true,
+    "sha256": {
+      "docs/protocol/v2-record-schema-2.md": "0b61056e87055b34c394c59aab5e0634276f59e43c11e5d6072c9d1cbd5d85f9",
+      "protocol/v2/schema2.json": "f01f3edda9600a0773fe844b577c2b4b3d871b86fa2859b76a99fa77033fe2e8",
+      "protocol/v2/fixtures/schema2-golden.json": "5dc994f278f9ade9a2408db7d5670c99d8bbe24bf0c4aa35cb028f264877d090"
+    }
   }
 }
