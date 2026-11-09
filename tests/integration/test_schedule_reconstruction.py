@@ -60,3 +60,28 @@ def test_unnamed_objects_display_unknown():
     from rtostwin_cli.state import SessionState
     state=SessionState(objects={7: {'name':'', 'generation':1, 'kind':1}})
     assert state.object_label(7)=='unknown'
+
+
+def test_apply_frame_reconstruction_invalidates_on_device_loss():
+    from rtostwin_cli.state import SessionState, apply_frame
+    from rtostwin_cli.wire import DecodedFrame
+    state=SessionState()
+    def apply(kind, seq, stamp, payload):
+        result=apply_frame(state, DecodedFrame(kind, 9, seq, stamp, payload))
+        assert result.accepted, result.issue
+    def chunk(kind, body):
+        return struct.pack('<HBBIHHI',1,kind,0,1,0,1,len(body))+body
+    session=struct.pack('<HHIIIIHHI',1,0x411,1,1000000,1,2,16,128,0)
+    build=struct.pack('<20s32sIBBH',bytes(20),bytes(32),1,4,1,2)
+    objects=struct.pack('<HIIBBH',1,7,2,1,0,0)
+    apply(1,0,0,session); apply(2,1,0,chunk(1,build)); apply(2,2,0,chunk(2,objects))
+    events=[(10,0,0x1000,0,7,2),(20,1,0x1003,0,7,2),(30,2,0x1004,0,7,2)]
+    payload=struct.pack('<HH',len(events),2)+b''.join(struct.pack('<QIHHII',*event) for event in events)
+    apply(3,3,10,payload)
+    assert ('run',7,10,20) in state.schedule.intervals
+    assert ('blocked',7,20,30) in state.schedule.intervals
+    apply(5,4,0,struct.pack('<HHIIIII',1,0,1,0,0,0,0))
+    assert state.schedule.unknown and not state.intervals_current
+    later=struct.pack('<HHQIHHII',1,2,40,3,0x1000,0,7,2)
+    apply(3,5,40,later)
+    assert ('ready',7,30,40) not in state.schedule.intervals
