@@ -241,3 +241,7 @@ target_include_directories(rtostwin_spi_link PRIVATE ${PROJECT_SOURCE_DIR}/sdk/i
   ${PROJECT_SOURCE_DIR}/examples/spi_receiver)
 target_compile_options(rtostwin_spi_link PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_spi_link COMMAND rtostwin_spi_link)
+add_executable(rtostwin_health_runtime test_health_runtime.c ${PROJECT_SOURCE_DIR}/sdk/src/health/runtime.c)
+target_include_directories(rtostwin_health_runtime PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
+target_compile_options(rtostwin_health_runtime PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_health_runtime COMMAND rtostwin_health_runtime)
