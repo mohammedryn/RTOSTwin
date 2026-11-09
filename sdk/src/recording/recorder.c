@@ -12,11 +12,17 @@ static uint16_t s_isr_depth;
 static uint32_t s_isr_overflow;
 static bool s_isr_overflow_saturated;
 #endif
+void rtostwin_recorder_pause(void)
+{
+#if (RTOSTWIN_COMPILED_CATEGORIES & 4u) != 0u
+    s_isr_depth=0u; s_isr_overflow=0u; s_isr_overflow_saturated=false;
+#endif
+}
 void rtostwin_recorder_reset(void)
 {
     s_sequence=0u; s_attempted=false;
 #if (RTOSTWIN_COMPILED_CATEGORIES & 4u) != 0u
-    s_isr_depth=0u; s_isr_overflow=0u; s_isr_overflow_saturated=false;
+    rtostwin_recorder_pause();
 #endif
     rtostwin_ring_reset();
 }

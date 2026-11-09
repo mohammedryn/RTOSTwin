@@ -69,6 +69,7 @@ rtostwin_status_t rtostwin_stop(void)
     uint32_t saved = rtostwin_port_lock();
     rtostwin_status_t result = RTOSTWIN_STATUS_NOT_READY;
     if (s_initialized) {
+        if (s_running) rtostwin_recorder_pause();
         s_running = false;
         result = (s_service_active || rtostwin_transfer_owned()) ? RTOSTWIN_STATUS_BUSY : RTOSTWIN_STATUS_OK;
     }

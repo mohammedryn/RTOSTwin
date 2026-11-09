@@ -34,7 +34,9 @@ unknown. Repeated start while running is idempotent. If no clock has been
 declared, recording remains unavailable until a clock is declared. If the
 epoch is exhausted, restart returns FULL and recording remains stopped; a new
 initialization is required. Stopped calls and category filtering do not count as
-recorder drops. Polling is not an ISR API.
+recorder drops. ISR nesting observed before stop is discarded: an exit for an
+entry that straddled the pause is invalid after restart, and new entries begin
+at depth one. Polling is not an ISR API.
 
 Choose the service interval from event rate, records/frame, metadata overhead,
 buffer capacity and actual transport capacity. With 128-byte frames, four events

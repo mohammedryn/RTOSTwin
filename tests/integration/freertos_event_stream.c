@@ -31,10 +31,14 @@ int main(int argc, char **argv)
     fake_time_value=50u; rtostwin_trace_resource(queue,task,0x3010u,2u);
     fake_time_value=55u; rtostwin_trace_task(task,0x1003u,0u);
     if(argc>1) {
+        fake_time_value=56u; assert(rtostwin_isr_enter(6u)==RTOSTWIN_STATUS_OK);
         assert(rtostwin_stop()==RTOSTWIN_STATUS_OK);
+        assert(rtostwin_isr_exit(6u)==RTOSTWIN_STATUS_NOT_READY);
         fake_time_value=60u; rtostwin_trace_task(task,0x1004u,0u);
         assert(rtostwin_start()==RTOSTWIN_STATUS_OK);
         fake_time_value=70u; rtostwin_trace_task(task,0x1004u,0u);
+        fake_time_value=72u; assert(rtostwin_isr_enter(7u)==RTOSTWIN_STATUS_OK);
+        fake_time_value=75u; assert(rtostwin_isr_exit(7u)==RTOSTWIN_STATUS_OK);
         fake_time_value=80u; rtostwin_trace_task(task,0x1000u,0u);
         fake_time_value=90u; rtostwin_trace_task(task,0x1003u,0u);
     }

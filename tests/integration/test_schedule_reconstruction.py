@@ -169,5 +169,7 @@ def test_c_pause_breaks_schedule_continuity_and_recovers(tmp_path):
         assert result.accepted,result.issue
     assert ('run',1,45,55) in state.schedule.intervals
     assert ('blocked',1,55,70) not in state.schedule.intervals
+    assert ('irq',7,72,75) in state.schedule.intervals
+    assert ('irq',6,56,75) not in state.schedule.intervals
     assert ('ready',1,70,80) in state.schedule.intervals
     assert ('run',1,80,90) in state.schedule.intervals
