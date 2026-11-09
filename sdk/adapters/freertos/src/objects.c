@@ -17,11 +17,15 @@ void rtostwin_objects_reset(void)
 {
     uint32_t saved = rtostwin_port_lock();
     unsigned i;
-    for (i=0u; i<RTOSTWIN_OBJECT_CAPACITY; ++i) {
-        s_slots[i].token_generation=0u; s_slots[i].id=0u; s_slots[i].generation=0u;
-        s_slots[i].kind=0u; s_slots[i].active=false; s_slots[i].next=(uint8_t)(i+1u);
+    s_free=NONE;
+    for (i=RTOSTWIN_OBJECT_CAPACITY; i>0u; --i) {
+        object_slot_t *slot=&s_slots[i-1u];
+        slot->id=0u; slot->generation=0u; slot->kind=0u; slot->active=false;
+        if(slot->token_generation<TOKEN_GENERATION_MAX) {
+            slot->next=s_free; s_free=(uint8_t)(i-1u);
+        }
     }
-    s_free=0u; s_last_id=0u; s_transaction=1u; s_initialized=true; s_map_unavailable=false;
+    s_last_id=0u; s_transaction=1u; s_initialized=true; s_map_unavailable=false;
     rtostwin_port_unlock(saved);
 }
 

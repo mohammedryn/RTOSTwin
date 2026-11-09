@@ -28,6 +28,12 @@ int main(void)
     for (i=1u; i<32u; ++i)
         assert(rtostwin_objects_create(2u, &tokens[i], &id, &generation) == RTOSTWIN_STATUS_OK);
     assert(rtostwin_objects_create(1u, &old_token, &id, &generation) == RTOSTWIN_STATUS_FULL);
+    rtostwin_objects_reset();
+    assert(rtostwin_objects_create(1u,&old_token,&id,&generation)==RTOSTWIN_STATUS_OK);
+    rtostwin_objects_reset();
+    assert(rtostwin_objects_create(1u,&tokens[0],&id,&generation)==RTOSTWIN_STATUS_OK);
+    assert(tokens[0]!=old_token);
+    assert(rtostwin_objects_lookup(old_token,1u,&id,&generation)==RTOSTWIN_STATUS_INVALID);
     assert(fake_lock_depth == 0u);
     return 0;
 }
