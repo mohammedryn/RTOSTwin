@@ -1939,7 +1939,7 @@ Commit: `6d76169bb274`
 
 ## 139. feat(cli): retain bounded raw capture bundles
 
-Commit: `pending: feat(cli): retain bounded raw capture bundles`
+Commit: `41e9923b260b`
 
 **Intent and problem:** Save raw telemetry and observable capture errors without the legacy metrics bridge or overwriting an existing capture.
 
@@ -1950,4 +1950,102 @@ Commit: `pending: feat(cli): retain bounded raw capture bundles`
 **Validation:** Missing-module RED, then interrupt-validation RED and35focused tests GREEN after2review rounds. Tests cover fragmentation/golden CRC/truncation, exact hash/prefix, limits/idle waits, existing-output protection, open/read/close failures, interrupts including close failure, bounded exception/metadata handling, EOF-contract failures and disk failure. Scoped re-review approves all5findings. Approved childfiles a3b3408/d9b3e70 copied only after unchanged parent preimage hashes matched. Parent35core+10adapter-in-progress tests pass. No hardware capture claim.
 
 **References:** [Capture core](host/cli/src/rtostwin_cli/capture.py); [Capture regressions](tests/integration/test_uart_capture.py); [Approved A6 interface](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md); [Bounded v2 framing](host/cli/src/rtostwin_cli/wire.py).
+
+## 140. feat(sdk): add opt-in static FreeRTOS service worker
+
+Commit: `51846ee2f91f`
+
+**Intent and problem:** Offer periodic service from an explicitly created task while keeping application-driven polling as the default.
+
+**What changed:** Add a default-off compiled worker option, versioned RTOS-specific config and caller TCB/stack API. Copy scalar configuration under a short singleton reservation, create the task after unlocking, retry cleanly after creation failure and call bounded poll once before each relative delay. Restrict selection to trace and the optional adapter; disabled static allocation returns UNSUPPORTED.
+
+**Design rationale and trade-offs:** The caller owns task storage, lifetime, priority, period and budget. A system-lifetime singleton prevents repeated calls reusing live buffers. Relative delay avoids a catch-up loop after a delayed wake. No SDK init/record call creates the task, and no receiver wait is introduced. Rate changes do not change priority. SDK stop/reinit leaves the explicit worker task alive.
+
+**Validation:** Initial test failed to compile for absent worker.c, then passed; later boundary cases were added after initial implementation rather than each observed failing first. Native fake covers storage forwarding, temporary scalar config, overlap/alignment, prefix, failed create/retry, repeated/reentrant start and poll-then-delay on BUSY. Actual pinned FreeRTOS static-on/off compiles and synthetic links pass. Default/trace suites passed 36/40. Configured stack floor was strengthened in the later focused fix.
+
+**References:** [Worker API](sdk/adapters/freertos/include/rtostwin_freertos_worker.h); [Worker implementation](sdk/adapters/freertos/src/worker.c); [Explicit lifetime and costs](docs/guides/freertos-integration.md).
+
+## 141. feat(cli): identify static worker in SDK packages
+
+Commit: `7bebedd10c9f`
+
+**Intent and problem:** Make compiled worker availability visible and reject configurations that could silently add it to minimal or disabled builds.
+
+**What changed:** Validate and normalize sdk.static_worker, pass it through builds, include the feature in the fingerprint and require its enabled header/archive contract. Keep feature-off normalized identities compatible and separate caller storage from unmeasured runtime costs.
+
+**Design rationale and trade-offs:** Selecting code and starting a task are separate explicit actions. Package identity must describe compiled availability even when the application has not called start. Default-off keeps existing resource profiles unchanged. Later review fixes make archive and complete header verification stronger.
+
+**Validation:** Missing config field, accepted explicit-zero normalized field, deleted guard and absent worker resource classifications were observed RED, then corrected. Actual enabled Arm package build/inspect and feature-off package tests pass. No automatic task creation or measured resource claim.
+
+**References:** [CLI feature validation](host/cli/src/rtostwin_cli/config.py); [Package inspection](host/cli/src/rtostwin_cli/manifest.py); [Worker package tests](tests/cli/test_static_worker_config.py).
+
+## 142. test(sdk): cover worker tick and depth truncation
+
+Commit: `695bd5e7491e`
+
+**Intent and problem:** Reject a public 32-bit period or depth that cannot be represented by the configured kernel type.
+
+**What changed:** Use narrow fake kernel types and assert that values beyond their range fail before task creation.
+
+**Design rationale and trade-offs:** A positive value can wrap to zero or a much smaller stack when converted. Checking the round trip to TickType_t and configSTACK_DEPTH_TYPE preserves the caller's request rather than silently changing timing or storage.
+
+**Validation:** Both static-worker native suites pass with the added conversion cases. The report distinguishes these post-implementation additions from the initial missing-file RED.
+
+**References:** [Worker tests](tests/unit/test_static_worker.c); [Validation](sdk/adapters/freertos/src/worker.c).
+
+## 143. fix(cli): verify worker function in package archive
+
+Commit: `89b6eaef4b7d`
+
+**Intent and problem:** Require an actual worker implementation when a package advertises the feature.
+
+**What changed:** Inspect Arm archive ELF symbol tables for a defined global worker function in an executable section; reject missing, undefined or non-function lookalikes.
+
+**Design rationale and trade-offs:** A filename or raw byte substring does not establish a callable implementation. Bounded ELF symbol inspection ties availability to actual code while keeping inspection offline.
+
+**Validation:** The missing verifier first failed its new test. Focused CLI/manifest tests passed 38/38 after implementation, including an actual enabled package. Subsequent review strengthened required headers and active compatibility guards separately.
+
+**References:** [Archive inspection](host/cli/src/rtostwin_cli/manifest.py); [Feature package regressions](tests/cli/test_static_worker_config.py).
+
+## 144. fix(cli): enforce complete worker header contract
+
+Commit: `ed8368254d75`
+
+**Intent and problem:** Prevent an enabled package from passing inspection after losing its public API or effective header/archive mismatch checks.
+
+**What changed:** Require worker and adapter public headers and a versioned canonical schema-1/SDK 0.2.0 header contract. Verify normalized source-header digests and the fully substituted generated header, including active guard/error placement and actual fingerprint expression. Preserve feature-off legacy behavior.
+
+**Design rationale and trade-offs:** The original checks accepted a removed error directive or a fingerprint term left only in a comment. Matching the complete known contract avoids pretending to parse arbitrary C semantics. Future worker-enabled header changes require a deliberate versioned rule update; that maintenance cost is explicit.
+
+**Validation:** Four rehashed-package regressions failed before correction. Focused package/manifest/build tests passed 75 with one Windows symlink skip, including real Arm installed consumers rejecting feature-only define/fingerprint mismatches. Independent scoped re-review approved both P1 findings; canonical hashes/template match the current source.
+
+**References:** [Canonical package contract](host/cli/src/rtostwin_cli/manifest.py); [Rehashed package tests](tests/cli/test_static_worker_config.py); [Integration guide](docs/guides/freertos-integration.md).
+
+## 145. fix(sdk): reject undersized static worker stacks
+
+Commit: `7df386cd83d0`
+
+**Intent and problem:** Stop an obviously undersized buffer reaching FreeRTOS initial-context writes during task creation.
+
+**What changed:** Reject depths below configMINIMAL_STACK_SIZE before singleton reservation or kernel calls; add one-word, minimum-minus-one and exact-minimum tests and document the configured floor.
+
+**Design rationale and trade-offs:** Pinned CM0/CM4F initialization writes multiple context words below the supplied top. A nonzero check alone accepted one word and could corrupt caller memory before the task ran. The configured idle-task minimum is a conservative SDK floor; callers still need a valid port configuration, adequate runtime stack and target high-water measurements.
+
+**Validation:** Depth 1 and minimum-minus-one separately failed RED by reaching task creation and returning NOT_READY. After correction both native worker suites and all three pinned-kernel compile/link cases pass; exact minimum reaches creation. Independent scoped re-review approved the P1 fix. Public header and canonical package contract remain unchanged.
+
+**References:** [Stack validation](sdk/adapters/freertos/src/worker.c); [Boundary regressions](tests/unit/test_static_worker.c); [Runtime sizing limitations](docs/guides/freertos-integration.md).
+
+## 146. docs(sdk): explain static worker implementation and fixes
+
+Commit: `pending: docs(sdk): explain static worker implementation and fixes`
+
+**Intent and problem:** Keep the optional worker and both reviewed correction rounds navigable in the requested commit ledger.
+
+**What changed:** Add individual explanations for all six worker/API/package/validation commits, including explicit lifetime, compiled availability, actual archive code, canonical header rules and the configured stack floor.
+
+**Design rationale and trade-offs:** The worker must be an explicit resource choice and must not make application work wait for telemetry. Its caller-owned TCB/stack, system lifetime and configured priority/period remain visible. Package integrity and rejecting a one-word stack are separate correctness concerns, with separate fixes and regression evidence. Health sampling and physical scheduling remain pending.
+
+**Validation:** Independent review round 1 addressed two package P1 findings; integration review round 2 addressed the stack-floor P1. Scoped re-reviews pass. Native default/trace suites passed 36/40; final floor checks passed both worker suites and three actual pinned-kernel compile/link cases. Focused package tests passed 75 with one Windows symlink skip. Selected synthetic fixture reports 512-byte caller stack, 92-byte caller TCB and 12-byte control storage; runtime stack and physical timing are unmeasured. Capture integration receives its own focused commits and final combined run.
+
+**References:** [Worker integration and lifetime](docs/guides/freertos-integration.md); [Worker source](sdk/adapters/freertos/src/worker.c); [Kernel integration tests](tests/integration/test_static_worker_kernel.py); [Package tests](tests/cli/test_static_worker_config.py).
 
