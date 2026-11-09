@@ -329,3 +329,8 @@ if(RTOSTWIN_TEST_HEALTH_CATEGORY)
   target_compile_options(rtostwin_freertos_health_epoch PRIVATE -Wall -Wextra -Werror -UNDEBUG)
   add_test(NAME rtostwin_freertos_health_epoch COMMAND rtostwin_freertos_health_epoch)
 endif()
+add_executable(rtostwin_spi_controller test_spi_controller.c ${PROJECT_SOURCE_DIR}/sdk/ports/spi/controller.c
+  ${PROJECT_SOURCE_DIR}/sdk/ports/spi/wire.c ${PROJECT_SOURCE_DIR}/examples/spi_receiver/receiver.c)
+target_include_directories(rtostwin_spi_controller PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/examples/spi_receiver)
+target_compile_options(rtostwin_spi_controller PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_spi_controller COMMAND rtostwin_spi_controller)
