@@ -5,6 +5,7 @@ import hashlib
 import time
 import zlib
 from .wire import DecodeLimits, _event_valid, validate_payload
+from .schedule import ScheduleReconstruction
 
 
 @dataclass(frozen=True)
@@ -29,6 +30,7 @@ class SessionState:
     sequence_gaps: int = 0
     record_gaps: int = 0
     errors: dict = field(default_factory=dict)
+    schedule: ScheduleReconstruction = field(default_factory=ScheduleReconstruction)
     intervals_current: bool = False
     clock_valid: bool = False
     _sequence: int | None = None
@@ -50,6 +52,7 @@ class SessionState:
 
     def _invalidate(self):
         self.intervals_current = False
+        self.schedule.invalidate()
         self._health_anchor = False
         self.health = None
         self._record_sequence = None
@@ -64,6 +67,7 @@ class SessionState:
     def reconnect(self):
         self.session_id = self.session = self.build = self.objects = self.panic = self.loss = self.trigger = None
         self.events = ()
+        self.schedule.reset()
         self.clock_valid = False
         self._context_trusted = False
         self._build_incompatible = False
@@ -226,6 +230,8 @@ def apply_frame(state, frame):
                 state._invalidate(); state.clock_valid = False
             elif state.baseline_current and state.clock_valid and state._context_trusted and state._record_sequence is not None and state._last_timestamp is not None:
                 state.intervals_current = True
+            if state.baseline_current and state.clock_valid and state._context_trusted:
+                state.schedule.apply(event)
             state._record_sequence = seq; state._last_timestamp = stamp
         state.events = events
     elif frame.type == 5:
