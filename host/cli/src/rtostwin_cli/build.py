@@ -34,6 +34,7 @@ def configure_arguments(config: ProjectConfig, output: Path, cmake: Path, ninja:
             f'-DRTOSTWIN_CPU={config.cpu}', f'-DRTOSTWIN_FLOAT_ABI={config.float_abi}',
             f'-DRTOSTWIN_FPU={config.fpu}', f'-DRTOSTWIN_RECORD_CAPACITY={config.record_capacity}',
             f'-DRTOSTWIN_FRAME_BYTES={config.frame_bytes}',
+            f'-DRTOSTWIN_PROFILE={config.profile}', f'-DRTOSTWIN_OBJECT_CAPACITY={config.object_capacity}',
             f'-DRTOSTWIN_COMPILED_CATEGORIES={config.compiled_categories}',
             f'-DRTOSTWIN_BUILD_FREERTOS_ADAPTER={"ON" if config.rtos_kind == "freertos" else "OFF"}']
     if config.rtos_kind == 'freertos':

@@ -69,7 +69,8 @@ def _configuration(identity):
     if set(normalized) != {'schema_version', *shapes} or type(normalized['schema_version']) is not int or normalized['schema_version'] != 1:
         raise ManifestError('Invalid normalized configuration schema')
     for section, fields in shapes.items():
-        if set(normalized[section]) != fields:
+        actual = set(normalized[section])
+        if actual != fields and not (section == 'sdk' and actual == fields | {'object_capacity'}):
             raise ManifestError(f'Invalid normalized {section} fields')
         for value in normalized[section].values():
             if (type(value) is not int if section == 'sdk' else not isinstance(value, str)):
@@ -232,7 +233,7 @@ def inspect_artifact(path: Path) -> BuildManifest:
             raise ManifestError('SDK version/ABI identity mismatch')
         config = _configuration(identity)
         if (identity['compiler']['version'] != '13.3.1' or
-                identity['configuration']['build']['profile'] != 'minimal'):
+                identity['configuration']['build']['profile'] not in ('minimal', 'disabled', 'trace')):
             raise ManifestError('Unsupported compiler/profile identity')
         tools = identity['build_tools']
         if set(tools) != {'compiler', 'cmake', 'ninja'} or tools['compiler'] != identity['compiler']:
@@ -282,9 +283,12 @@ def inspect_artifact(path: Path) -> BuildManifest:
                     not inputs['dependency_files']):
                 raise ManifestError('Unsupported FreeRTOS dependency provenance')
         header = (path.parent / 'install/include/rtostwin/build_config.h').read_text(encoding='utf-8')
-        for key in ('record_capacity', 'frame_bytes', 'compiled_categories'):
+        for key in ('record_capacity', 'frame_bytes', 'compiled_categories', 'object_capacity', 'profile'):
             found = re.search(r'^#define RTOSTWIN_' + key.upper() + r'\s+(\d+)u?\s*$', header, re.MULTILINE)
-            if found is None or int(found[1]) != getattr(config, key):
+            expected = {'minimal': 0, 'disabled': 1, 'trace': 2}[config.profile] if key == 'profile' else getattr(config, key)
+            if found is None and key in ('object_capacity', 'profile') and expected == (32 if key == 'object_capacity' else 0):
+                continue  # Prior schema-1 minimal packages predate these guards.
+            if found is None or int(found[1]) != expected:
                 raise ManifestError(f'Generated header does not match configuration: {key}')
         return BuildManifest(data)
     except ManifestError:

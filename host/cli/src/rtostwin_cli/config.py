@@ -55,6 +55,7 @@ class ProjectConfig:
     record_capacity: int = 16
     frame_bytes: int = 128
     compiled_categories: int = 1
+    object_capacity: int = 32
     rtos_kind: str = 'none'
     rtos_version: str = ''
     kernel_path: Path | None = None
@@ -66,11 +67,14 @@ class ProjectConfig:
 
         Source, tool and dependency bytes are separately hashed by the build.
         """
-        return {'schema_version': 1, 'build': {'cpu': self.cpu, 'float_abi': self.float_abi,
+        result = {'schema_version': 1, 'build': {'cpu': self.cpu, 'float_abi': self.float_abi,
                 'fpu': self.fpu, 'profile': self.profile},
                 'sdk': {'abi_version': self.abi_version, 'record_capacity': self.record_capacity,
                         'frame_bytes': self.frame_bytes, 'compiled_categories': self.compiled_categories},
                 'rtos': {'kind': self.rtos_kind, 'version': self.rtos_version}}
+        if self.object_capacity != 32 or self.profile != 'minimal':
+            result['sdk']['object_capacity'] = self.object_capacity
+        return result
 
     @property
     def config_digest(self):
@@ -79,7 +83,9 @@ class ProjectConfig:
     @property
     def config_fingerprint(self):
         return (0x52540101 ^ self.record_capacity * 0x9e3779b1 ^
-                self.frame_bytes * 0x85ebca6b ^ self.compiled_categories) & 0xffffffff
+                self.frame_bytes * 0x85ebca6b ^ self.compiled_categories ^
+                (self.object_capacity ^ 32) * 0xc2b2ae35 ^
+                {'minimal': 0, 'disabled': 1, 'trace': 2}.get(self.profile, 0) * 0x27d4eb2d) & 0xffffffff
 
 
 def load_config(path: Path) -> ProjectConfig:
@@ -108,7 +114,7 @@ def load_config(path: Path) -> ProjectConfig:
         raise ConfigError('schema_version must be integer 1')
     project = table('project', ('name', 'source'), ('name',))
     build = table('build', ('cpu', 'float_abi', 'fpu', 'profile', 'toolchain_bin', 'cmake', 'ninja'), ('cpu',))
-    sdk = table('sdk', ('abi_version', 'record_capacity', 'frame_bytes', 'compiled_categories'))
+    sdk = table('sdk', ('abi_version', 'record_capacity', 'frame_bytes', 'compiled_categories', 'object_capacity'))
     rtos = table('rtos', ('kind', 'version', 'kernel_path', 'port_dir', 'config_dir'))
     for section in (project, build, rtos):
         for key, value in section.items():
@@ -130,6 +136,8 @@ def load_config(path: Path) -> ProjectConfig:
     def executable(value):
         return str(resolve(value)) if ('/' in value or '\\' in value) else value
 
+    if 'compiled_categories' not in sdk:
+        sdk['compiled_categories'] = {'minimal': 1, 'disabled': 0, 'trace': 15}.get(build.get('profile', 'minimal'), 1)
     return ProjectConfig(path=path, name=project['name'], source=resolve(project.get('source', '.')),
                          cpu=build['cpu'], toolchain_bin=resolve(build.get('toolchain_bin')),
                          cmake=executable(build.get('cmake', 'cmake')),
@@ -141,8 +149,8 @@ def load_config(path: Path) -> ProjectConfig:
 
 def validate_config(config: ProjectConfig) -> ValidationReport:
     report = ValidationReport()
-    if config.profile != 'minimal':
-        report.errors.append('Only profile minimal is available in this version.')
+    if config.profile not in ('minimal', 'disabled', 'trace'):
+        report.errors.append('Profile unavailable; choose minimal, disabled or trace.')
     if config.cpu not in CPUS:
         report.errors.append(f'Unreviewed CPU: {config.cpu}')
     if config.float_abi not in ('soft', 'softfp', 'hard'):
@@ -153,11 +161,15 @@ def validate_config(config: ProjectConfig) -> ValidationReport:
     if config.abi_version != ABI_VERSION:
         report.errors.append(f'SDK ABI must be {ABI_VERSION}, found {config.abi_version}')
     for key, low, high in (('record_capacity', 1, 65535), ('frame_bytes', 54, 65535),
-                           ('compiled_categories', 0, 0xffffffff)):
+                           ('compiled_categories', 0, 0xffffffff), ('object_capacity', 1, 32)):
         if not low <= getattr(config, key) <= high:
             report.errors.append(f'{key} must be in [{low}, {high}]')
-    if config.compiled_categories not in (0, 1):
-        report.errors.append('Only the application category (mask 1, or 0 disabled) is available in this version.')
+    if config.profile == 'minimal' and (config.record_capacity != 16 or config.frame_bytes != 128 or config.compiled_categories not in (0,1)):
+        report.errors.append('minimal requires 16 records, 128 frame bytes and application category mask 0 or 1; select trace for other settings')
+    if config.profile == 'disabled' and (config.compiled_categories != 0 or config.rtos_kind != 'none'):
+        report.errors.append('disabled requires category mask 0 and rtos none')
+    if config.profile == 'trace' and config.compiled_categories & ~15:
+        report.errors.append('trace supports category mask 15 only; health and reserved bits are unavailable')
     if config.rtos_kind not in ('none', 'freertos'):
         report.errors.append('rtos.kind must be none or freertos')
     if config.rtos_kind == 'none':

@@ -108,3 +108,16 @@ def test_empty_project_source_is_an_actionable_config_error(tmp_path):
     path.write_text(path.read_text().replace("source = '.'", "source = ''"))
     with pytest.raises(ConfigError, match='source'):
         load_config(path)
+
+@pytest.mark.parametrize('profile,categories', [('minimal',1),('disabled',0),('trace',15)])
+def test_profile_defaults_and_object_capacity(tmp_path, profile, categories):
+    from rtostwin_cli.config import load_config, validate_config
+    config=load_config(write_config(tmp_path, build=f'profile="{profile}"', sdk='object_capacity=2'))
+    assert config.compiled_categories==categories and config.object_capacity==2
+    assert validate_config(config).ok
+    assert config.normalized()['sdk']['object_capacity']==2
+
+@pytest.mark.parametrize('profile,sdk', [('minimal','record_capacity=17'),('trace','compiled_categories=16'),('health',''),('flight',''),('disabled','compiled_categories=1')])
+def test_profile_invalid_combinations(tmp_path, profile, sdk):
+    from rtostwin_cli.config import load_config, validate_config
+    assert not validate_config(load_config(write_config(tmp_path,build=f'profile="{profile}"',sdk=sdk))).ok

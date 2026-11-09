@@ -224,3 +224,13 @@ def test_pinned_compiler_objects_have_checked_attributes(tmp_path):
             _verify_arm_attributes(elf, SimpleNamespace(cpu='cortex-m3', float_abi=abi))
         with pytest.raises(ManifestError):
             _verify_arm_attributes(elf, SimpleNamespace(cpu='cortex-m4', float_abi='soft' if abi == 'hard' else 'hard'))
+
+@pytest.mark.parametrize('change', [{'object_capacity': True}, {'object_capacity': 33}, {'unrecognized': 1}])
+def test_normalized_optional_object_capacity_remains_strict(change):
+    from rtostwin_cli.manifest import _configuration, ManifestError
+    config={'schema_version':1,'build':{'cpu':'cortex-m4','float_abi':'soft','fpu':'','profile':'minimal'},
+            'sdk':{'abi_version':1,'record_capacity':16,'frame_bytes':128,'compiled_categories':1},
+            'rtos':{'kind':'none','version':''}}
+    config['sdk'].update(change)
+    with pytest.raises(ManifestError):
+        _configuration({'configuration':config,'abi_version':1,'config_fingerprint':1153871760})

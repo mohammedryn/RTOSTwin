@@ -104,3 +104,19 @@ def test_dependency_output_overlap_rejected_before_any_command_or_write(tmp_path
     with pytest.raises(BuildError, match='overlap'):
         build_sdk(config, output)
     assert set(tmp_path.rglob('*')) == before
+
+@pytest.mark.parametrize('profile,capacity', [('disabled',32),('trace',2)])
+def test_actual_profile_build_and_inspect(tmp_path,profile,capacity):
+    import os
+    from rtostwin_cli.config import ProjectConfig
+    from rtostwin_cli.build import build_sdk
+    from rtostwin_cli.manifest import inspect_artifact
+    compiler=Path(os.environ.get('ARM_NONE_EABI_GCC',''))
+    if not compiler.is_file(): pytest.skip('Pinned Arm compiler unavailable')
+    root=Path(__file__).resolve().parents[2]
+    config=ProjectConfig(path=tmp_path/'p.toml',name='fixture',source=root,cpu='cortex-m4',toolchain_bin=compiler.parent,
+                         profile=profile,compiled_categories=0 if profile=='disabled' else 15,object_capacity=capacity)
+    result=build_sdk(config,tmp_path/'output')
+    inspected=inspect_artifact(tmp_path/'output')
+    assert result.data['identity']['configuration']==config.normalized()
+    assert inspected.data['identity']['config_fingerprint']==config.config_fingerprint
