@@ -1925,7 +1925,7 @@ Commit: `c3ba16d1a401`
 
 ## 138. docs(sdk): record protocol stack preparation evidence
 
-Commit: `pending: docs(sdk): record protocol stack preparation evidence`
+Commit: `6d76169bb274`
 
 **Intent and problem:** Keep current resource results and the remaining runtime-stack gate clear after the localized compiler-stack improvement.
 
@@ -1936,4 +1936,18 @@ Commit: `pending: docs(sdk): record protocol stack preparation evidence`
 **Validation:** Fresh root313Python/1skip,34minimal/38trace native,7actualArmarchive/install/consumer links,8actualWSLsanitizer suites and controlled M0+/M4 resource images pass. Disabled12/12 was verified before the non-disabled-only stack change. Repository394original/262immutable/76active links and graph refresh pass. No hardware claim or release target relaxation.
 
 **References:** [Current progress](docs/reports/portable-sdk-progress.md); [Linked verifier](tools/verify_profiles.py); [Protocol resource regression](tests/integration/test_protocol_stack.py).
+
+## 139. feat(cli): retain bounded raw capture bundles
+
+Commit: `pending: feat(cli): retain bounded raw capture bundles`
+
+**Intent and problem:** Save raw telemetry and observable capture errors without the legacy metrics bridge or overwriting an existing capture.
+
+**What changed:** Add CaptureSource/CaptureLimits/capture_stream and regular-file input. A fresh directory retains raw.bin, streamed errors.jsonl and capture.json with exact hash/counts, termination and validation state. Bound chunks/bytes/duration/decoder buffers, flat metadata and diagnostic messages; preserve partial data on source or output failure. Raw mode retains legacy/opaque bytes; v2 mode counts framing diagnostics without rewriting the stream.
+
+**Design rationale and trade-offs:** Capturing bytes and validating frames are separate outcomes: corruption stays in the raw evidence, while source failures and interruption remain explicit. Exclusive output creation precedes source open. Bounded flat metadata and safe diagnostic formatting avoid large source-controlled allocations. This is the capture library/file stage; serial/stdin/CLI adapters follow and physical UART/backend gates stay open.
+
+**Validation:** Missing-module RED, then interrupt-validation RED and35focused tests GREEN after2review rounds. Tests cover fragmentation/golden CRC/truncation, exact hash/prefix, limits/idle waits, existing-output protection, open/read/close failures, interrupts including close failure, bounded exception/metadata handling, EOF-contract failures and disk failure. Scoped re-review approves all5findings. Approved childfiles a3b3408/d9b3e70 copied only after unchanged parent preimage hashes matched. Parent35core+10adapter-in-progress tests pass. No hardware capture claim.
+
+**References:** [Capture core](host/cli/src/rtostwin_cli/capture.py); [Capture regressions](tests/integration/test_uart_capture.py); [Approved A6 interface](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md); [Bounded v2 framing](host/cli/src/rtostwin_cli/wire.py).
 
