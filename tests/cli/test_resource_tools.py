@@ -253,6 +253,8 @@ def test_default_source_coverage_uses_only_supported_modern_roots(tmp_path):
     freertos.mkdir(parents=True)
     (core / "lifecycle.c").write_text("void lifecycle(void) {}\n")
     (core / "clock.c").write_text("void clock(void) {}\n")
+    (core / "clock32.c").write_text("void clock32(void) {}\n")
+    (core / "disabled.c").write_text("void disabled(void) {}\n")
     (recording / "recorder.c").write_text("void record(void) {}\n")
     (protocol / "v2_encoder.c").write_text("void encode(void) {}\n")
     (cortex / "clock_timer.c").write_text("void timer(void) {}\n")
@@ -260,7 +262,7 @@ def test_default_source_coverage_uses_only_supported_modern_roots(tmp_path):
     (core / "third_party").mkdir()
     (core / "third_party/malloc.c").write_text("malloc(1);\n")
     coverage = tool.default_source_coverage(tmp_path)
-    assert [Path(path).name for path in coverage["files"]] == ["clock.c", "lifecycle.c", "recorder.c", "v2_encoder.c", "clock_timer.c", "trace_hooks.c"]
+    assert [Path(path).name for path in coverage["files"]] == ["clock.c", "clock32.c", "disabled.c", "lifecycle.c", "recorder.c", "v2_encoder.c", "clock_timer.c", "trace_hooks.c"]
     assert coverage["missing_roots"] == [str((tmp_path / "sdk/ports/application").resolve())]
     assert coverage["scope"] == "supported modern SDK source roots; excludes compatibility, tests, examples, archives and third-party subtrees"
     result = tool.audit_allocations(coverage["files"], None, source_only=True)

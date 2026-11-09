@@ -22,7 +22,7 @@ typedef struct {
     uint8_t next, kind;
     bool active, initial_give;
 } object_slot_t;
-static object_slot_t s_slots[RTOSTWIN_OBJECT_CAPACITY];
+static object_slot_t rtostwin_object_slots[RTOSTWIN_OBJECT_CAPACITY];
 static uint8_t s_free;
 static uint32_t s_last_id, s_transaction;
 static bool s_initialized, s_map_unavailable;
@@ -33,7 +33,7 @@ void rtostwin_objects_reset(void)
     unsigned i;
     s_free=NONE;
     for (i=RTOSTWIN_OBJECT_CAPACITY; i>0u; --i) {
-        object_slot_t *slot=&s_slots[i-1u];
+        object_slot_t *slot=&rtostwin_object_slots[i-1u];
         slot->id=0u; slot->generation=0u; slot->kind=0u; slot->active=false;
         if(slot->token_generation<TOKEN_GENERATION_MAX) {
             slot->next=s_free; s_free=(uint8_t)(i-1u);
@@ -51,7 +51,7 @@ rtostwin_status_t rtostwin_objects_create(uint8_t kind, uint32_t *token, uint32_
     if (kind<1u || kind>5u || token==NULL || id==NULL || generation==NULL) return RTOSTWIN_STATUS_INVALID;
     saved=rtostwin_port_lock();
     if (!s_initialized || s_map_unavailable || s_free==NONE || s_last_id==RTOSTWIN_OBJECT_ID_MAX || s_transaction==RTOSTWIN_OBJECT_TRANSACTION_MAX) { rtostwin_port_unlock(saved); return RTOSTWIN_STATUS_FULL; }
-    index=s_free; slot=&s_slots[index]; s_free=slot->next;
+    index=s_free; slot=&rtostwin_object_slots[index]; s_free=slot->next;
     ++slot->token_generation;
     ++s_transaction; slot->id=++s_last_id; slot->generation=slot->id; slot->kind=kind; slot->active=true; slot->initial_give=(kind==3u);
     *token=(slot->token_generation<<6u) | (uint32_t)(index+1u);
@@ -64,7 +64,7 @@ static object_slot_t *resolve(uint32_t token, uint8_t kind)
     uint32_t index=token & 63u;
     object_slot_t *slot;
     if (index==0u || index>RTOSTWIN_OBJECT_CAPACITY) return NULL;
-    slot=&s_slots[index-1u];
+    slot=&rtostwin_object_slots[index-1u];
     return slot->active && slot->kind==kind && slot->token_generation==(token>>6u) ? slot : NULL;
 }
 
@@ -99,7 +99,7 @@ rtostwin_status_t rtostwin_objects_remove(uint32_t token, uint8_t kind)
     }
     ++s_transaction; slot->active=false;
     if (slot->token_generation<TOKEN_GENERATION_MAX) {
-        slot->next=s_free; s_free=(uint8_t)(slot-s_slots);
+        slot->next=s_free; s_free=(uint8_t)(slot-rtostwin_object_slots);
     }
     rtostwin_port_unlock(saved); return RTOSTWIN_STATUS_OK;
 }
@@ -121,7 +121,7 @@ rtostwin_status_t rtostwin_objects_snapshot(void *context, uint8_t *out, uint16_
     rtostwin_port_unlock(saved);
     for(i=0u;i<RTOSTWIN_OBJECT_CAPACITY;++i) {
         object_slot_t slot;
-        saved=rtostwin_port_lock(); slot=s_slots[i]; rtostwin_port_unlock(saved);
+        saved=rtostwin_port_lock(); slot=rtostwin_object_slots[i]; rtostwin_port_unlock(saved);
         if(slot.active) {
             uint8_t *entry;
             if(capacity<2u+(count+1u)*12u) return RTOSTWIN_STATUS_FULL;

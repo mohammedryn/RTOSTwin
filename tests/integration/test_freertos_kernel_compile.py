@@ -109,7 +109,7 @@ int main(void) {
         str(ROOT/'sdk/adapters/freertos/src/objects.c'),'-o',str(obj)],capture_output=True,text=True)
     assert result.returncode==0,result.stderr
     object_symbols=subprocess.check_output([nm,'-a',str(obj)],text=True)
-    assert 's_slots' not in object_symbols and 'rtostwin_objects_create' not in object_symbols
+    assert 'rtostwin_object_slots' not in object_symbols and 'rtostwin_objects_create' not in object_symbols
 
 
 @pytest.mark.parametrize('categories', [2, 8])

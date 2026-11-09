@@ -103,3 +103,17 @@ def test_verifier_uses_fresh_build_and_ignores_environment_flags(images,monkeypa
     assert "CMAKE_C_FLAGS_MINSIZEREL:STRING=-Os -DNDEBUG" in new_cache
     assert "-mfloat-abi=hard" not in new_cache
     assert result["targets"][0]["float_abi"] == "soft"
+
+def test_disabled_library_has_no_sdk_storage_or_port_dependencies(images):
+    case=images['report']['targets'][0]['cases']['disabled']
+    symbols=subprocess.check_output([str(images['nm']),'-S','--defined-only',case['elf']],text=True).lower()
+    assert 'rtostwin_port_' not in symbols
+    assert not any(len(parts:=line.split())==4 and parts[2].lower() in ('b','d') and parts[3].startswith('rtostwin') for line in symbols.splitlines())
+
+def test_trace_registry_and_map_buffers_use_configured_capacity(images):
+    case=images['report']['targets'][0]['cases']['trace-two']
+    symbols=subprocess.check_output([str(images['nm']),'-S','--defined-only',case['elf']],text=True)
+    entries={p[3]:int(p[1],16) for line in symbols.splitlines() if len(p:=line.split())==4}
+    assert any(len(p:=line.split())==4 and p[3]=='rtostwin_object_slots' and int(p[1],16)==32 for line in symbols.splitlines())
+    assert entries['rtostwin_dictionary_storage']==26
+    assert entries['rtostwin_dictionary_candidate']==26

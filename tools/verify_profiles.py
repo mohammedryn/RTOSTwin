@@ -15,7 +15,7 @@ except ImportError:
     from measure_resources import measure_resources
 
 ROOT=Path(__file__).resolve().parents[1]
-CASES=("baseline","macro-disabled","minimal")
+CASES=("baseline","macro-disabled","minimal","disabled","trace-two")
 
 
 def _run(arguments, *, env=None):
@@ -26,7 +26,8 @@ def _run(arguments, *, env=None):
 
 def _inputs():
     files=[ROOT/"sdk/CMakeLists.txt",ROOT/"cmake/toolchains/arm-none-eabi.cmake",
-           ROOT/"tools/measure_resources.py",ROOT/"tools/verify_profiles.py"]
+           ROOT/"tools/measure_resources.py",ROOT/"tools/verify_profiles.py",
+           ROOT/"sdk/adapters/freertos/src/objects.c",ROOT/"sdk/adapters/freertos/src/objects.h"]
     for name in ("sdk/include","sdk/src","sdk/cmake","tests/integration/profiles"):
         files.extend(path for path in (ROOT/name).rglob("*") if path.is_file())
     return {path.relative_to(ROOT).as_posix():hashlib.sha256(path.read_bytes()).hexdigest() for path in sorted(set(files))}
@@ -103,7 +104,10 @@ def verify(toolchain_bin, output, cpus=("cortex-m0plus","cortex-m4"), *, max_fla
             _run([cmake,"-S",ROOT/"tests/integration/profiles","-B",destination,"-G","Ninja",
                   "-DCMAKE_TOOLCHAIN_FILE="+str(ROOT/"cmake/toolchains/arm-none-eabi.cmake"),
                   "-DRTOSTWIN_TOOLCHAIN_BIN="+str(toolchain_bin),"-DRTOSTWIN_CPU="+cpu,
-                  "-DRTOSTWIN_RECORD_CAPACITY=16","-DRTOSTWIN_FRAME_BYTES=128","-DRTOSTWIN_COMPILED_CATEGORIES=1",
+                  "-DRTOSTWIN_RECORD_CAPACITY=16","-DRTOSTWIN_FRAME_BYTES=128",
+                  "-DRTOSTWIN_PROFILE="+("disabled" if case=="disabled" else "trace" if case=="trace-two" else "minimal"),
+                  "-DRTOSTWIN_OBJECT_CAPACITY="+("2" if case=="trace-two" else "32"),
+                  "-DRTOSTWIN_COMPILED_CATEGORIES="+("0" if case=="disabled" else "11" if case=="trace-two" else "1"),
                   "-DCMAKE_INTERPROCEDURAL_OPTIMIZATION=OFF",
                   "-DRTOSTWIN_FLOAT_ABI=soft","-DRTOSTWIN_FPU=",
                   "-DCMAKE_C_FLAGS_MINSIZEREL=-Os -DNDEBUG",
@@ -118,6 +122,20 @@ def verify(toolchain_bin, output, cpus=("cortex-m0plus","cortex-m4"), *, max_fla
             symbols=_run([nm,"-S","--defined-only",images[case]])
             if case=="macro-disabled" and ("rtostwin" in symbols.lower() or resource["incremental"]["flash_bytes"] or resource["incremental"]["static_and_retained_ram_bytes"]):
                 raise RuntimeError("Disabled instrumentation retained SDK code/storage")
+            if case=="disabled":
+                for line in symbols.splitlines():
+                    parts=line.split()
+                    if len(parts)==4 and parts[3].startswith("rtostwin") and parts[2].lower() in ("b","d"):
+                        raise RuntimeError("Disabled library retained mutable SDK storage")
+                    if "rtostwin_port_" in line:
+                        raise RuntimeError("Disabled library retained port dependency")
+            if case=="trace-two":
+                entries=[line.split() for line in symbols.splitlines() if len(line.split())==4]
+                expected={"rtostwin_dictionary_storage":26,"rtostwin_dictionary_candidate":26}
+                if any(not any(p[3]==name and int(p[1],16)==size for p in entries) for name,size in expected.items()):
+                    raise RuntimeError("Trace dictionary storage does not match configured capacity")
+                if not any(p[3]=="rtostwin_object_slots" and int(p[1],16)==32 for p in entries):
+                    raise RuntimeError("Trace registry storage does not match configured capacity")
             if case=="minimal":
                 _check_minimal_composition(symbols)
                 actual=resource["incremental"]
