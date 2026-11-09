@@ -217,6 +217,39 @@ def _verify_archive(path, config):
         raise ManifestError('SDK archive has invalid padding or no Arm objects')
 
 
+def _archive_defines_worker(path):
+    """Require a defined global ELF function, not text or an undefined reference."""
+    data = path.read_bytes()
+    offset = 8
+    wanted = b'rtostwin_freertos_worker_start'
+    while offset < len(data):
+        header = data[offset:offset + 60]
+        size = int(header[48:58])
+        obj = data[offset + 60:offset + 60 + size]
+        offset += 60 + size + (size % 2)
+        if not obj.startswith(b'\x7fELF'):
+            continue
+        shoff = struct.unpack_from('<I', obj, 32)[0]
+        shsize, shnum = struct.unpack_from('<HH', obj, 46)
+        if shsize != 40 or shoff + shsize * shnum > len(obj):
+            raise ManifestError('Invalid worker object section table')
+        sections = [struct.unpack_from('<IIIIIIIIII', obj, shoff + i * 40) for i in range(shnum)]
+        for row in sections:
+            if row[1] != 2:
+                continue
+            if row[6] >= shnum or row[9] != 16 or row[4] + row[5] > len(obj) or row[5] % 16:
+                raise ManifestError('Invalid worker symbol table')
+            strings = sections[row[6]]
+            if strings[1] != 3 or strings[4] + strings[5] > len(obj):
+                raise ManifestError('Invalid worker symbol strings')
+            names = obj[strings[4]:strings[4] + strings[5]]
+            for at in range(row[4], row[4] + row[5], 16):
+                name, _, _, info, _, index = struct.unpack_from('<IIIBBH', obj, at)
+                if name < len(names) and names[name:].split(b'\0', 1)[0] == wanted and info == 0x12 and 0 < index < shnum and sections[index][2] & 4:
+                    return True
+    return False
+
+
 def inspect_artifact(path: Path) -> BuildManifest:
     path = Path(path).resolve()
     if path.is_dir():
@@ -268,9 +301,8 @@ def inspect_artifact(path: Path) -> BuildManifest:
             if name.endswith('.a'):
                 _verify_archive(path.parent / name, config)
         worker_archive = path.parent / 'install/lib/librtostwin_freertos.a'
-        worker_symbol = b'rtostwin_freertos_worker_start'
         has_worker = ('install/lib/librtostwin_freertos.a' in files and worker_archive.is_file() and
-                      worker_symbol in worker_archive.read_bytes())
+                      _archive_defines_worker(worker_archive))
         if bool(config.static_worker) != bool(has_worker):
             raise ManifestError('Worker implementation does not match configuration')
         inputs = json.loads((path.parent / 'inputs.json').read_text(encoding='utf-8'))

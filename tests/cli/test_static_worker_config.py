@@ -58,3 +58,10 @@ def test_actual_enabled_package_and_feature_guard(tmp_path):
     manifest.write_text(json.dumps(data))
     with pytest.raises(ManifestError): inspect_artifact(package)
 
+
+def test_worker_symbol_text_without_defined_function_is_not_implementation(tmp_path):
+    from rtostwin_cli.manifest import _archive_defines_worker
+    from test_manifest import elf_object, write_archive
+    path=tmp_path/'fake.a'
+    write_archive(path, elf_object()+b'rtostwin_freertos_worker_start\x00')
+    assert not _archive_defines_worker(path)
