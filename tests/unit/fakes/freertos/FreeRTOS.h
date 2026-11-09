@@ -9,6 +9,7 @@ typedef struct { uint32_t words[16]; } StaticTask_t;
 #ifndef configSUPPORT_STATIC_ALLOCATION
 #define configSUPPORT_STATIC_ALLOCATION 1
 #endif
+#define configMINIMAL_STACK_SIZE 128u
 #define configMAX_PRIORITIES 8
 #define INCLUDE_vTaskDelay 1
 #ifndef configUSE_TRACE_FACILITY

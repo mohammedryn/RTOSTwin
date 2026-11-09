@@ -118,14 +118,19 @@ kernel/port setup. The SDK does not start it from init, start or record.
 Include `rtostwin_freertos_worker.h` after making the pinned FreeRTOS headers and
 application configuration available. Initialize `rtostwin_worker_config_t` with
 `RTOSTWIN_WORKER_CONFIG_INIT`, then provide a `StaticTask_t`, a `StackType_t`
-array and its depth in elements, priority below `configMAX_PRIORITIES`, nonzero
-period in ticks and a positive poll record budget. The config object itself may
-be temporary; task and stack buffers remain exclusively owned by the worker for
+array and its depth in elements, at least `configMINIMAL_STACK_SIZE`, priority
+below `configMAX_PRIORITIES`, nonzero period in ticks and a positive poll record
+budget. The config object itself may be temporary; task and stack buffers remain exclusively owned by the worker for
 the remaining system lifetime. The worker is a singleton and there is no worker
 deletion or restart API. SDK stop and reinit do not delete it: it continues to
 call the same bounded poll, allowing stopped READY data to drain. Reinitialization
 may return BUSY while any poll or transfer is active. Do not externally delete or
 reuse its task or stack storage; restart the system to reclaim them.
+
+The configured floor is the FreeRTOS idle-task minimum, not a universal proof
+that a particular port's initial context or this worker's runtime call depth fits.
+Provide a valid FreeRTOS port configuration, size the worker stack for its actual
+workload, and measure its runtime high-water mark on the target.
 
 A failed task creation returns NOT_READY and allows retry. Repeated or concurrent
 starts return BUSY. Static allocation disabled returns UNSUPPORTED without dynamic

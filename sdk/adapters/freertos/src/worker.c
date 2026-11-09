@@ -29,7 +29,8 @@ rtostwin_status_t rtostwin_freertos_worker_start(const rtostwin_worker_config_t 
     TaskHandle_t task;
     struct stack_alignment { char c; StackType_t value; };
     struct tcb_alignment { char c; StaticTask_t value; };
-    if (!config->task_buffer || !config->stack_buffer || !config->stack_depth || !config->period_ticks || !config->poll_budget ||
+    if (!config->task_buffer || !config->stack_buffer || !config->stack_depth ||
+        config->stack_depth < configMINIMAL_STACK_SIZE || !config->period_ticks || !config->poll_budget ||
         config->priority >= configMAX_PRIORITIES ||
         (uint32_t)(configSTACK_DEPTH_TYPE)config->stack_depth != config->stack_depth ||
         (uint32_t)(TickType_t)config->period_ticks != config->period_ticks) return RTOSTWIN_STATUS_INVALID;
