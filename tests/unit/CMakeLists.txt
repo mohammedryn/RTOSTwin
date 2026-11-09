@@ -218,3 +218,19 @@ target_include_directories(rtostwin_rtt PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src
 target_compile_definitions(rtostwin_rtt PRIVATE RTOSTWIN_APPLICATION_HEADER="rtt_bindings.example.h")
 target_compile_options(rtostwin_rtt PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_rtt COMMAND rtostwin_rtt)
+
+add_executable(rtostwin_transport_uart_dma test_transport_uart_dma.c
+  ${PROJECT_SOURCE_DIR}/sdk/ports/stm32f4/uart_dma.c)
+target_link_libraries(rtostwin_transport_uart_dma PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_transport_uart_dma PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(rtostwin_transport_uart_dma PRIVATE
+  RTOSTWIN_F401_DMA_DEVICE_HEADER="fakes/stm32f4_dma.h"
+  RTOSTWIN_F401_DMA_RAM_BEGIN=1 RTOSTWIN_F401_DMA_RAM_END=UINTPTR_MAX)
+target_compile_options(rtostwin_transport_uart_dma PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_transport_uart_dma COMMAND rtostwin_transport_uart_dma)
+
+add_executable(rtostwin_uart_dma_ram test_uart_dma_ram.c ${PROJECT_SOURCE_DIR}/sdk/ports/stm32f4/uart_dma.c)
+target_include_directories(rtostwin_uart_dma_ram PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(rtostwin_uart_dma_ram PRIVATE RTOSTWIN_F401_DMA_DEVICE_HEADER="fakes/stm32f4_dma.h")
+target_compile_options(rtostwin_uart_dma_ram PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_uart_dma_ram COMMAND rtostwin_uart_dma_ram)

@@ -2135,7 +2135,7 @@ Commit: `f75446ef8713`
 
 ## 153. docs(rtt): explain ownership and verified coverage
 
-Commit: `pending: docs(rtt): explain ownership and verified coverage`
+Commit: `d2e7d1924d89`
 
 **Intent and problem:** Make RTT integration and current transport completion status clear without overstating MCU or hardware support.
 
@@ -2146,4 +2146,18 @@ Commit: `pending: docs(rtt): explain ownership and verified coverage`
 **Validation:** Documentation links passed repository checks;39native/8upstream/26resource results recorded at this integration. Independent RTT initial and delta reviews pass.
 
 **References:** docs/guides/rtt.md; approved A6-2; official pinned SEGGER source and license; user questions about supported Cortex-M MCUs.
+
+## 154. feat(uart): retain DMA spans until confirmed quiescence
+
+Commit: `pending: feat(uart): retain DMA spans until confirmed quiescence`
+
+**Intent and problem:** Replace per-byte UART servicing with a bounded F401 DMA helper while preserving immutable accepted frame ownership.
+
+**What changed:** Added exact-target USART2/DMA1stream6channel4 helper, SRAM/length checks, explicit IRQ/service/cancel APIs and core-backed register tests. Reader ownership persists until EN reads zero; success waits UART TC, failure is counted after quiescence. Sampled W1C flags and post-disable error observation preserve late errors; idle TC survives zero-byte cancel/error.
+
+**Design rationale and trade-offs:** The existing core frame queue remains the sole owner; no duplicate transport queue is introduced. Every service/IRQ step is bounded, with no disable-wait spin. COMPLETING serializes core notification outside the state lock. A stuck reader keeps the buffer owned indefinitely rather than granting unsafe reuse. TC relies on the documented SR-read/DR-write behavior; accepted partial bytes cannot be rolled back.
+
+**Validation:** TDD missing source RED, targeted zero-byte/late-error regressions reproduced before fixes. Native UART3/3 and full minimal41/41 passed; strict actual pinned Arm M4 compile and F401 complete firmware link passed. Independent review required two fixes, scoped re-review marks both ADDRESSED with spec/quality PASS. Physical DMA/timing remains open.
+
+**References:** Approved A6-1; ST RM0368 rev6 DMA9.3.13-17/USART19.3.2; pinned ST stm32f401xe.h; existing core/transfer.c; docs/guides/uart-dma.md.
 
