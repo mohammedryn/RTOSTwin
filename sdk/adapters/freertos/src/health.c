@@ -115,7 +115,7 @@ static rtostwin_status_t sample(void *context,rtostwin_health_sample_t *out,rtos
 }
 static rtostwin_status_t watermark(void *context,uint32_t id,uint32_t generation,uint32_t *words)
 {
-    uint32_t saved,version,rv; unsigned i; registration_t r; bool found=false,done; uint32_t read;
+    uint32_t saved,version,rv; unsigned i; registration_t r={0}; bool found=false,done; uint32_t read;
     (void)context;
     if(!words || rtostwin_objects_version(&version)!=RTOSTWIN_STATUS_OK) return RTOSTWIN_STATUS_BUSY;
     saved=rtostwin_port_lock(); rv=s_version;
