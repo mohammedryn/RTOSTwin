@@ -2513,7 +2513,7 @@ Commit: `92c59d6a5082`
 
 ## 180. docs(health): record integrated software gate and resource limits
 
-Commit: `pending: docs(health): record integrated software gate and resource limits`
+Commit: `8279a6f7dcde`
 
 **Intent and problem:** Make the completed health software behavior and its validation traceable without claiming hardware or minimal-profile budgets for optional features.
 
@@ -2524,4 +2524,18 @@ Commit: `pending: docs(health): record integrated software gate and resource lim
 **Validation:** Combined408Python passes/9skips plus separate8actualRTTpasses; minimal45/45,trace31=53/53,health42applicablepasses+7disabled,disabled13/13,legacy11/11,bridge79/79. SevenArm archive/install/consumer links, unchanged minimal5358/4906flash968static and8WSLsanitizers pass. Independent health review fixes2/2addressed,spec/qualityPASS. Repository preservation/graph/links and whitespace checks pass. No physical hardware/remoteCI execution.
 
 **References:** docs/reports/portable-sdk-progress.md; evidence/portable-sdk/builds/2026-11-09-a5-health-compiler.json; approved A5-2 and frozen v2 HEALTH; pinned FreeRTOS11.1 public counter behavior.
+
+## 181. docs(flight): define recorder integration and export invariants
+
+Commit: `pending: docs(flight): define recorder integration and export invariants`
+
+**Intent and problem:** Settle flight capture semantics before modifying the existing recorder and frame ownership paths.
+
+**What changed:** Specified profile4, shared-ring overwrite/trim accounting, reserved trigger event0x4001, bounded post window, immutable cursor export and rearm exclusion for service/READY/DMA. Kept optional panic retention separate.
+
+**Design rationale and trade-offs:** Reuse working ring/epoch/frame storage rather than introduce a parallel recorder. The frozen v2 event table requires trigger arg1 to be its record sequence; post target belongs in the existing TRIGGER summary, correcting the earlier private preflight suggestion. Stop/resume preserves the capture and unobservable old clock frequencies remain unknown.
+
+**Validation:** Contract checked against current recorder, poll/service guard, transfer queue and frozen v2 trigger/event schema. This commit is design only; flight profile remains unavailable until implementation and verification.
+
+**References:** docs/design/flight-recording-contract.md; approved A7-1; docs/protocol/v2.md; sdk/src/{recording,core,protocol} current ownership relationships.
 
