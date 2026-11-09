@@ -82,11 +82,11 @@ def _body(kind, subtype, data, limits, session):
     if kind == 2 and subtype == 1:
         if len(data) != 60: raise ValueError()
         fw, sdk, fingerprint, word, endian, schema = struct.unpack('<20s32sIBBH', data)
-        if word != 4 or endian not in (1, 2) or schema != 1: raise ValueError()
+        if word != 4 or endian not in (1, 2) or schema not in (1, 2): raise ValueError()
         if session is not None:
             cap = session['capabilities']
             if bool(cap & 0x100) != bool(any(fw)) or bool(cap & 0x200) != bool(any(sdk)): raise ValueError()
-        return dict(firmware_id=fw.hex() if any(fw) else 'unknown', sdk_id=sdk.hex() if any(sdk) else 'unknown', fingerprint=fingerprint, endian=endian)
+        return dict(firmware_id=fw.hex() if any(fw) else 'unknown', sdk_id=sdk.hex() if any(sdk) else 'unknown', fingerprint=fingerprint, endian=endian, record_schema=schema)
     if kind == 2:
         if len(data) < 2: raise ValueError()
         count, = struct.unpack_from('<H', data)
@@ -141,7 +141,7 @@ def _known_event_objects(objects, event):
         obj = objects.get(object_id)
         return obj is not None and obj['kind'] == kind and (generation is None or obj['generation'] == generation)
 
-    if ident in (0x1000, 0x1001, 0x1002):
+    if ident in (0x1000, 0x1001, 0x1002, 0x1003, 0x1004):
         return matches(a, 1, b)
     if ident in (0x3000, 0x3001, 0x3002):
         return matches(a, 3) and matches(b, 1)
@@ -210,6 +210,9 @@ def apply_frame(state, frame):
             for old in list(state._partial):
                 if old[:2] == lane and old[2] < tx: del state._partial[old]
     elif frame.type == 3:
+        schema = struct.unpack_from('<H', p, 2)[0]
+        if state.build is not None and state.build['record_schema'] != schema:
+            return state._error('record_schema_mismatch')
         events = tuple(struct.iter_unpack('<QIHHII', p[4:]))
         for event in events:
             stamp, seq, ident, flags, a, b = event

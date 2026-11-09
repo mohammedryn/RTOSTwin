@@ -28,9 +28,10 @@ class DecodedFrame:
     issue: str | None = None
 
 
-def _event_valid(event):
+def _event_valid(event, schema=1):
     ts, seq, ident, flags, a, b = event
     ids = {0x1000, 0x1001, 0x1002, 0x2000, 0x2001, 0x3000, 0x3001, 0x3002, 0x3010, 0x3011, 0x4000, 0x4001, 0x4002}
+    if schema == 2: ids.update((0x1003, 0x1004))
     return (ts != 0xffffffffffffffff and not flags & ~1 and (ident in ids or ident >= 0x8000)
             and (ident not in (0x2000, 0x2001) or (a <= 65535 and b >= 1)))
 
@@ -52,9 +53,9 @@ def validate_payload(kind, payload, timestamp, limits):
         if kind == 3:
             if len(payload) < 4: return False
             count, schema = struct.unpack_from('<HH', payload)
-            if not count or schema != 1 or len(payload) != 4 + count * 24: return False
+            if not count or schema not in (1, 2) or len(payload) != 4 + count * 24: return False
             events = list(struct.iter_unpack('<QIHHII', payload[4:]))
-            return events[0][0] == timestamp and all(_event_valid(e) for e in events)
+            return events[0][0] == timestamp and all(_event_valid(e, schema) for e in events)
         if kind == 5:
             if len(payload) != 24: return False
             schema, flags, *values = struct.unpack('<HHIIIII', payload)
