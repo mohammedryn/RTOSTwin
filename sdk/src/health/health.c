@@ -8,7 +8,7 @@ typedef struct { uint64_t last; bool attempted, retry; } schedule_t;
 typedef struct {
     rtostwin_health_identity_t identity;
     uint64_t previous_runtime;
-    uint32_t runtime_delta, watermark;
+    uint32_t runtime_delta, watermark, watermark_stamp;
     bool runtime_valid, watermark_valid;
 } task_t;
 static rtostwin_health_config_t s_config;
@@ -23,14 +23,17 @@ static uint32_t s_clock_epoch, s_clock_hz;
 static uint64_t s_last_time;
 static bool s_time_valid, s_configured, s_baseline;
 static rtostwin_health_counter_sample_t s_previous;
-static uint32_t s_elapsed,s_idle, s_skew, s_transaction, s_body_epoch;
+static uint32_t s_elapsed,s_idle, s_skew, s_transaction, s_body_epoch, s_cache_stamp;
 static uint8_t s_body[24u+RTOSTWIN_OBJECT_CAPACITY*16u];
 static uint16_t s_body_length;
 static bool s_pending;
 static void put16(uint8_t *p,uint16_t v) { p[0]=(uint8_t)v; p[1]=(uint8_t)(v>>8u); }
 static void put32(uint8_t *p,uint32_t v) { unsigned i; for(i=0u;i<4u;i++) p[i]=(uint8_t)(v>>(8u*i)); }
 bool rtostwin_health_available(void) { return s_configured && ((s_config.sample_period_ms && s_source.sample) || (s_config.watermark_period_ms && s_source.watermark_step)); }
-void rtostwin_health_invalidate(void) { s_baseline=false; s_pending=false; s_elapsed=s_idle=0u; }
+void rtostwin_health_invalidate(void) {
+    s_baseline=false; s_pending=false; s_elapsed=s_idle=0u;
+    if(s_cache_stamp && s_cache_stamp<UINT32_MAX) ++s_cache_stamp; else s_cache_stamp=0u;
+}
 void rtostwin_health_consumed(void) { s_pending=false; }
 bool rtostwin_health_pending(uint32_t epoch, const uint8_t **body, uint16_t *length, uint32_t *transaction)
 {
@@ -44,7 +47,7 @@ void rtostwin_health_reset(void)
     memset(&s_config,0,sizeof(s_config)); memset(&s_source,0,sizeof(s_source));
     memset(s_tasks,0,sizeof(s_tasks)); memset(s_schedule,0,sizeof(s_schedule));
     s_count=s_water_index=0u; s_next=0u; s_clock_epoch=s_clock_hz=0u;
-    s_last_time=0u; s_time_valid=s_configured=s_baseline=s_pending=false; s_elapsed=s_idle=s_transaction=s_skew=s_body_epoch=0u; s_body_length=0u;
+    s_last_time=0u; s_time_valid=s_configured=s_baseline=s_pending=false; s_elapsed=s_idle=s_transaction=s_skew=s_body_epoch=0u; s_body_length=0u; s_cache_stamp=1u;
 }
 rtostwin_status_t rtostwin_health_configure(const rtostwin_health_config_t *config)
 {
@@ -93,7 +96,7 @@ static void make_body(const rtostwin_health_sample_t *sample, bool cpu, bool tas
     uint16_t i; uint32_t validity=sample ? (sample->flags & RTOSTWIN_HEALTH_HEAP_VALID) : 0u;
     bool stack_valid=s_count!=0u;
     if(s_pending || s_transaction==UINT32_MAX) return;
-    for(i=0u;i<s_count;i++) if(!s_tasks[i].watermark_valid) stack_valid=false;
+    for(i=0u;i<s_count;i++) if(!s_cache_stamp || !s_tasks[i].watermark_valid || s_tasks[i].watermark_stamp!=s_cache_stamp) stack_valid=false;
     if(cpu) validity|=2u;
     if(stack_valid) validity|=4u;
     if(task_valid && s_count) validity|=8u;
@@ -172,6 +175,10 @@ void rtostwin_health_service(const rtostwin_clock_info_t *clock, uint64_t now)
             current.counter_epoch=sample.counter_epoch; current.counter_hz=sample.counter_hz;
             current.width=sample.counter_width; current.idle_id=sample.idle_id;
             current.idle_generation=sample.idle_generation; current.total=sample.total; current.idle=sample.idle;
+            if(s_baseline && (!(sample.flags & RTOSTWIN_HEALTH_COUNTER_VALID) ||
+               s_previous.counter_epoch!=current.counter_epoch || s_previous.counter_hz!=current.counter_hz ||
+               s_previous.width!=current.width || s_previous.idle_id!=current.idle_id ||
+               s_previous.idle_generation!=current.idle_generation)) rtostwin_health_invalidate();
             s_elapsed=s_idle=0u;
             if((sample.flags & RTOSTWIN_HEALTH_COUNTER_VALID) && s_baseline)
                 cpu=rtostwin_health_interval(&s_previous,&current,sample.max_skew_ticks>s_skew ? sample.max_skew_ticks : s_skew,&s_elapsed,&s_idle);
@@ -194,7 +201,7 @@ void rtostwin_health_service(const rtostwin_clock_info_t *clock, uint64_t now)
             uint32_t value=0u; task_t *task=&s_tasks[s_water_index];
             rtostwin_status_t status=s_source.watermark_step(s_source.context,task->identity.id,task->identity.generation,&value);
             if(status==RTOSTWIN_STATUS_OK && rtostwin_core_running()) {
-                task->watermark=value; task->watermark_valid=true; s_water_index=(uint16_t)((s_water_index+1u)%s_count);
+                task->watermark=value; task->watermark_valid=true; task->watermark_stamp=s_cache_stamp; s_water_index=(uint16_t)((s_water_index+1u)%s_count);
                 make_body(NULL,false,false,clock->epoch);
             }
             else if(status==RTOSTWIN_STATUS_BUSY) { s_schedule[phase].retry=true; }
