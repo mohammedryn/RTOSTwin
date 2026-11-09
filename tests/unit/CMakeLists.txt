@@ -123,3 +123,9 @@ target_include_directories(rtostwin_freertos_objects PRIVATE
 target_compile_definitions(rtostwin_freertos_objects PRIVATE RTOSTWIN_USE_BUILD_CONFIG=1)
 target_compile_options(rtostwin_freertos_objects PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_freertos_objects COMMAND rtostwin_freertos_objects)
+
+add_executable(rtostwin_object_map_provider test_object_map_provider.c fakes/fake_port.c)
+target_link_libraries(rtostwin_object_map_provider PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_object_map_provider PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
+target_compile_options(rtostwin_object_map_provider PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_object_map_provider COMMAND rtostwin_object_map_provider)

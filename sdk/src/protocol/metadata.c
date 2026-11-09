@@ -2,6 +2,7 @@
 #include "v2.h"
 #include "core/internal.h"
 #include "core/transfer.h"
+#include <rtostwin/events.h>
 #include <string.h>
 
 #define RECORD_SCHEMA ((RTOSTWIN_COMPILED_CATEGORIES & RTOSTWIN_CATEGORY_SCHEDULER) ? 2u : 1u)
@@ -16,6 +17,12 @@ static uint16_t s_build_flags, s_chunk;
 static rtostwin_clock_info_t s_cycle, s_announced;
 static rtostwin_v2_build_t s_build;
 static rtostwin_v2_loss_t s_loss_previous;
+static rtostwin_object_map_provider_t s_map_provider;
+static void *s_map_context;
+static uint8_t s_map[RTOSTWIN_OBJECT_MAP_MAX_BYTES], s_map_candidate[RTOSTWIN_OBJECT_MAP_MAX_BYTES];
+static uint16_t s_map_length;
+static uint32_t s_map_transaction;
+static bool s_map_valid;
 
 void rtostwin_protocol_reset(void)
 {
@@ -24,6 +31,7 @@ void rtostwin_protocol_reset(void)
     s_session=s_generation; s_sequence=0u; s_timer_epoch=0u; s_last_replay=0u;
     s_stage=IDLE; s_initial=true; s_timer_valid=s_announced_valid=s_identity_frozen=false;
     s_loss_reported=s_reannounce=false;
+    s_map_provider=NULL; s_map_context=NULL; s_map_length=0u; s_map_transaction=0u; s_map_valid=false;
     s_build_flags=s_chunk=0u;
     memset(&s_build,0,sizeof(s_build)); memset(&s_loss_previous,0,sizeof(s_loss_previous));
     s_build.fingerprint=RTOSTWIN_CONFIG_FINGERPRINT; s_build.word_bytes=4u;
@@ -34,6 +42,49 @@ static rtostwin_status_t identity_status(void)
 {
     if(!rtostwin_core_initialized()) return RTOSTWIN_STATUS_NOT_READY;
     if(rtostwin_core_running() || s_identity_frozen || rtostwin_transfer_owned()) return RTOSTWIN_STATUS_BUSY;
+    return RTOSTWIN_STATUS_OK;
+}
+
+rtostwin_status_t rtostwin_set_object_map_provider(rtostwin_object_map_provider_t provider, void *context)
+{
+    uint32_t saved=rtostwin_port_lock();
+    rtostwin_status_t result=identity_status();
+    if(result==RTOSTWIN_STATUS_OK) { s_map_provider=provider; s_map_context=context; }
+    rtostwin_port_unlock(saved); return result;
+}
+
+static uint32_t map_u32(const uint8_t *p)
+{ return (uint32_t)p[0] | ((uint32_t)p[1]<<8u) | ((uint32_t)p[2]<<16u) | ((uint32_t)p[3]<<24u); }
+
+static bool map_valid(const uint8_t *body, uint16_t length)
+{
+    unsigned i,j,count;
+    if(length<2u) return false;
+    count=(unsigned)body[0] | ((unsigned)body[1]<<8u);
+    if(count>32u || length!=2u+count*12u) return false;
+    for(i=0u;i<count;i++) {
+        const uint8_t *entry=body+2u+i*12u;
+        if(map_u32(entry)==0u || map_u32(entry+4u)==0u || entry[8]<1u || entry[8]>5u ||
+           entry[9]!=0u || entry[10]!=0u || entry[11]!=0u) return false;
+        for(j=0u;j<i;j++) if(map_u32(body+2u+j*12u)==map_u32(entry)) return false;
+    }
+    return true;
+}
+
+static rtostwin_status_t map_snapshot(void)
+{
+    uint16_t length=2u;
+    uint32_t transaction=1u;
+    rtostwin_status_t result=RTOSTWIN_STATUS_OK;
+    s_map_candidate[0]=s_map_candidate[1]=0u;
+    if(s_map_provider!=NULL)
+        result=s_map_provider(s_map_context,s_map_candidate,RTOSTWIN_OBJECT_MAP_MAX_BYTES,&length,&transaction);
+    if(result!=RTOSTWIN_STATUS_OK) return result;
+    if(length>RTOSTWIN_OBJECT_MAP_MAX_BYTES || transaction==0u || !map_valid(s_map_candidate,length)) return RTOSTWIN_STATUS_INVALID;
+    if(s_map_valid && (transaction<s_map_transaction ||
+       (transaction==s_map_transaction && (length!=s_map_length || memcmp(s_map_candidate,s_map,length)!=0))))
+        return RTOSTWIN_STATUS_INVALID;
+    memcpy(s_map,s_map_candidate,length); s_map_length=length; s_map_transaction=transaction; s_map_valid=true;
     return RTOSTWIN_STATUS_OK;
 }
 
@@ -122,6 +173,8 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     if(s_stage==IDLE && (s_initial || current.epoch!=s_timer_epoch ||
        (now!=RTOSTWIN_TIME_UNKNOWN && current.frequency_hz!=0u &&
         (!s_timer_valid || now<s_last_replay || now-s_last_replay>=current.frequency_hz)))) {
+        result=map_snapshot();
+        if(result!=RTOSTWIN_STATUS_OK) return result;
         s_stage=SESSION; s_cycle=context; s_chunk=0u;
         s_loss_reported=false;
         s_timer_epoch=current.epoch; s_last_replay=now;
@@ -141,13 +194,13 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     if(type==RTOSTWIN_V2_SESSION) payload=session_payload(out+24u,capacity-26u,&context);
     else if(type==RTOSTWIN_V2_METADATA) {
         uint8_t body[60];
-        uint16_t total=s_stage==BUILD ? rtostwin_v2_build_schema(body,sizeof(body),&s_build,RECORD_SCHEMA) : 2u;
+        uint16_t total=s_stage==BUILD ? rtostwin_v2_build_schema(body,sizeof(body),&s_build,RECORD_SCHEMA) : s_map_length;
         size_t room=capacity-42u, offset=(size_t)s_chunk*room, take;
-        if(s_stage==MAP) body[0]=body[1]=0u; /* Bare-metal map; registry joins in A4-3. */
         chunk_count=(uint16_t)(((size_t)total+room-1u)/room);
         take=(size_t)total-offset; if(take>room) take=room;
         payload=rtostwin_v2_chunk(out+24u,capacity-26u,s_stage==BUILD ? 1u : 2u,
-                                  1u,s_chunk,chunk_count,total,body+offset,take);
+                                  s_stage==BUILD ? 1u : s_map_transaction,s_chunk,chunk_count,total,
+                                  (s_stage==BUILD ? body : s_map)+offset,take);
     } else if(type==RTOSTWIN_V2_LOSS) payload=rtostwin_v2_loss(out+24u,capacity-26u,&loss);
     else {
         uint16_t limit=(uint16_t)((capacity-30u)/24u);
