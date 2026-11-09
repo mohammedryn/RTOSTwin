@@ -2149,7 +2149,7 @@ Commit: `d2e7d1924d89`
 
 ## 154. feat(uart): retain DMA spans until confirmed quiescence
 
-Commit: `pending: feat(uart): retain DMA spans until confirmed quiescence`
+Commit: `56ee1fa66bee`
 
 **Intent and problem:** Replace per-byte UART servicing with a bounded F401 DMA helper while preserving immutable accepted frame ownership.
 
@@ -2160,4 +2160,18 @@ Commit: `pending: feat(uart): retain DMA spans until confirmed quiescence`
 **Validation:** TDD missing source RED, targeted zero-byte/late-error regressions reproduced before fixes. Native UART3/3 and full minimal41/41 passed; strict actual pinned Arm M4 compile and F401 complete firmware link passed. Independent review required two fixes, scoped re-review marks both ADDRESSED with spec/quality PASS. Physical DMA/timing remains open.
 
 **References:** Approved A6-1; ST RM0368 rev6 DMA9.3.13-17/USART19.3.2; pinned ST stm32f401xe.h; existing core/transfer.c; docs/guides/uart-dma.md.
+
+## 155. refactor(example): service F401 UART through DMA
+
+Commit: `pending: refactor(example): service F401 UART through DMA`
+
+**Intent and problem:** Exercise the modern DMA backend from the existing reference application without a mandatory telemetry task.
+
+**What changed:** F401 explicitly enables its DMA clock/IRQ, forwards both hardware handlers and port TX, and services bounded progress each existing task iteration. Common board service contract has a no-op on the still-unsupported MSPM0 physical backend. Removed the old per-byte F401 transmitter.
+
+**Design rationale and trade-offs:** Peripheral resources and global IRQ definitions stay application-owned. Repeated service is necessary when hardware EN clearing is delayed; stopping recording does not cancel a live driver. Keep the second vendor honest rather than acknowledging bytes with no transport.
+
+**Validation:** Fresh actual pinned F401 ELF/BIN/map text/data/bss9940/16/5048 and MSPM09060/12/5040 linked. These whole-image sizes include kernel/application/stacks and are not SDK incremental cost. No flashing or physical capture.
+
+**References:** examples/stm32f401re/{board.c,CMakeLists.txt}; examples/common/main.c; pinned dependencies.lock.json and ST RM0368 resource mapping.
 

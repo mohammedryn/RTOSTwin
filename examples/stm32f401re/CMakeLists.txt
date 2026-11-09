@@ -18,6 +18,7 @@ add_subdirectory("${REPO_ROOT}/sdk" sdk)
 target_compile_definitions(rtostwin_freertos PRIVATE
   RTOSTWIN_EXAMPLE_CPU_HZ=84000000u RTOSTWIN_EXAMPLE_PRIO_BITS=4)
 add_executable(firmware board.c ../common/main.c ../common/application_service.c
+  "${REPO_ROOT}/sdk/ports/stm32f4/uart_dma.c"
   "${STM32_DEVICE_ROOT}/Source/Templates/gcc/startup_stm32f401xe.s"
   "${STM32_DEVICE_ROOT}/Source/Templates/system_stm32f4xx.c"
   "${REPO_ROOT}/sdk/ports/cortex_m/lock.c" "${REPO_ROOT}/sdk/ports/cortex_m/clock_dwt.c")

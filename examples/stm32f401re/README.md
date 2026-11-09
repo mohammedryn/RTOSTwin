@@ -32,10 +32,13 @@ USART2 TX/vector belong exclusively to this example. Use common ground and a
 compatible 3.3V UART receiver; target baud921600,8N1. Integer baud division and
 HSI tolerance require actual capture validation. Do not flash automatically.
 
-The initial UART backend uses TX-empty/completion interrupts. It returns BUSY
-before accepting another span and releases bytes only after transmission complete.
-DMA and its distinct performance gate are completed with the transport task.
-No host acknowledgment is inferred from the UART completion flag.
+The UART backend now uses exclusive DMA1 stream6/channel4 and explicitly forwarded
+DMA/USART IRQs. Its existing application task also services disable progress each
+iteration. It returns BUSY before another acceptance and retains bytes until DMA
+is quiescent, then waits for UART TC on success. Cancellation/error reports failure
+only after DMA stops reading. See the [DMA ownership guide](../../docs/guides/uart-dma.md).
+Physical DMA/timing/capture gates remain open. No host acknowledgment is inferred
+from the UART completion flag.
 
 The event arguments are the iteration counter and nominal service spacing in
 ticks. FULL and transport backpressure do not halt the application. Inspect

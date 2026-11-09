@@ -3,10 +3,7 @@
 #include <rtostwin/cortex_m_clock.h>
 #include <rtostwin/rtostwin.h>
 #include <rtostwin/port.h>
-
-static const uint8_t * volatile s_tx;
-static volatile size_t s_length, s_position;
-static volatile bool s_busy, s_uart_ready;
+#include <rtostwin/stm32f4_uart_dma.h>
 
 static bool wait_bits(volatile uint32_t *reg,uint32_t mask,uint32_t expected)
 {
@@ -36,7 +33,7 @@ bool board_init(void)
     if (!wait_bits(&RCC->CFGR,RCC_CFGR_SWS,RCC_CFGR_SWS_PLL)) return false;
     SystemCoreClock = 84000000u;
 
-    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_DMA1EN;
     RCC->APB1ENR |= RCC_APB1ENR_USART2EN;
     (void)RCC->AHB1ENR;
     GPIOA->MODER = (GPIOA->MODER & ~((3u<<4)|(3u<<10))) | (2u<<4) | (1u<<10);
@@ -48,40 +45,24 @@ bool board_init(void)
     USART2->CR1 = USART_CR1_TE | USART_CR1_UE;
     NVIC_SetPriority(USART2_IRQn,6u);
     NVIC_EnableIRQ(USART2_IRQn);
-    s_uart_ready = true;
+    NVIC_SetPriority(DMA1_Stream6_IRQn,6u);
+    NVIC_EnableIRQ(DMA1_Stream6_IRQn);
+    if (rtostwin_stm32f4_uart_dma_init() != RTOSTWIN_STATUS_OK) return false;
     return rtostwin_dwt_clock_init(1000u) == RTOSTWIN_STATUS_OK;
 }
 
 void board_toggle_led(void) { GPIOA->ODR ^= (1u<<5); }
+void board_service_transport(void) { (void)rtostwin_stm32f4_uart_dma_service(); }
 uint32_t board_timestamp_frequency(void) { return 84000000u; }
 uint64_t rtostwin_application_service_guard(void) { return rtostwin_example_milliseconds; }
 
 rtostwin_status_t rtostwin_port_tx_start(const uint8_t *data,size_t length)
 {
-    uint32_t saved;
-    if (data == NULL || length == 0u) return RTOSTWIN_STATUS_INVALID;
-    saved = rtostwin_port_lock();
-    if (!s_uart_ready || s_busy) {
-        rtostwin_port_unlock(saved);
-        return s_uart_ready ? RTOSTWIN_STATUS_BUSY : RTOSTWIN_STATUS_NOT_READY;
-    }
-    s_tx = data; s_length = length; s_position = 0u; s_busy = true;
-    USART2->CR1 |= USART_CR1_TXEIE;
-    rtostwin_port_unlock(saved);
-    return RTOSTWIN_STATUS_OK;
+    return rtostwin_stm32f4_uart_dma_tx_start(data,length);
 }
 
 void USART2_IRQHandler(void)
 {
-    if ((USART2->CR1 & USART_CR1_TXEIE) && (USART2->SR & USART_SR_TXE)) {
-        if (s_position < s_length) USART2->DR = s_tx[s_position++];
-        else {
-            USART2->CR1 = (USART2->CR1 & ~USART_CR1_TXEIE) | USART_CR1_TCIE;
-        }
-    }
-    if ((USART2->CR1 & USART_CR1_TCIE) && (USART2->SR & USART_SR_TC)) {
-        USART2->CR1 &= ~USART_CR1_TCIE;
-        s_busy = false;
-        rtostwin_tx_complete(true);
-    }
+    rtostwin_stm32f4_uart_dma_uart_irq();
 }
+void DMA1_Stream6_IRQHandler(void) { rtostwin_stm32f4_uart_dma_irq(); }

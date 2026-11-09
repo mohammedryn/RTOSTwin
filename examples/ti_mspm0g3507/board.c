@@ -27,6 +27,7 @@ bool board_init(void)
     return rtostwin_timer_clock_init(1000u) == RTOSTWIN_STATUS_OK;
 }
 void board_toggle_led(void) { DL_GPIO_togglePins(GPIOA,DL_GPIO_PIN_0); }
+void board_service_transport(void) { /* No physical transport selected yet. */ }
 uint32_t board_timestamp_frequency(void) { return 4000000u; }
 uint32_t rtostwin_application_counter32(void) { return DL_Timer_getTimerCount(TIMG12); }
 uint64_t rtostwin_application_service_guard(void) { return rtostwin_example_milliseconds; }
