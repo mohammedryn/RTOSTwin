@@ -434,7 +434,7 @@ def inspect_artifact(path: Path) -> BuildManifest:
                       _archive_defines_function(worker_archive, 'rtostwin_freertos_worker_start'))
         if bool(config.static_worker) != bool(has_worker):
             raise ManifestError('Worker implementation does not match configuration')
-        has_health = _archive_defines_function(path.parent / 'install/lib/librtostwin.a', 'rtostwin_health_configure')
+        has_health = _archive_defines_function(path.parent / 'install/lib/librtostwin.a', 'rtostwin_health_service')
         if bool(config.compiled_categories & 16) != bool(has_health):
             raise ManifestError('Health implementation does not match configuration')
         if config.compiled_categories & 16 and config.rtos_kind == 'freertos':
