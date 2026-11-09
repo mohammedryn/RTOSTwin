@@ -17,6 +17,13 @@ SECTIONS {
   .ramfunc : { . = ALIGN(4); __ramfunct_start__ = .; *(.ramfunc*) . = ALIGN(4); __ramfunct_end__ = .; } > RAM AT> FLASH
   __ramfunct_load__ = LOADADDR(.ramfunc);
   .bss (NOLOAD) : { . = ALIGN(4); __bss_start__ = .; *(.bss*) *(COMMON) . = ALIGN(4); __bss_end__ = .; } > RAM
+  .rtostwin_panic (NOLOAD) : {
+    . = ALIGN(4); __rtostwin_panic_start = .;
+    KEEP(*(.noinit.rtostwin_panic))
+    __rtostwin_panic_end = .;
+  } > RAM
+  ASSERT(SIZEOF(.rtostwin_panic) == 0 || SIZEOF(.rtostwin_panic) == 256,
+         "panic retention requires exactly one 256-byte slot")
   .noinit (NOLOAD) : { . = ALIGN(8); *(.noinit*) . = ALIGN(8); } > RAM
   .main_stack (NOLOAD) : { . = ALIGN(8); . += 2048; } > RAM
   ASSERT(. <= __StackTop, "Static RAM and reserved main stack exceed SRAM")
