@@ -164,3 +164,10 @@ target_link_libraries(rtostwin_pause_exhaustion PRIVATE RTOSTwin::rtostwin)
 target_include_directories(rtostwin_pause_exhaustion PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
 target_compile_options(rtostwin_pause_exhaustion PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_pause_exhaustion COMMAND rtostwin_pause_exhaustion)
+
+add_executable(rtostwin_example_service test_example_service.c fakes/fake_port.c
+  ${PROJECT_SOURCE_DIR}/examples/common/application_service.c)
+target_link_libraries(rtostwin_example_service PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_example_service PRIVATE ${PROJECT_SOURCE_DIR}/examples/common)
+target_compile_options(rtostwin_example_service PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_example_service COMMAND rtostwin_example_service)

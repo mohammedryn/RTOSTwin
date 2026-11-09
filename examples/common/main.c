@@ -1,4 +1,5 @@
 #include "board.h"
+#include "application_service.h"
 #include "FreeRTOS.h"
 #include "task.h"
 #include <rtostwin/rtostwin.h>
@@ -39,6 +40,7 @@ static void application_task(void *context)
     (void)context;
     for (;;) {
         configASSERT(rtostwin_port_time_now() != RTOSTWIN_TIME_UNKNOWN);
+        rtostwin_example_observe();
         if (++ticks == 500u) { board_toggle_led(); ticks = 0u; }
         vTaskDelay(1u);
     }

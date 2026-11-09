@@ -12,7 +12,7 @@ Updated 2026-11-09. P0 cleanup passed before SDK work began. Focused local imple
 | A1-3 audit attribution | Software gate passed after two review rounds | 26 resource tests including real Arm link/objdump; modern source coverage explicit; runtime interposition unmeasured |
 | A2-1 API/lifecycle | Software gate passed | Configuration/ownership tests and C++ link smoke; separate modern target |
 | A2-2 clock/ports | Software gate passed | Saved PRIMASK nesting, wrap/guard/epoch tests; M0+/M4 actual compiler probes |
-| A2-3 kernel/reference builds | Initial compile/link gate passed | Actual FreeRTOS11.1.0; F401 and MSPM0 ELF/BIN/map; event production/A6 physical backends and hardware gates remain pending |
+| A2-3 kernel/reference builds | Compile/link and public event/poll integration passed | Actual FreeRTOS11.1.0; fresh F401 and MSPM0 ELF/BIN/map; existing task records/services without a new telemetry task; A6 physical backends and hardware gates remain pending |
 | A3-1 packaging | Local software gate passed | Seven core archives installed and external consumers linked; ABI/configuration rejection and deterministic archive checks passed |
 | A3-2 CLI foundation | Local software gate passed after review corrections | Offline install, validate/doctor/build/inspect; actual repeat builds agree; output/input protection and Arm object attributes checked |
 | A4-1 recorder | Local software gate passed | Fixed-slot task/ISR recording, overflow, queue model and 18 IRQ boundary cases; three real ASan/UBSan suites passed |
@@ -27,7 +27,7 @@ Updated 2026-11-09. P0 cleanup passed before SDK work began. Focused local imple
 
 A1-1 now limits new delta emitters to 15 tasks, preserves accepted DMA bytes, commits encoder history and wire sequence only after acceptance, handles task generation reuse, and derives CPU from valid runtime intervals. Invalid/startup/reset observations are suppressed. See [implementation contracts](../protocol/v1-implementation.md) and [commit ledger](../../commit_legder.md). Host mocks do not prove physical DMA, clock accuracy or CPU overhead.
 
-Current integrated software runs after the recording-pause correction: CTest32/32 by default,36/36 with all event categories, and Python271 passed with one directory-symlink test skipped for Windows privilege. The prescribed external Arm compiler/kernel fixtures ran; a separate metadata-boundary test covers symlink rejection. Ubuntu22.04 WSL GCC11.4 ran eight recorder/epoch/builder/protocol/poll suites with AddressSanitizer and UndefinedBehaviorSanitizer successfully before the pause change; its rerun remains an integration check. Seven Cortex-M archive/install/consumer links passed after A4 integration. Actual pinned FreeRTOS tasks.c/queue.c compile with category masks1/2/8/31, and a C hook producer with a nonempty map decodes into the expected host schedule. These fixtures do not execute a kernel on hardware.
+Current integrated software runs: CTest33/33 by default,37/37 with all event categories after the reference-service addition, and Python271 passed with one directory-symlink test skipped for Windows privilege before that native/example-only change. The prescribed external Arm compiler/kernel fixtures ran; a separate metadata-boundary test covers symlink rejection. Ubuntu22.04 WSL GCC11.4 ran eight recorder/epoch/builder/protocol/poll suites with AddressSanitizer and UndefinedBehaviorSanitizer successfully before the pause change; its rerun remains an integration check. Seven Cortex-M archive/install/consumer links passed after A4 integration. Actual pinned FreeRTOS tasks.c/queue.c compile with category masks1/2/8/31, and a C hook producer with a nonempty map decodes into the expected host schedule. These fixtures do not execute a kernel on hardware.
 
 [Initial reference image hashes/build IDs](../../evidence/portable-sdk/builds/2026-11-09-a2-initial.json) record compile-only provenance and whole-image sizes; these include kernel/application/stacks and are not incremental SDK cost. [CLI repeat-build evidence](../../evidence/portable-sdk/builds/2026-11-09-a3-cli.json) records identical fresh plain/spaced package identities. [Protocol software evidence](../../evidence/portable-sdk/builds/2026-11-09-a4-protocol.json) records the declared UART service model and recovery results. These dated receipts describe their recorded commits, rather than every later source revision. The default modern allocation-source audit covers18files, including the FreeRTOS adapter, with zero call-like allocation findings. Linked/runtime evidence and future modules must be evaluated separately. Hardware captures, physical time accuracy, DMA, retention and numerical budgets remain open.
 
@@ -38,6 +38,14 @@ The fresh controlled [profile verifier](../../tools/verify_profiles.py) links ac
 Stop/resume now announces a same-frequency observation epoch break, preserving queued records and accepted bytes. ISR nesting also resets at stop: unmatched exits after resume are rejected, and fresh pairs recover at observed depth one. Real C-to-host regressions prove the host leaves pause-spanning intervals unknown and recovers later observations. See [lifecycle semantics](../guides/polling.md).
 
 Next work: finish profile selection, then optional static worker/health. Full transport, flight/panic/reporting and hardware generation follow. No unsupported feature is advertised as complete.
+
+The common reference application now records event0x8000 once per iteration and
+calls poll(4) every second iteration from its existing task. FULL/BUSY/UNSUPPORTED
+remain visible in debugger status fields and SDK statistics without halting work.
+Actual pinned F401 and MSPM0 images link (text/data/bss9476/16/5064 and9020/12/5040
+bytes respectively); those whole-image sizes include the kernel/application/stacks.
+The MSPM0 backend remains explicitly UNSUPPORTED until A6. Relative one-tick
+delays give nominal spacing; hardware must establish rate, deadlines and overhead.
 
 ## Historical P0 gate record
 

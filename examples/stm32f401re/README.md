@@ -1,9 +1,13 @@
 # STM32F401RE reference firmware
 
 Status: command-line ELF/BIN build verified; board execution and capture pending.
-This initial application exercises SDK lifecycle, static FreeRTOS tasks, clock
-servicing and an LED. Event production/polling is added by A4. A compiled UART
-backend alone is not evidence of a captured stream or the release CPU budget.
+The application exercises SDK lifecycle, static FreeRTOS tasks, clock servicing,
+an LED and application event0x8000. Its existing application task records once per
+iteration and calls bounded poll(4) every second iteration, with no telemetry
+task. It delays one tick per iteration at the configured1kHz tick; this is nominal
+spacing, not a measured1kHz workload or a guaranteed2ms service deadline.
+A compiled UART backend alone is not evidence of a captured stream or the release
+CPU budget.
 
 Provision the exact dependencies in [the lock](../../dependencies.lock.json)
 using [the dependency guide](../../docs/guides/dependencies.md). With CMake/Ninja
@@ -32,6 +36,12 @@ The initial UART backend uses TX-empty/completion interrupts. It returns BUSY
 before accepting another span and releases bytes only after transmission complete.
 DMA and its distinct performance gate are completed with the transport task.
 No host acknowledgment is inferred from the UART completion flag.
+
+The event arguments are the iteration counter and nominal service spacing in
+ticks. FULL and transport backpressure do not halt the application. Inspect
+rtostwin_example_record_status, rtostwin_example_poll_result and SDK statistics
+for refusals/drops; UART completion remains interrupt-driven. Actual capture,
+overload recovery, timing and stack use must be measured on the board.
 
 DWT timestamps are active CPU cycles at84MHz; no tickless/deep sleep is enabled.
 The separate64bit RTOS millisecond guard is read coherently under PRIMASK and

@@ -1,10 +1,19 @@
 # MSPM0G3507 reference firmware
 
 Status: ELF/BIN/map link verified with GCC13.3.1 and FreeRTOS11.1.0; board execution
-pending. This image exercises lifecycle, static application/kernel tasks and a
-no-DWT timer clock. Physical transport is not yet selected: `tx_start` returns
+pending. This image exercises lifecycle, static application/kernel tasks, a
+no-DWT timer clock and application event0x8000. The existing task records each
+iteration and calls bounded poll(4) every second iteration; it delays one tick
+at the configured1kHz tick. Spacing is nominal, not a measured workload or deadline.
+No additional telemetry task is created. Physical transport is not yet selected: `tx_start` returns
 `UNSUPPORTED` and never acknowledges nonexistent ownership. A6 completes the
 physical path; this build is not a UART/RTT/SPI capture result.
+
+The application keeps working after UNSUPPORTED, BUSY or a full recorder. The
+debugger-visible rtostwin_example_record_status, rtostwin_example_poll_result and
+SDK statistics show those refusals and eventual drops. Event arguments carry the
+iteration counter and nominal service spacing in ticks. This deliberately makes
+the missing physical backend visible instead of claiming successful transmission.
 
 Provision [the pinned dependencies](../../dependencies.lock.json) using
 [the guide](../../docs/guides/dependencies.md), then substitute absolute paths:

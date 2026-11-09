@@ -1729,7 +1729,7 @@ Commit: `e2853b537f9d`
 
 ## 124. docs(sdk): record verified recording pause behavior
 
-Commit: `pending: docs(sdk): record verified recording pause behavior`
+Commit: `8168e9371c62`
 
 **Intent and problem:** Record both reviewed lifecycle corrections and their actual integrated verification before extending profile source selection.
 
@@ -1740,4 +1740,18 @@ Commit: `pending: docs(sdk): record verified recording pause behavior`
 **Validation:** Both pause commits passed scoped re-review. Root Python271passed/1skip, native32/32 and actual M0+/M4 profile links passed. ISR-enabled child36/36 passed; parent later37/37 includes the independently reviewed reference-service addition. Repository preservation/link checks pass. No hardware timing, runtime stack or capture claim.
 
 **References:** [Progress](docs/reports/portable-sdk-progress.md); [Polling/lifecycle guide](docs/guides/polling.md); [Pause regression](tests/integration/test_schedule_reconstruction.py).
+
+## 125. feat(examples): service events from the existing application task
+
+Commit: `pending: feat(examples): service events from the existing application task`
+
+**Intent and problem:** Make the reference firmware exercise the implemented public recording and polling path while preserving normal application progress under backpressure.
+
+**What changed:** Add a common fixed-work helper: event0x8000 carries iteration and nominal service spacing, poll(4) runs every second iteration. Call it from the existing task, expose debugger statuses, add explicit firmware source entries and document physical/nominal limits. Add a native actual-SDK test for unavailable/busy/recovered transport.
+
+**Design rationale and trade-offs:** An SDK can link successfully while its reference application never records or drains events. This connection demonstrates the real integration calls without another task. Expected refusal/full states are diagnostics rather than fatal application assertions. The MSPM0 missing backend stays UNSUPPORTED; the F401 IRQ completion path remains unchanged. Relative tick delay is not a certified event rate or deadline.
+
+**Validation:** REDconfigure failed for absent helper source. GREENactual-SDK native regression proves first-iteration no service, zero accepted bytes on unsupported/busy, bounded4records, drops under sustained refusal and resumed event progress after inline acceptance. Default33/33 and all-category37/37 suites pass. Actual pinned GCC13.3.1/Freertos11.1.0 F401 and MSPM0 ELF/BIN/map build, whole-image text/data/bss9476/16/5064 and9020/12/5040bytes. Independent scoped review approves spec and quality with no findings; repository preservation/link check and graph refresh pass. No hardware capture/stack/timing claim.
+
+**References:** [Common application service](examples/common/application_service.c); [Backpressure regression](tests/unit/test_example_service.c); [F401 build](examples/stm32f401re/README.md); [MSPM0 limits](examples/ti_mspm0g3507/README.md).
 

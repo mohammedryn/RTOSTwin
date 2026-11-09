@@ -24,7 +24,7 @@ add_library(reference_driverlib STATIC
 target_include_directories(reference_driverlib SYSTEM PUBLIC
   "${MSPM0_SDK_ROOT}/source" "${CMSIS_ROOT}/CMSIS/Core/Include")
 target_compile_definitions(reference_driverlib PUBLIC __MSPM0G3507__)
-add_executable(firmware board.c ../common/main.c
+add_executable(firmware board.c ../common/main.c ../common/application_service.c
   "${MSPM0_SDK_ROOT}/source/ti/devices/msp/m0p/startup_system_files/gcc/startup_mspm0g350x_gcc.c"
   "${REPO_ROOT}/sdk/ports/cortex_m/lock.c" "${REPO_ROOT}/sdk/ports/cortex_m/clock_timer.c")
 target_link_libraries(firmware PRIVATE RTOSTwin::freertos reference_kernel reference_driverlib)
