@@ -2037,7 +2037,7 @@ Commit: `7df386cd83d0`
 
 ## 146. docs(sdk): explain static worker implementation and fixes
 
-Commit: `pending: docs(sdk): explain static worker implementation and fixes`
+Commit: `2fc46b838283`
 
 **Intent and problem:** Keep the optional worker and both reviewed correction rounds navigable in the requested commit ledger.
 
@@ -2048,4 +2048,18 @@ Commit: `pending: docs(sdk): explain static worker implementation and fixes`
 **Validation:** Independent review round 1 addressed two package P1 findings; integration review round 2 addressed the stack-floor P1. Scoped re-reviews pass. Native default/trace suites passed 36/40; final floor checks passed both worker suites and three actual pinned-kernel compile/link cases. Focused package tests passed 75 with one Windows symlink skip. Selected synthetic fixture reports 512-byte caller stack, 92-byte caller TCB and 12-byte control storage; runtime stack and physical timing are unmeasured. Capture integration receives its own focused commits and final combined run.
 
 **References:** [Worker integration and lifetime](docs/guides/freertos-integration.md); [Worker source](sdk/adapters/freertos/src/worker.c); [Kernel integration tests](tests/integration/test_static_worker_kernel.py); [Package tests](tests/cli/test_static_worker_config.py).
+
+## 147. feat(capture): add bounded stdin and serial sources
+
+Commit: `pending: feat(capture): add bounded stdin and serial sources`
+
+**Intent and problem:** Read binary stdin and serial streams without leaving an idle reader behind or pulling in the metrics bridge.
+
+**What changed:** Add stdin descriptor duplication, Windows binary pipe polling and POSIX select, with finite idle waits and explicit EOF. Add delayed serial opening through optional pyserial 3.5, explicit 8N1/no flow control, inactive DTR/RTS and bounded timeouts. Validate source settings and allow only real devices or local loopback URLs.
+
+**Design rationale and trade-offs:** A blocking stdin read can defeat a capture duration, while a detached reader thread can consume data after capture ends. Direct bounded pipe readiness avoids both. Serial setup occurs after exclusive output creation; imported optional modules do not open a port. Caller stdin remains open, and serial resources are owned by the source. Driver control-line behavior remains documented rather than assumed harmless.
+
+**Validation:** The source test initially failed on the missing module. Ten source tests pass, including actual Windows binary file/pipe data with Ctrl-Z and CRLF bytes, idle pipe timeout followed by a new consumer, EOF, no device open for existing output, serial settings and actual pyserial 3.5 loopback. Core plus CLI source suite passes 59 tests after integration. Independent scoped re-review passes; no physical serial device was opened.
+
+**References:** [Sources](host/cli/src/rtostwin_cli/capture_sources.py); [Source tests](tests/integration/test_capture_sources.py); [pySerial API](https://pyserial.readthedocs.io/en/latest/pyserial_api.html); [Microsoft pipe readiness API](https://learn.microsoft.com/windows/win32/api/namedpipeapi/nf-namedpipeapi-peeknamedpipe).
 
