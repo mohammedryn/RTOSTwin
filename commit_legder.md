@@ -1379,7 +1379,7 @@ Commit: `fe5fcceeb785`
 
 ## 99. test(host): make schedule checks independently runnable
 
-Commit: `pending: test(host): make schedule checks independently runnable`
+Commit: `f564e0cfaa45`
 
 **Intent and problem:** Make the documented focused schedule test command work on a clean source checkout without depending on test collection order.
 
@@ -1390,4 +1390,298 @@ Commit: `pending: test(host): make schedule checks independently runnable`
 **Validation:** The initial focused command failed with ModuleNotFoundError. After setup correction all9standalone schedule/schema tests pass, and an independent raw SHA comparison confirms every schema2 receipt entry. Native integration31/31 had passed; full combined rerun is required after the corrected checkout.
 
 **References:** [Standalone schedule tests](tests/integration/test_schedule_reconstruction.py); [Frozen schema2 receipt](protocol/v2/fixtures/freeze.json).
+
+## 100. docs(protocol): freeze scheduler record schema 2
+
+Commit: `de18dafc53f9`
+
+**Intent and problem:** Represent observed blocked and ready transitions without guessing them from a task switch.
+
+**What changed:** Freeze a versioned record catalog, schema-2 description, literal vector and digest receipt before implementing its codecs. Add TASK_BLOCKED and TASK_READY with object ID and generation.
+
+**Design rationale and trade-offs:** The original schema-1 catalog has no such records. A separate record-schema version preserves every schema-1 byte and keeps older hosts from silently assigning unsupported meanings. Applications need a schema-2-aware host for these events.
+
+**Validation:** Independent literal bytes and freeze hashes are exercised by later C/Python tests; schema 1 remains supported and rejects the new IDs. Windows checkout policy was corrected separately after integration.
+
+**References:** [Schema-2 contract](docs/protocol/v2-record-schema-2.md); [Frozen vectors](protocol/v2/fixtures/schema2-golden.json).
+
+## 101. feat(sdk): record nested ordinary ISR events
+
+Commit: `e37dbc0f12b8`
+
+**Intent and problem:** Record interrupt nesting with stable identity and explicit enter/exit observations.
+
+**What changed:** Add ordinary-ISR enter/exit APIs, a fixed 32-entry identity stack and category-gated recording through existing bounded slots.
+
+**Design rationale and trade-offs:** A fixed stack bounds memory and work. Ordinary maskable interrupts use the existing saved-mask lock; NMI and fault collection require the separate panic path. No task, heap, formatting or transport call enters the hook.
+
+**Validation:** The missing API first failed the new native test compilation. Nested event order, identity and literal payload tests then passed in the all-category build; final integrated default/all-category suites passed 31/35.
+
+**References:** [Event API](sdk/include/rtostwin/events.h); [Recorder](sdk/src/recording/recorder.c).
+
+## 102. fix(sdk): unwind ISR nesting after depth overflow
+
+Commit: `45f8aaa96920`
+
+**Intent and problem:** Keep later interrupt exits paired after the fixed nesting stack fills.
+
+**What changed:** Track omitted depth independently, count omitted observations as loss and fail closed if the overflow counter saturates.
+
+**Design rationale and trade-offs:** Discarding only an overflowing enter would let its exit pop a valid older identity. Bounded omission tracking preserves the remaining stack and makes missing evidence explicit. Saturation requires reinitialization instead of inventing a pairing.
+
+**Validation:** The overflow/unwind regression failed before the fix and passed afterward. Native all-category tests cover recovery to the original nesting level.
+
+**References:** [Recorder nesting](sdk/src/recording/recorder.c); [Event contract](sdk/include/rtostwin/events.h).
+
+## 103. feat(host): validate versioned scheduler event schema
+
+Commit: `f3b2cabafe60`
+
+**Intent and problem:** Make the host distinguish supported scheduler records from malformed or incompatible observations.
+
+**What changed:** Decode schema-2 blocked/ready IDs, require matching BUILD/EVENTS schema and retain strict schema-1 validation.
+
+**Design rationale and trade-offs:** A valid CRC only proves byte integrity. Catalog and schema agreement must precede state changes so a new record cannot quietly corrupt a schedule reconstructed under an older contract.
+
+**Validation:** The literal schema-2 vector was initially rejected. Schema/catalog and mismatched BUILD regressions pass after implementation; schema-1 vectors remain unchanged.
+
+**References:** [Versioned schema](docs/protocol/v2-record-schema-2.md); [Schedule integration tests](tests/integration/test_schedule_reconstruction.py).
+
+## 104. feat(protocol): encode scheduler record schema 2
+
+Commit: `f82f4aaef28d`
+
+**Intent and problem:** Emit the approved scheduler records while retaining the established frame envelope and schema-1 helpers.
+
+**What changed:** Add explicit record-schema encoding and choose schema 2 for scheduler-enabled BUILD/EVENTS output.
+
+**Design rationale and trade-offs:** Versioning the record catalog avoids changing the 24-byte slot or v2 frame header. The selected schema is published in BUILD so a host can reject incompatible data before using it.
+
+**Validation:** The explicit-schema helper initially failed compilation. The C encoder then matched the independent literal payload and rejected new IDs in schema 1. Combined C-to-host tests and frozen digest checks pass.
+
+**References:** [Schema-2 vector](protocol/v2/fixtures/schema2-golden.json); [Encoder](sdk/src/protocol/v2_encoder.c).
+
+## 105. feat(freertos): add bounded object identity slots
+
+Commit: `96b5788f5515`
+
+**Intent and problem:** Give task and queue lifetimes stable identities without searching kernel objects in a recording hook.
+
+**What changed:** Add a 32-slot indexed registry, free list, object kind checks and monotonic identity/generation bookkeeping.
+
+**Design rationale and trade-offs:** An indexed token makes hot-path lookup constant work and avoids allocation or name copying. Capacity exhaustion is explicit; a reused kernel address does not become the same historical object.
+
+**Validation:** The initial registry test failed to configure because the implementation was absent. Native capacity, reuse, stale-token and kind tests passed after implementation. Arm object storage was measured as 512 bytes plus scalar bookkeeping, not a whole-application RAM claim.
+
+**References:** [Registry](sdk/adapters/freertos/src/objects.c); [Registry tests](tests/unit/test_freertos_objects.c).
+
+## 106. feat(protocol): snapshot bounded object map replay
+
+Commit: `6dc69339e604`
+
+**Intent and problem:** Publish a coherent object dictionary even when creation/deletion overlaps metadata service.
+
+**What changed:** Add an optional map provider, bounded snapshots, version checks, immutable chunk replay and increasing transaction IDs.
+
+**Design rationale and trade-offs:** Holding the interrupt mask over an entire map copy would make hook latency depend on dictionary size. Copying each entry under a short lock and verifying the version yields either a coherent snapshot or BUSY for a later attempt. Two buffers exist only in dictionary-enabled builds.
+
+**Validation:** Provider and mutation tests pass, including unchanged replay bodies and bounded retry after topology changes. The default application-only build excludes the 386-byte optional map buffers.
+
+**References:** [Map provider tests](tests/unit/test_object_map_provider.c); [Metadata service](sdk/src/protocol/metadata.c).
+
+## 107. feat(freertos): attach bounded dictionary provider
+
+Commit: `e9b980461a9a`
+
+**Intent and problem:** Connect the optional kernel registry to core metadata without requiring it for bare-metal applications.
+
+**What changed:** Install the FreeRTOS map provider during adapter attachment and reset its session state under the existing lifecycle contract.
+
+**Design rationale and trade-offs:** The core consumes a provider interface rather than FreeRTOS internals. A bare-metal build keeps its empty map and avoids registry dependencies; a kernel build can replay known identities atomically.
+
+**Validation:** Native adapter/registry/map tests pass. Later actual C-to-host replay verifies a nonempty map and referenced events together; hardware execution is not claimed.
+
+**References:** [Adapter](sdk/adapters/freertos/src/adapter.c); [FreeRTOS guide](docs/guides/freertos-integration.md).
+
+## 108. fix(freertos): reject stale tokens across sessions
+
+Commit: `012a49580c12`
+
+**Intent and problem:** Prevent a live kernel object carrying an old trace field from aliasing a newly registered object after SDK reinitialization.
+
+**What changed:** Retain slot token generations across init, retire exhausted slots and provide an explicit cold rebind path for existing objects.
+
+**Design rationale and trade-offs:** Resetting all generations made identical slot values valid again in a new session. Retained generations reject stale values. Existing live objects must be rebound exactly once under application control before recording starts.
+
+**Validation:** The cross-session regression first observed equal tokens and failed. Reuse, reset, retirement and stale lookup tests pass after the correction.
+
+**References:** [Token lifetime](sdk/adapters/freertos/src/objects.c); [Integration ownership](docs/guides/freertos-integration.md).
+
+## 109. feat(host): reconstruct observed scheduler intervals
+
+Commit: `42dd8d2e4534`
+
+**Intent and problem:** Turn supported task and interrupt observations into a bounded schedule with explicit gaps.
+
+**What changed:** Add bounded run/ready/blocked and nested IRQ intervals, fresh-anchor recovery and invalidation on loss, clock/context/map changes or invalid references.
+
+**Design rationale and trade-offs:** A switch can prove execution changed but cannot prove why a task stopped running. Blocked/ready intervals require their own observations. Bounded history prevents long captures growing host state without limit; unknown periods remain visible.
+
+**Validation:** Literal schema-2 tests exercise run, blocked, ready, nested IRQ and IRQ-origin readiness. Tests verify no blocked interval is fabricated from switches alone. Integrated Python suite passed after checkout/import corrections.
+
+**References:** [Schedule reconstruction](host/cli/src/rtostwin_cli/schedule.py); [Schedule regressions](tests/integration/test_schedule_reconstruction.py).
+
+## 110. fix(host): label unnamed dictionary objects unknown
+
+Commit: `309931fcb494`
+
+**Intent and problem:** Keep missing object names distinguishable from observed names.
+
+**What changed:** Render unnamed registered identities with an explicit unknown label rather than an invented task or queue name.
+
+**Design rationale and trade-offs:** The fixed registry deliberately does not copy names in hooks. Identity remains usable without a name, but the display must preserve that uncertainty.
+
+**Validation:** Host schedule/map assertions pass for empty-name entries and retain object identity and generation.
+
+**References:** [Schedule tests](tests/integration/test_schedule_reconstruction.py); [Registry limitations](docs/guides/freertos-integration.md).
+
+## 111. test(host): verify schedule invalidation on loss
+
+Commit: `070cc3dd2df4`
+
+**Intent and problem:** Prevent plausible intervals from surviving missing frames or discontinuous context.
+
+**What changed:** Add integration regressions that establish intervals, inject loss/context changes and require fresh observations before recovery.
+
+**Design rationale and trade-offs:** A parser can recover framing before it has enough evidence to recover timing. These tests keep those two states separate and protect later reporting from presenting unsupported durations.
+
+**Validation:** The schedule integration suite passes loss invalidation, nested IRQ readiness and fresh-anchor recovery cases. It uses deterministic observations, not live scheduler timing.
+
+**References:** [Loss regressions](tests/integration/test_schedule_reconstruction.py); [v2 recovery contract](docs/protocol/v2.md).
+
+## 112. feat(freertos): connect opt-in scheduler and resource hooks
+
+Commit: `69738bf4fb0d`
+
+**Intent and problem:** Connect the supported kernel transition sites to bounded SDK events with explicit ownership and unsupported cases.
+
+**What changed:** Add application-composed trace helpers for task lifetime/switch/block/ready, ordinary queues and nonrecursive mutexes; initialize trace fields safely; add cold rebind and exhaustion tests; document supported families.
+
+**Design rationale and trade-offs:** Pinned FreeRTOS 11.1.0 separates uxTaskNumber from uxTCBNumber, and queue trace fields can be uninitialized at creation. Explicit macro composition reserves the correct fields without taking over unrelated hooks. Proven transition sites are supported; recursive mutexes, semaphores, queue sets and unlisted blocking families remain unavailable.
+
+**Validation:** Literal hook tests, initial mutex-give suppression, ID/transaction exhaustion and actual pinned tasks.c/queue.c compile checks pass. Standalone F401 app-only/all-category images link after the later include-path correction. No board has executed the hooks.
+
+**References:** [Hook bindings](sdk/adapters/freertos/include/rtostwin_freertos_trace.h); [Supported integration](docs/guides/freertos-integration.md); [Pinned kernel compile tests](tests/integration/test_freertos_kernel_compile.py).
+
+## 113. test(protocol): verify schema 2 freeze receipt
+
+Commit: `cd4d222d296e`
+
+**Intent and problem:** Detect accidental changes to the independently frozen scheduler contract and vectors.
+
+**What changed:** Add raw SHA checks for the schema-2 description and fixtures and deterministic source-line-ending handling.
+
+**Design rationale and trade-offs:** Byte receipts are useful only when normal checkouts reproduce the same bytes. The isolated check passed, then root integration exposed the narrower document attribute rule; that issue is fixed in the separate checkout commit already recorded above.
+
+**Validation:** Original schema-1 receipt remains unchanged. Final integrated raw digest checks pass for every schema-2 receipt entry after the LF policy correction.
+
+**References:** [Freeze receipt](protocol/v2/fixtures/freeze.json); [Checkout correction](.gitattributes).
+
+## 114. test(freertos): replay hook events through host
+
+Commit: `0b1243312e57`
+
+**Intent and problem:** Verify that real producer bytes, object maps and host scheduling agree across language boundaries.
+
+**What changed:** Compile a C hook/event stream producer, capture its nonempty dictionary and scheduler frames, decode them in Python and assert reconstructed identities and intervals.
+
+**Design rationale and trade-offs:** Independent unit tests can each accept a different interpretation. The combined fixture crosses the actual C encoder, metadata provider, host decoder and state machine, while remaining deterministic and runnable without hardware.
+
+**Validation:** The C-to-host fixture passes with schema-2 BUILD/EVENTS and a nonempty task/queue map. It is a synthetic execution of SDK hooks, not a running FreeRTOS scheduler or UART capture.
+
+**References:** [C producer](tests/integration/freertos_event_stream.c); [Host integration](tests/integration/test_schedule_reconstruction.py).
+
+## 115. fix(protocol): advertise dictionary only when provided
+
+Commit: `8b6fc753a1df`
+
+**Intent and problem:** Make SESSION capabilities reflect an installed dictionary provider.
+
+**What changed:** Clear the dictionary capability for default empty-map bare-metal sessions and set it only when the provider is attached.
+
+**Design rationale and trade-offs:** An empty compatibility map is valid framing but does not establish task dictionary support. Capability bits must describe actual available behavior so host and CLI decisions remain trustworthy.
+
+**Validation:** The new default-session capability assertion failed before the fix. Both provider-present and provider-absent tests then passed.
+
+**References:** [Metadata capability](sdk/src/protocol/metadata.c); [v2 SESSION contract](docs/protocol/v2.md).
+
+## 116. fix(host): preserve ready anchor on list reordering
+
+Commit: `fedabe74bbbd`
+
+**Intent and problem:** Keep ready-wait duration correct when FreeRTOS priority inheritance moves an already-ready task within a ready list.
+
+**What changed:** Make duplicate READY idempotent for already-ready tasks and preserve the original timestamp anchor.
+
+**Design rationale and trade-offs:** Pinned xTaskPriorityInherit can invoke the ready-list trace site without a new transition into ready state. Resetting the anchor would understate the observed wait. The fix uses existing state rather than assuming each hook means a fresh state change.
+
+**Validation:** The review regression failed with a 15–20 interval instead of 10–20 before the fix. All9 schedule tests passed afterward; scoped re-review marked the Important finding addressed.
+
+**References:** [Ready anchor regression](tests/integration/test_schedule_reconstruction.py); [Schedule state](host/cli/src/rtostwin_cli/schedule.py).
+
+## 117. fix(freertos): compile out disabled trace categories
+
+Commit: `41569f11bd25`
+
+**Intent and problem:** Ensure application-only builds do not keep registry storage, mutate kernel trace fields or query the kernel through disabled bindings.
+
+**What changed:** Gate trace helpers and registry sources by compiled categories, preserve task identities required by synchronization-only builds and fix standalone adapter private include resolution.
+
+**Design rationale and trade-offs:** Linker garbage collection is not enough to establish compile-out. Source and helper guards remove unwanted dependencies even without collection. Resolving private includes relative to the adapter makes the same code usable from a standalone example project.
+
+**Validation:** The app-only regression initially observed changed trace fields. It now proves no field mutation, registry call, kernel query or registry symbol; standalone objects are also checked. Actual tasks.c/queue.c compile for masks1/2/8/31, and F401 app-only/full images link. Scoped review approved both Important corrections.
+
+**References:** [Category compile checks](tests/integration/test_freertos_kernel_compile.py); [Adapter build](sdk/adapters/freertos/CMakeLists.txt); [Ownership guide](docs/guides/freertos-integration.md).
+
+## 118. fix(sdk): verify linked minimal storage composition
+
+Commit: `6a6336f41a22`
+
+**Intent and problem:** Make the minimal profile verifier enforce its required storage layout rather than only aggregate RAM limits.
+
+**What changed:** Separate frame payload bytes from transfer ownership metadata; verify actual linked 384-byte event, 64-byte epoch and 256-byte frame symbols; reject named dictionary/worker/health/panic/object storage families.
+
+**Design rationale and trade-offs:** An aggregate budget could pass after adding an optional component while shrinking a required buffer. Actual symbol sizes establish both required capacities. The convention requires future storage families to be classified; it is not proof against arbitrary unclassified data. Buffer ownership transitions remain unchanged.
+
+**Validation:** The composition regression failed with the checker absent, then passed capacity and optional-family negative cases. Native31/31 and focused13 profile tests passed; actual M0+/M4 images remained within synthetic flash/static limits. Scoped re-review approved the fix.
+
+**References:** [Linked verifier](tools/verify_profiles.py); [Composition tests](tests/cli/test_profiles.py); [Limits](docs/guides/profiles.md).
+
+## 119. fix(build): isolate profile verification builds
+
+Commit: `26e036687f24`
+
+**Intent and problem:** Prevent stale CMake caches or ambient compiler flags from changing the measured configuration while the report describes pinned settings.
+
+**What changed:** Build each verification in a fresh retained directory, explicitly select soft ABI/empty FPU/-Os and remove compiler/CMake flag and search-path overrides from the child environment.
+
+**Design rationale and trade-offs:** Reusing a poisoned cache produced an -O0 image while the report still described -Os. Fresh controlled inputs make the resource result reproducible and auditable. Directories accumulate deliberately instead of deleting user-visible prior results.
+
+**Validation:** A poisoned-cache/environment regression failed before isolation and passed afterward; focused13 profile tests passed. The fresh combined root run after integration passed270 Python tests with one Windows symlink-privilege skip and31 native suites. Initial rerun without the tool PATH failed dependency checks; the prescribed environment was restored before the successful run.
+
+**References:** [Verifier isolation](tools/verify_profiles.py); [Cache/environment regression](tests/cli/test_profiles.py); [Profile guide](docs/guides/profiles.md).
+
+## 120. docs(sdk): explain reviewed kernel events and profile checks
+
+Commit: `pending: docs(sdk): explain reviewed kernel events and profile checks`
+
+**Intent and problem:** Make the implemented event and resource-verification work reviewable one commit at a time and replace stale progress claims with verified current status.
+
+**What changed:** Document18 integrated kernel-event commits and2 profile review fixes individually, with intent, changes, engineering rationale, validation and primary local references. Update the public task matrix and distinguish implemented poll/event behavior from unfinished profiles, worker, health, transports, flight and hardware generation.
+
+**Design rationale and trade-offs:** The task worktree histories stay available, but the requested root ledger should let a reader navigate the canonical branch directly. Dated evidence receipts remain historical; current status links them without rewriting their recorded source revision. Actual compiled resources and compiler stack estimates remain separate from hardware proof.
+
+**Validation:** Fresh integrated Python270passed/1 Windows symlink-privilege skip; native31/31 default and35/35 all-category; legacy11/11 and bridge79pass. Actual controlled M0+/M4 minimal links5278/4822flash and968static bytes, with linked composition and budget checks. Repository394original/262immutable/77links checks and scoped whitespace check pass. Source-audit adapter extension is independently reviewed but committed separately.
+
+**References:** [Current progress](docs/reports/portable-sdk-progress.md); [Kernel integration](docs/guides/freertos-integration.md); [Profile verification](docs/guides/profiles.md); [Approved implementation plan](docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md).
 
