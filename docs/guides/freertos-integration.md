@@ -109,7 +109,7 @@ Hardware timing and stack measurements remain separate gates.
 
 ## Optional static service worker
 
-Set `RTOSTWIN_STATIC_WORKER=ON` together with the trace profile and the FreeRTOS
+Set `RTOSTWIN_STATIC_WORKER=ON` together with the trace or health profile and the FreeRTOS
 adapter to compile this opt-in feature. In CLI configuration use
 `[sdk] static_worker = 1` with `[rtos] kind = "freertos"`. Selection creates no
 task; call `rtostwin_freertos_worker_start` explicitly from task context after
@@ -144,5 +144,46 @@ operational worker. No heap, default stack or implicit task is provided.
 The linked cost includes the worker control data and the caller's `StaticTask_t`
 and stack array; their sizes depend on FreeRTOS configuration and ABI. Compiler
 frames, declared stack allocation and static storage are not runtime stack usage or
-measured MCU overhead. Health schedules, runtime counters and watermarks remain
-unimplemented; hardware timing and stack measurements remain separate gates.
+measured MCU overhead. Hardware timing and stack measurements remain separate gates.
+
+## Health provider and static stack ranges
+
+With category bit 16, task create/delete hooks maintain identity lifetimes without
+emitting scheduler events. The application owns the trace-number fields and must
+bind the same hooks as described above. Call `rtostwin_freertos_attach`, then
+`rtostwin_freertos_health_init`, register each known live task with its handle and
+trace token, and supply `rtostwin_freertos_health_source()` in the generic health
+configuration. Registration validates the token against the live task; the
+application must serialize registration with deletion. Hooks themselves do not
+scan or copy names, access stacks, enumerate tasks or send data.
+
+When runtime stats are enabled, known handles are checked against the registry and
+the pinned kernel's `ulTaskGetRunTimeCounter` is read under one short saved-mask
+critical section per task. Registry and registration versions are checked around
+the snapshot. The application supplies a total counter reader, maximum rate,
+width and skew allowance. Update the epoch with
+`rtostwin_freertos_health_counter_epoch` atomically with a counter reset, using
+application-controlled exclusion so no sample can straddle the reset. The
+adapter does not infer resets. With runtime stats disabled it reports runtime and
+CPU unknown. The total reader runs outside SDK masks; it and any application
+traceENTER/traceRETURN macros must remain bounded. The pinned FreeRTOS kernel
+commits task runtime at switch-out, so the currently running task, including the
+idle task, can lag. ISR time is attributed according to the kernel's task-counter
+accounting; no ISR-exclusive or physical utilization is inferred.
+
+Optional stack ranges are explicitly registered static storage, low address
+first, in 32-bit FreeRTOS words using the configured fill pattern. The caller must
+keep the entire range allocated even after task deletion until sampling is
+quiescent. Each step reads at most 64 words outside the SDK mask and validates
+identity/version before and after. A dynamic stack without a lifetime pin is
+unsupported; register no range for it. The result is an observed fill-pattern
+prefix, potentially spanning multiple polls and concurrent stack activity; it is
+not exact instantaneous use or proof against overflow. Unsupported or incomplete
+fields remain unknown, and high-water values are not manufactured from handles.
+
+All source, registry and candidate arrays are fixed at object capacity; the
+immutable health body is `24 + 16 * capacity` bytes. The adapter retains known
+handle/token/range records and scan state; application stacks and source context
+are caller-owned, and the optional worker adds its separately supplied task and
+stack storage. No retained panic storage is introduced. Compiler frame sizes,
+linked storage and hardware high-water/timing require separate measurement.

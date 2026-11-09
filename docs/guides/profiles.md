@@ -1,11 +1,10 @@
 # Resource-profile implementation
 
 The CMake `RTOSTWIN_PROFILE` setting selects `minimal` (the default), `disabled`,
-or `trace`. The CLI uses the corresponding `[build] profile` setting. Health and
-flight are unavailable until their features are implemented; requests fail clearly.
+ `trace`, or `health`. The CLI uses the corresponding `[build] profile` setting. Flight remains unavailable.
 Minimal has exactly 16 event slots and two 128-byte buffers, accepts application
 category mask 0 or 1, and has no worker, health, dictionary or panic storage.
-Trace supports category bits 1, 2, 4 and 8 (default mask 15), configurable record
+Trace supports category bits 1, 2, 4, 8 and 16 (default mask 15), configurable record
 and frame capacities, and `RTOSTWIN_OBJECT_CAPACITY` from 1 to 32 (default 32).
 Direct source compilation uses `-DRTOSTWIN_PROFILE=2` for trace and the same
 capacity/category defines in every translation unit. Installed headers reject
@@ -23,8 +22,7 @@ FreeRTOS adapter. It neither creates a task nor produces transport frames.
 
 `RTOSTWIN_EVENT(id, arg0, arg1)` omits all arguments in the disabled profile or
 when `RTOSTWIN_DISABLE_INSTRUMENTATION=1` is defined before inclusion. Direct
-function-call arguments retain ordinary C/C++ evaluation. Health, flight and the
-optional worker remain future work; these selectors make no hardware claim.
+function-call arguments retain ordinary C/C++ evaluation. These selectors make no hardware claim.
 
 Use the compile/link verifier after provisioning the pinned Arm compiler,
 CMake and Ninja:
@@ -51,3 +49,11 @@ symbols; those exclude called functions and interrupt/context frames, and are
 never relabeled as measured total caller stack.
 The [release workload](../superpowers/specs/2026-11-08-portable-sdk-prd-design.md)
 still requires real 60-second captures and the declared hardware/stack budgets.
+
+The `health` profile selects category bit 16 by default and allows the same
+explicit 1..32 object capacity and frame/record capacities as trace. Trace may
+also select health bit 16. The optional static worker can be explicitly enabled
+for either profile with the FreeRTOS adapter; no worker is created automatically.
+Minimal and disabled continue to compile out health storage. Flight remains
+unavailable. See [health sampling](polling.md#opt-in-health-sampling) and the
+[FreeRTOS provider](freertos-integration.md#health-provider-and-static-stack-ranges).

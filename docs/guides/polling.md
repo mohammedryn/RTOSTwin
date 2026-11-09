@@ -2,7 +2,7 @@
 
 Call `rtostwin_poll(max_records)` from the bare-metal main loop or an application
 task after SDK initialization/start. It requires no additional RTOS task or heap.
-An optional static worker and health sampling are later A5 integration work.
+An optional static worker and health sampling require explicit configuration.
 
 ```c
 /* After init, clock declaration and start; run on the chosen service schedule. */
@@ -53,3 +53,37 @@ See the [producer contract](../architecture/protocol-producer.md),
 An optional FreeRTOS worker can invoke this same bounded API at a caller-chosen
 period and priority. It is compiled and started explicitly; see the
 [FreeRTOS worker contract](freertos-integration.md#optional-static-service-worker).
+
+## Opt-in health sampling
+
+Choose the `health` profile (default compiled category mask 16) or select bit 16
+in `trace`. Configure `rtostwin_health_config_t` after init and before start;
+its source callback table and context remain valid for the session. The default
+sample, enumeration and watermark periods are 1000 ms, 10000 ms and zero
+(disabled). Set each explicitly to zero to disable that phase. At most one
+callback executes per nonzero poll, outside SDK masks. BUSY or an error waits
+until the next period; an incomplete watermark step retries after at least one
+clock tick. Each successful watermark step advances one task, so the time to
+refresh all tasks can be the configured period multiplied by their count.
+Callbacks must be bounded and nonblocking. `poll(0)` does no source work.
+
+The source returns coherent snapshots and known task identities, each bounded by
+object capacity. Unknown fields and flags must be zero. Task IDs and generations
+must match the announced object map. Runtime counters require a nonzero source
+epoch, width 32 or 64, a maximum rate, and a sampling-skew bound in counter ticks.
+The rate bounds counter advancement per second; skew covers the total separation
+between SDK clock timestamps and the provider's individual reads. A source must
+increment the epoch atomically with every counter reset or incompatible change;
+resets that leave no observable trace cannot be inferred. Invalid clock context,
+missed service beyond a single counter wrap, incompatible lifetime/epoch,
+zero or unrepresentable interval, and inconsistent idle/task deltas yield unknown.
+The first compatible reading only establishes a baseline. Heap is unknown unless
+supplied; no allocator is linked for telemetry. CPU represents the provided total
+and idle counter interval, not proof of physical CPU utilization.
+
+A successful source is advertised in SESSION only when runtime/heap sampling or
+watermark work is configured. Frames use the existing immutable queue and HEALTH
+chunk schema; task maps and clock context are checked before publication. READY
+and IN_FLIGHT frames survive stop, while unencoded health and interval baselines
+are invalidated. Transaction IDs never wrap within a session. No hardware timing,
+interrupt latency, memory budget or stack high-water claim follows from this API.
