@@ -72,11 +72,15 @@ def _configuration(identity):
         actual = set(normalized[section])
         if section == 'sdk' and normalized['build']['profile'] != 'minimal':
             fields = fields | {'object_capacity'}
+        if section == 'sdk' and 'static_worker' in actual:
+            fields = fields | {'static_worker'}
         if actual != fields and not (section == 'sdk' and actual == fields | {'object_capacity'}):
             raise ManifestError(f'Invalid normalized {section} fields')
         for value in normalized[section].values():
             if (type(value) is not int if section == 'sdk' else not isinstance(value, str)):
                 raise ManifestError('Invalid normalized configuration types')
+    if 'static_worker' in normalized['sdk'] and normalized['sdk']['static_worker'] != 1:
+        raise ManifestError('Invalid static worker feature metadata')
     rtos = normalized['rtos']
     config = ProjectConfig(path=Path('.'), name='inspection', source=Path('.'),
                            **normalized['build'], **normalized['sdk'],
@@ -263,6 +267,12 @@ def inspect_artifact(path: Path) -> BuildManifest:
         for name in files:
             if name.endswith('.a'):
                 _verify_archive(path.parent / name, config)
+        worker_archive = path.parent / 'install/lib/librtostwin_freertos.a'
+        worker_symbol = b'rtostwin_freertos_worker_start'
+        has_worker = ('install/lib/librtostwin_freertos.a' in files and worker_archive.is_file() and
+                      worker_symbol in worker_archive.read_bytes())
+        if bool(config.static_worker) != bool(has_worker):
+            raise ManifestError('Worker implementation does not match configuration')
         inputs = json.loads((path.parent / 'inputs.json').read_text(encoding='utf-8'))
         if (inputs['configuration'] != identity['configuration'] or
                 digest_object(inputs['configuration']) != identity['config_digest'] or
@@ -298,6 +308,14 @@ def inspect_artifact(path: Path) -> BuildManifest:
                 continue
             if found is None or int(found[1]) != expected:
                 raise ManifestError(f'Generated header does not match configuration: {key}')
+        if config.static_worker and not re.search(r'^#if defined\(RTOSTWIN_STATIC_WORKER\) && RTOSTWIN_STATIC_WORKER != 1\s*$', header, re.MULTILINE):
+            raise ManifestError('Missing static worker compatibility guard')
+        if config.static_worker and '(RTOSTWIN_STATIC_WORKER * UINT32_C(0x165667b1))' not in abi_header:
+            raise ManifestError('Missing static worker fingerprint contract')
+        worker_guard = re.search(r'^#define RTOSTWIN_STATIC_WORKER\s+(\d+)u?\s*$', header, re.MULTILINE)
+        worker_declarations = re.findall(r'^\s*#\s*define\s+RTOSTWIN_STATIC_WORKER\b', header, re.MULTILINE)
+        if (worker_guard is None and (config.static_worker or worker_declarations)) or (worker_guard is not None and int(worker_guard[1]) != config.static_worker):
+            raise ManifestError('Generated header does not match configuration: static_worker')
         return BuildManifest(data)
     except ManifestError:
         raise

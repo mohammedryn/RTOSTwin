@@ -56,6 +56,7 @@ class ProjectConfig:
     frame_bytes: int = 128
     compiled_categories: int = 1
     object_capacity: int = 32
+    static_worker: int = 0
     rtos_kind: str = 'none'
     rtos_version: str = ''
     kernel_path: Path | None = None
@@ -74,6 +75,8 @@ class ProjectConfig:
                 'rtos': {'kind': self.rtos_kind, 'version': self.rtos_version}}
         if self.object_capacity != 32 or self.profile != 'minimal':
             result['sdk']['object_capacity'] = self.object_capacity
+        if self.static_worker:
+            result['sdk']['static_worker'] = self.static_worker
         return result
 
     @property
@@ -85,7 +88,7 @@ class ProjectConfig:
         return (0x52540101 ^ self.record_capacity * 0x9e3779b1 ^
                 self.frame_bytes * 0x85ebca6b ^ self.compiled_categories ^
                 (self.object_capacity ^ 32) * 0xc2b2ae35 ^
-                {'minimal': 0, 'disabled': 1, 'trace': 2}.get(self.profile, 0) * 0x27d4eb2d) & 0xffffffff
+                {'minimal': 0, 'disabled': 1, 'trace': 2}.get(self.profile, 0) * 0x27d4eb2d ^ self.static_worker * 0x165667b1) & 0xffffffff
 
 
 def load_config(path: Path) -> ProjectConfig:
@@ -114,7 +117,7 @@ def load_config(path: Path) -> ProjectConfig:
         raise ConfigError('schema_version must be integer 1')
     project = table('project', ('name', 'source'), ('name',))
     build = table('build', ('cpu', 'float_abi', 'fpu', 'profile', 'toolchain_bin', 'cmake', 'ninja'), ('cpu',))
-    sdk = table('sdk', ('abi_version', 'record_capacity', 'frame_bytes', 'compiled_categories', 'object_capacity'))
+    sdk = table('sdk', ('abi_version', 'record_capacity', 'frame_bytes', 'compiled_categories', 'object_capacity', 'static_worker'))
     rtos = table('rtos', ('kind', 'version', 'kernel_path', 'port_dir', 'config_dir'))
     for section in (project, build, rtos):
         for key, value in section.items():
@@ -170,6 +173,8 @@ def validate_config(config: ProjectConfig) -> ValidationReport:
         report.errors.append('disabled requires category mask 0 and rtos none')
     if config.profile == 'trace' and config.compiled_categories & ~15:
         report.errors.append('trace supports category mask 15 only; health and reserved bits are unavailable')
+    if config.static_worker not in (0, 1) or (config.static_worker and (config.profile != 'trace' or config.rtos_kind != 'freertos')):
+        report.errors.append('static_worker requires trace and FreeRTOS; choose 0 or 1')
     if config.rtos_kind not in ('none', 'freertos'):
         report.errors.append('rtos.kind must be none or freertos')
     if config.rtos_kind == 'none':

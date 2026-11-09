@@ -1,0 +1,60 @@
+from pathlib import Path
+from dataclasses import replace
+from rtostwin_cli.config import ProjectConfig, validate_config
+
+def test_worker_feature_changes_identity_and_requires_trace_freertos():
+    base = ProjectConfig(path=Path('.'), name='x', source=Path('.'), cpu='cortex-m4', profile='trace', compiled_categories=15)
+    enabled = replace(base, static_worker=1)
+    assert enabled.config_fingerprint != base.config_fingerprint
+    assert enabled.normalized()['sdk']['static_worker'] == 1
+    assert not validate_config(enabled).ok
+    enabled = replace(enabled, rtos_kind='freertos', rtos_version='11.1.0', kernel_path=Path('.'), port_dir=Path('.'), config_dir=Path('.'))
+    assert validate_config(enabled).ok
+    assert not validate_config(replace(enabled, profile='minimal', compiled_categories=1)).ok
+
+def test_normalized_worker_metadata_cannot_be_explicit_zero():
+    from rtostwin_cli.manifest import _configuration, ManifestError
+    c = ProjectConfig(path=Path('.'), name='x', source=Path('.'), cpu='cortex-m4')
+    normalized = c.normalized()
+    normalized['sdk']['static_worker'] = 0
+    import pytest
+    with pytest.raises(ManifestError):
+        _configuration({'configuration': normalized, 'abi_version': 1, 'config_fingerprint': c.config_fingerprint})
+
+def test_actual_enabled_package_and_feature_guard(tmp_path):
+    import os
+    from rtostwin_cli.build import build_sdk
+    from rtostwin_cli.manifest import inspect_artifact
+    root=Path(__file__).resolve().parents[2]
+    if not os.environ.get('FREERTOS_KERNEL_PATH') or not os.environ.get('ARM_NONE_EABI_GCC'):
+        import pytest
+        pytest.skip('pinned kernel and Arm compiler unavailable')
+    kernel=Path(os.environ['FREERTOS_KERNEL_PATH'])
+    cc=Path(os.environ['ARM_NONE_EABI_GCC'])
+    config_dir=tmp_path/'config'; config_dir.mkdir()
+    config_text=(root/'examples/common/freertos/FreeRTOSConfig.h').read_text().replace('#ifndef RTOSTWIN_EXAMPLE_CPU_HZ', '#define RTOSTWIN_EXAMPLE_CPU_HZ 84000000\n#define RTOSTWIN_EXAMPLE_PRIO_BITS 4\n#ifndef RTOSTWIN_EXAMPLE_CPU_HZ')
+    (config_dir/'FreeRTOSConfig.h').write_text(config_text)
+    c=ProjectConfig(path=tmp_path/'p.toml',name='worker',source=root,cpu='cortex-m4',float_abi='hard',fpu='fpv4-sp-d16',toolchain_bin=cc.parent,
+        profile='trace',compiled_categories=15,static_worker=1,rtos_kind='freertos',rtos_version='11.1.0',kernel_path=kernel,
+        port_dir=kernel/'portable/GCC/ARM_CM4F',config_dir=config_dir)
+    result=build_sdk(c,tmp_path/'package')
+    assert inspect_artifact(tmp_path/'package').data['identity']['config_fingerprint']==c.config_fingerprint
+    assert result.data['identity']['configuration']['sdk']['static_worker']==1
+    assert 'install/lib/librtostwin_freertos.a' in result.data['files']
+    import json
+    resources=json.loads((tmp_path/'package/resource-report.json').read_text())
+    assert resources['worker']['caller_task_and_stack']=='caller-supplied; size depends on kernel configuration'
+    assert resources['worker']['control']=='compiled static singleton; linked size unmeasured'
+    import hashlib, json, pytest
+    from rtostwin_cli.config import canonical_bytes
+    from rtostwin_cli.manifest import ManifestError
+    package=tmp_path/'package'
+    header=package/'install/include/rtostwin/build_config.h'
+    original=header.read_text()
+    header.write_text(original.replace('#if defined(RTOSTWIN_STATIC_WORKER) && RTOSTWIN_STATIC_WORKER != 1', '#if 0'))
+    manifest=package/'manifest.json'; data=json.loads(manifest.read_text())
+    data['files']['install/include/rtostwin/build_config.h']=hashlib.sha256(header.read_bytes()).hexdigest()
+    data['sdk_artifact_id']=hashlib.sha256(canonical_bytes({'identity':data['identity'],'files':data['files']})).hexdigest()
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ManifestError): inspect_artifact(package)
+

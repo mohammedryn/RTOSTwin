@@ -36,6 +36,7 @@ def configure_arguments(config: ProjectConfig, output: Path, cmake: Path, ninja:
             f'-DRTOSTWIN_FRAME_BYTES={config.frame_bytes}',
             f'-DRTOSTWIN_PROFILE={config.profile}', f'-DRTOSTWIN_OBJECT_CAPACITY={config.object_capacity}',
             f'-DRTOSTWIN_COMPILED_CATEGORIES={config.compiled_categories}',
+            f'-DRTOSTWIN_STATIC_WORKER={config.static_worker}',
             f'-DRTOSTWIN_BUILD_FREERTOS_ADAPTER={"ON" if config.rtos_kind == "freertos" else "OFF"}']
     if config.rtos_kind == 'freertos':
         args.extend([f'-DFREERTOS_KERNEL_PATH={config.kernel_path}',
@@ -132,6 +133,9 @@ def build_sdk(config: ProjectConfig, output: Path) -> BuildManifest:
                            license_path.read_text(encoding='utf-8'))
         (output / 'NOTICE.txt').write_text('\n\n'.join(notices) + '\n', encoding='utf-8')
         resources = {'status': 'unmeasured', 'reason': 'No linked firmware/baseline ELF; archive size is not flash or RAM.'}
+        if config.static_worker:
+            resources['worker'] = {'control': 'compiled static singleton; linked size unmeasured',
+                                   'caller_task_and_stack': 'caller-supplied; size depends on kernel configuration'}
         (output / 'resource-report.json').write_bytes(canonical_bytes(resources) + b'\n')
         tools = {name: {key: value for key, value in info.items() if key != 'path'}
                  for name, info in report.tools.items()}
