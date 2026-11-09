@@ -1,3 +1,11 @@
+if(RTOSTWIN_PROFILE STREQUAL "disabled")
+  add_executable(rtostwin_disabled_profile test_disabled_profile.c)
+  target_link_libraries(rtostwin_disabled_profile PRIVATE RTOSTwin::rtostwin)
+  target_compile_options(rtostwin_disabled_profile PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+  add_test(NAME rtostwin_disabled_profile COMMAND rtostwin_disabled_profile)
+  return()
+endif()
+
 add_executable(rtostwin_config test_config.c)
 target_link_libraries(rtostwin_config PRIVATE RTOSTwin::rtostwin)
 target_include_directories(rtostwin_config PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src/core)
