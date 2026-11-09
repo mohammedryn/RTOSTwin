@@ -39,7 +39,7 @@ int main(void)
     assert(records==0u && bytes==0u && fake_tx_data==NULL);
     frame(1u,0u);
     assert(fake_tx_size==54u && get32(fake_tx_data+8u)==UINT32_C(0x11223344));
-    assert(get16(fake_tx_data+26u)==0x711u && get32(fake_tx_data+28u)==1u);
+    assert(get16(fake_tx_data+26u)==0x701u && get32(fake_tx_data+28u)==1u);
     frame(2u,0u); assert(fake_tx_data[26u]==1u && fake_tx_size==102u);
     assert(memcmp(fake_tx_data+40u,firmware,20u)==0 && memcmp(fake_tx_data+60u,sdk,32u)==0);
     frame(2u,0u); assert(fake_tx_data[26u]==2u && get16(fake_tx_data+40u)==0u);

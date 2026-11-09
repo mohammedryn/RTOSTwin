@@ -34,7 +34,7 @@ int main(void)
     assert(rtostwin_set_object_map_provider(snapshot,NULL)==RTOSTWIN_STATUS_OK);
     assert(rtostwin_clock_discontinuity(1000000u,1u)==RTOSTWIN_STATUS_OK);
     assert(rtostwin_start()==RTOSTWIN_STATUS_OK);
-    frame(1u); frame(2u); frame(2u);
+    frame(1u); assert((fake_tx_data[26u] & 0x10u)!=0u); frame(2u); frame(2u);
     assert(fake_tx_data[26u]==2u && fake_tx_data[40u]==10u);
     body[88u]=77u; /* Must not alter the in-progress snapshot. */
     frame(2u);

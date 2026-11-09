@@ -153,7 +153,10 @@ static bool loss_snapshot(rtostwin_v2_loss_t *loss)
 static uint16_t session_payload(uint8_t *out, size_t capacity, const rtostwin_clock_info_t *clock)
 {
     rtostwin_v2_session_t value;
-    value.capabilities=(uint16_t)(0x11u|s_build_flags|(clock->frequency_hz!=0u ? 0x400u : 0u));
+    value.capabilities=(uint16_t)(1u|s_build_flags|(clock->frequency_hz!=0u ? 0x400u : 0u));
+#if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
+    if(s_map_provider!=NULL) value.capabilities|=0x10u;
+#endif
     value.epoch=clock->epoch; value.frequency_hz=clock->frequency_hz;
     value.resolution_ticks=clock->frequency_hz!=0u ? 1u : 0u;
     value.categories=rtostwin_core_categories(); value.record_capacity=RTOSTWIN_RECORD_CAPACITY;
