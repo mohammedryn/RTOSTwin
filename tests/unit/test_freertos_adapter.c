@@ -17,8 +17,12 @@ int main(void)
     assert(rtostwin_objects_create(1u,&token,&id,&generation)==RTOSTWIN_STATUS_OK);
     assert(rtostwin_freertos_attach()==RTOSTWIN_STATUS_OK);
     assert(rtostwin_objects_lookup(token,1u,&id,&generation)==RTOSTWIN_STATUS_OK);
+#if RTOSTWIN_OBJECT_CAPACITY > 1
     assert(rtostwin_objects_create(1u,&token2,&id2,&generation2)==RTOSTWIN_STATUS_OK);
     assert(token2!=token && id2!=id);
+#else
+    assert(rtostwin_objects_create(1u,&token2,&id2,&generation2)==RTOSTWIN_STATUS_FULL);
+#endif
     assert(rtostwin_objects_lookup(token,1u,&id,&generation)==RTOSTWIN_STATUS_OK);
 #else
     (void)token; (void)id; (void)generation; (void)token2; (void)id2; (void)generation2;
