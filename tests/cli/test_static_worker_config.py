@@ -1,3 +1,8 @@
+import pytest
+import shutil
+import json
+import hashlib
+import subprocess
 from pathlib import Path
 from dataclasses import replace
 from rtostwin_cli.config import ProjectConfig, validate_config
@@ -21,39 +26,67 @@ def test_normalized_worker_metadata_cannot_be_explicit_zero():
     with pytest.raises(ManifestError):
         _configuration({'configuration': normalized, 'abi_version': 1, 'config_fingerprint': c.config_fingerprint})
 
-def test_actual_enabled_package_and_feature_guard(tmp_path):
+@pytest.fixture(scope='module')
+def enabled_package(tmp_path_factory):
     import os
     from rtostwin_cli.build import build_sdk
-    from rtostwin_cli.manifest import inspect_artifact
     root=Path(__file__).resolve().parents[2]
     if not os.environ.get('FREERTOS_KERNEL_PATH') or not os.environ.get('ARM_NONE_EABI_GCC'):
-        import pytest
         pytest.skip('pinned kernel and Arm compiler unavailable')
-    kernel=Path(os.environ['FREERTOS_KERNEL_PATH'])
-    cc=Path(os.environ['ARM_NONE_EABI_GCC'])
-    config_dir=tmp_path/'config'; config_dir.mkdir()
+    kernel=Path(os.environ['FREERTOS_KERNEL_PATH']); cc=Path(os.environ['ARM_NONE_EABI_GCC'])
+    tmp_path=tmp_path_factory.mktemp('worker-package'); config_dir=tmp_path/'config'; config_dir.mkdir()
     config_text=(root/'examples/common/freertos/FreeRTOSConfig.h').read_text().replace('#ifndef RTOSTWIN_EXAMPLE_CPU_HZ', '#define RTOSTWIN_EXAMPLE_CPU_HZ 84000000\n#define RTOSTWIN_EXAMPLE_PRIO_BITS 4\n#ifndef RTOSTWIN_EXAMPLE_CPU_HZ')
     (config_dir/'FreeRTOSConfig.h').write_text(config_text)
     c=ProjectConfig(path=tmp_path/'p.toml',name='worker',source=root,cpu='cortex-m4',float_abi='hard',fpu='fpv4-sp-d16',toolchain_bin=cc.parent,
         profile='trace',compiled_categories=15,static_worker=1,rtos_kind='freertos',rtos_version='11.1.0',kernel_path=kernel,
         port_dir=kernel/'portable/GCC/ARM_CM4F',config_dir=config_dir)
     result=build_sdk(c,tmp_path/'package')
-    assert inspect_artifact(tmp_path/'package').data['identity']['config_fingerprint']==c.config_fingerprint
+    return tmp_path/'package', c, cc, result
+
+
+def test_actual_enabled_package_and_installed_consumer(enabled_package, tmp_path):
+    from rtostwin_cli.manifest import inspect_artifact
+    package,c,cc,result=enabled_package
+    assert inspect_artifact(package).data['identity']['config_fingerprint']==c.config_fingerprint
     assert result.data['identity']['configuration']['sdk']['static_worker']==1
-    assert 'install/lib/librtostwin_freertos.a' in result.data['files']
-    import json
-    resources=json.loads((tmp_path/'package/resource-report.json').read_text())
+    resources=json.loads((package/'resource-report.json').read_text())
     assert resources['worker']['caller_task_and_stack']=='caller-supplied; size depends on kernel configuration'
-    assert resources['worker']['control']=='compiled static singleton; linked size unmeasured'
-    import hashlib, json, pytest
+    source=tmp_path/'consumer.c'; source.write_text('#include <rtostwin/config.h>\nint f(void){return 0;}\n')
+    base=[str(cc),'-mcpu=cortex-m4','-mthumb','-mfloat-abi=hard','-mfpu=fpv4-sp-d16',
+          '-I'+str(package/'install/include'),'-DRTOSTWIN_USE_BUILD_CONFIG=1','-c',str(source),'-o',str(tmp_path/'test.o')]
+    assert subprocess.run(base,capture_output=True).returncode==0
+    conflict=subprocess.run(base+['-DRTOSTWIN_STATIC_WORKER=0'],capture_output=True,text=True)
+    assert conflict.returncode!=0 and 'Static worker conflicts' in conflict.stderr
+    wrong=replace(c,static_worker=0).config_fingerprint
+    conflict=subprocess.run(base+[f'-DRTOSTWIN_EXPECTED_CONFIG_FINGERPRINT={wrong}'],capture_output=True,text=True)
+    assert conflict.returncode!=0 and 'fingerprint conflicts' in conflict.stderr
+
+
+@pytest.mark.parametrize('mutation', ['missing_worker_header','missing_adapter_header','missing_error','misplaced_error','wrapped_guard','inert_fingerprint','missing_guard'])
+def test_rehashed_enabled_package_rejects_incomplete_contract(enabled_package,tmp_path,mutation):
+    from rtostwin_cli.manifest import ManifestError, inspect_artifact
     from rtostwin_cli.config import canonical_bytes
-    from rtostwin_cli.manifest import ManifestError
-    package=tmp_path/'package'
-    header=package/'install/include/rtostwin/build_config.h'
-    original=header.read_text()
-    header.write_text(original.replace('#if defined(RTOSTWIN_STATIC_WORKER) && RTOSTWIN_STATIC_WORKER != 1', '#if 0'))
+    package=tmp_path/'package'; shutil.copytree(enabled_package[0],package)
     manifest=package/'manifest.json'; data=json.loads(manifest.read_text())
-    data['files']['install/include/rtostwin/build_config.h']=hashlib.sha256(header.read_bytes()).hexdigest()
+    if mutation.startswith('missing_') and mutation.endswith('_header'):
+        name='install/include/rtostwin_freertos_worker.h' if mutation=='missing_worker_header' else 'install/include/rtostwin_freertos.h'
+        (package/name).unlink(); del data['files'][name]
+    else:
+        name='install/include/rtostwin/config.h' if mutation=='inert_fingerprint' else 'install/include/rtostwin/build_config.h'
+        header=package/name; text=header.read_text()
+        if mutation=='missing_error': text=text.replace('#error "Static worker conflicts with the compiled SDK archive"', '/* no error */')
+        elif mutation=='misplaced_error':
+            error='#error "Static worker conflicts with the compiled SDK archive"'
+            text=text.replace(error, '/* moved */').replace('#ifndef RTOSTWIN_STATIC_WORKER', '#if 0\n'+error+'\n#endif\n#ifndef RTOSTWIN_STATIC_WORKER', 1)
+        elif mutation=='wrapped_guard':
+            marker='#if defined(RTOSTWIN_STATIC_WORKER) && RTOSTWIN_STATIC_WORKER != 1'
+            text=text.replace(marker, '#if 0\n'+marker, 1).replace('#ifndef RTOSTWIN_STATIC_WORKER', '#endif\n#ifndef RTOSTWIN_STATIC_WORKER', 1)
+        elif mutation=='missing_guard': text=text.replace('#if defined(RTOSTWIN_STATIC_WORKER) && RTOSTWIN_STATIC_WORKER != 1', '#if 0')
+        else:
+            term='(RTOSTWIN_STATIC_WORKER * UINT32_C(0x165667b1))'
+            text=text.replace(term, '0u') + '\n/* '+term+' */\n'
+        header.write_text(text)
+        data['files'][name]=hashlib.sha256(header.read_bytes()).hexdigest()
     data['sdk_artifact_id']=hashlib.sha256(canonical_bytes({'identity':data['identity'],'files':data['files']})).hexdigest()
     manifest.write_text(json.dumps(data))
     with pytest.raises(ManifestError): inspect_artifact(package)

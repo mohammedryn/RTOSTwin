@@ -13,6 +13,100 @@ class ManifestError(ValueError):
     """Package schema or byte identity failed inspection."""
 
 
+# Schema-1 worker-enabled contract for SDK 0.2.0. These canonical headers bind
+# the active preprocessor guard and fingerprint expression to the package ABI.
+# A future incompatible header revision must deliberately version this rule;
+# legacy feature-off packages continue through the existing compatibility path.
+_WORKER_ENABLED_BUILD_HEADER_V1 = """#ifndef RTOSTWIN_BUILD_CONFIG_H
+#define RTOSTWIN_BUILD_CONFIG_H
+
+#if defined(RTOSTWIN_STATIC_WORKER) && RTOSTWIN_STATIC_WORKER != @RTOSTWIN_STATIC_WORKER_VALUE@
+#error "Static worker conflicts with the compiled SDK archive"
+#endif
+#ifndef RTOSTWIN_STATIC_WORKER
+#define RTOSTWIN_STATIC_WORKER @RTOSTWIN_STATIC_WORKER_VALUE@u
+#endif
+
+#if defined(RTOSTWIN_PROFILE) && RTOSTWIN_PROFILE != @RTOSTWIN_PROFILE_ID@
+#error "Profile conflicts with the compiled SDK archive"
+#endif
+#ifndef RTOSTWIN_PROFILE
+#define RTOSTWIN_PROFILE @RTOSTWIN_PROFILE_ID@u
+#endif
+
+#if defined(RTOSTWIN_OBJECT_CAPACITY) && RTOSTWIN_OBJECT_CAPACITY != @RTOSTWIN_OBJECT_CAPACITY@
+#error "Object capacity conflicts with the compiled SDK archive"
+#endif
+#ifndef RTOSTWIN_OBJECT_CAPACITY
+#define RTOSTWIN_OBJECT_CAPACITY @RTOSTWIN_OBJECT_CAPACITY@u
+#endif
+
+#if defined(RTOSTWIN_RECORD_CAPACITY) && RTOSTWIN_RECORD_CAPACITY != @RTOSTWIN_RECORD_CAPACITY@
+#error "Record capacity conflicts with the compiled SDK archive"
+#endif
+#if defined(RTOSTWIN_FRAME_BYTES) && RTOSTWIN_FRAME_BYTES != @RTOSTWIN_FRAME_BYTES@
+#error "Frame capacity conflicts with the compiled SDK archive"
+#endif
+#if defined(RTOSTWIN_COMPILED_CATEGORIES) && RTOSTWIN_COMPILED_CATEGORIES != @RTOSTWIN_COMPILED_CATEGORIES@
+#error "Categories conflict with the compiled SDK archive"
+#endif
+#ifndef RTOSTWIN_RECORD_CAPACITY
+#define RTOSTWIN_RECORD_CAPACITY @RTOSTWIN_RECORD_CAPACITY@u
+#endif
+#ifndef RTOSTWIN_FRAME_BYTES
+#define RTOSTWIN_FRAME_BYTES @RTOSTWIN_FRAME_BYTES@u
+#endif
+#ifndef RTOSTWIN_COMPILED_CATEGORIES
+#define RTOSTWIN_COMPILED_CATEGORIES @RTOSTWIN_COMPILED_CATEGORIES@u
+#endif
+
+#if @RTOSTWIN_BUILD_IS_ARM@
+#if !defined(__arm__) && !defined(__thumb__)
+#error "This SDK archive requires an Arm consumer"
+#endif
+#if @RTOSTWIN_BUILD_HARD_FLOAT@ && !defined(__ARM_PCS_VFP)
+#error "This SDK archive requires the hard float ABI"
+#endif
+#if !@RTOSTWIN_BUILD_HARD_FLOAT@ && defined(__ARM_PCS_VFP)
+#error "This SDK archive requires a base float ABI"
+#endif
+#elif defined(__arm__) || defined(__thumb__)
+#error "A native SDK archive cannot be used by an Arm consumer"
+#endif
+#endif
+"""
+_WORKER_ENABLED_HEADERS_V1 = {
+    'install/include/rtostwin/config.h': 'e6ca9e60eb4c11e0fa3e61339bfd8b656b6a407d4fd7d9114f749fe4693e7cc7',
+    'install/include/rtostwin_freertos.h': 'ff1cc337a735489f37c8ea932ee5d6c5dcb6af9dac423dd4da0613b2639b583d',
+    'install/include/rtostwin_freertos_worker.h': '29ba7d90e7b64e0a2839c4039499772035e730cf541b1c7487dce76408f19b9d',
+}
+
+
+def _verify_worker_header_contract(root, files, config):
+    for name, expected in _WORKER_ENABLED_HEADERS_V1.items():
+        if name not in files:
+            raise ManifestError('Missing worker contract header: ' + name)
+        # Universal newlines make the contract independent of checkout CRLF.
+        actual = hashlib.sha256((root / name).read_text(encoding='utf-8').encode('utf-8')).hexdigest()
+        if actual != expected:
+            raise ManifestError('Worker contract header differs from schema-1 SDK 0.2.0: ' + name)
+    expected = _WORKER_ENABLED_BUILD_HEADER_V1
+    substitutions = {
+        'RTOSTWIN_STATIC_WORKER_VALUE': 1, 'RTOSTWIN_PROFILE_ID': 2,
+        'RTOSTWIN_OBJECT_CAPACITY': config.object_capacity,
+        'RTOSTWIN_RECORD_CAPACITY': config.record_capacity,
+        'RTOSTWIN_FRAME_BYTES': config.frame_bytes,
+        'RTOSTWIN_COMPILED_CATEGORIES': config.compiled_categories,
+        'RTOSTWIN_BUILD_IS_ARM': 1,
+        'RTOSTWIN_BUILD_HARD_FLOAT': int(config.float_abi == 'hard'),
+    }
+    for key, value in substitutions.items():
+        expected = expected.replace('@' + key + '@', str(value))
+    actual = (root / 'install/include/rtostwin/build_config.h').read_text(encoding='utf-8')
+    if actual != expected:
+        raise ManifestError('Generated worker header differs from schema-1 SDK 0.2.0 contract')
+
+
 def digest_file(path: Path):
     digest = hashlib.sha256()
     with path.open('rb') as stream:
@@ -291,6 +385,8 @@ def inspect_artifact(path: Path) -> BuildManifest:
                           'install/include/rtostwin/build_config.h', 'install/include/rtostwin/config.h'}
         if not isinstance(files, dict) or not required_files <= set(files):
             raise ManifestError('Missing required SDK package inputs/archive/header')
+        if config.static_worker:
+            _verify_worker_header_contract(path.parent, files, config)
         for name, expected in files.items():
             member = _safe_member(path.parent, name)
             if not member.is_file() or digest_file(member) != expected:
@@ -340,10 +436,6 @@ def inspect_artifact(path: Path) -> BuildManifest:
                 continue
             if found is None or int(found[1]) != expected:
                 raise ManifestError(f'Generated header does not match configuration: {key}')
-        if config.static_worker and not re.search(r'^#if defined\(RTOSTWIN_STATIC_WORKER\) && RTOSTWIN_STATIC_WORKER != 1\s*$', header, re.MULTILINE):
-            raise ManifestError('Missing static worker compatibility guard')
-        if config.static_worker and '(RTOSTWIN_STATIC_WORKER * UINT32_C(0x165667b1))' not in abi_header:
-            raise ManifestError('Missing static worker fingerprint contract')
         worker_guard = re.search(r'^#define RTOSTWIN_STATIC_WORKER\s+(\d+)u?\s*$', header, re.MULTILINE)
         worker_declarations = re.findall(r'^\s*#\s*define\s+RTOSTWIN_STATIC_WORKER\b', header, re.MULTILINE)
         if (worker_guard is None and (config.static_worker or worker_declarations)) or (worker_guard is not None and int(worker_guard[1]) != config.static_worker):
