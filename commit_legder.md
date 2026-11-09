@@ -1743,7 +1743,7 @@ Commit: `8168e9371c62`
 
 ## 125. feat(examples): service events from the existing application task
 
-Commit: `pending: feat(examples): service events from the existing application task`
+Commit: `4045c9f66816`
 
 **Intent and problem:** Make the reference firmware exercise the implemented public recording and polling path while preserving normal application progress under backpressure.
 
@@ -1754,4 +1754,18 @@ Commit: `pending: feat(examples): service events from the existing application t
 **Validation:** REDconfigure failed for absent helper source. GREENactual-SDK native regression proves first-iteration no service, zero accepted bytes on unsupported/busy, bounded4records, drops under sustained refusal and resumed event progress after inline acceptance. Default33/33 and all-category37/37 suites pass. Actual pinned GCC13.3.1/Freertos11.1.0 F401 and MSPM0 ELF/BIN/map build, whole-image text/data/bss9476/16/5064 and9020/12/5040bytes. Independent scoped review approves spec and quality with no findings; repository preservation/link check and graph refresh pass. No hardware capture/stack/timing claim.
 
 **References:** [Common application service](examples/common/application_service.c); [Backpressure regression](tests/unit/test_example_service.c); [F401 build](examples/stm32f401re/README.md); [MSPM0 limits](examples/ti_mspm0g3507/README.md).
+
+## 126. test(examples): record public service firmware provenance
+
+Commit: `pending: test(examples): record public service firmware provenance`
+
+**Intent and problem:** Preserve the actual compile/link identities for the newly connected reference applications without replacing the earlier lifecycle-only evidence.
+
+**What changed:** Add a dated receipt with the canonical source revision, compiler and owned-input hashes, both ELF/BIN/map hashes, GNU build IDs, whole-image section sizes and explicit hardware/stream-identity limits. Refresh the status of rerun Arm and sanitizer checks.
+
+**Design rationale and trade-offs:** A compiled image and a hardware capture answer different questions. Immutable dated receipts let later changes be compared against their exact inputs while keeping unsupported transports and unmeasured runtime costs visible. GNU ELF build IDs are not silently inserted into the stream; the application still must provide identities explicitly.
+
+**Validation:** Final incremental builds succeeded with unchanged owned-source hashes. F401 buildIDc1f5f9253a8e87b0e6a30778210439f0207695bc and MSPM0a31532abb3c0391d5edb063399d0ae0ff1a903f9 match readelf. Seven actual Cortex-M archive/install/consumer links and eight WSL ASan/UBSan suites reran successfully after pause/reference changes. Whole-image sizes remain9476/16/5064 and9020/12/5040text/data/bss; hardware false and incremental SDK measurement false are explicit. Existing262 immutable history files remain unchanged.
+
+**References:** [New reference receipt](evidence/portable-sdk/builds/2026-11-09-a4-reference-service.json); [Earlier lifecycle receipt](evidence/portable-sdk/builds/2026-11-09-a2-initial.json); [Build commands and limits](examples/stm32f401re/README.md).
 

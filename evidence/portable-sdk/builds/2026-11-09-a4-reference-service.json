@@ -1,0 +1,112 @@
+{
+  "schema_version": 1,
+  "date": "2026-11-09",
+  "kind": "reference-application-compile-and-link-only",
+  "source_head": "4045c9f66816271738c61e6d7469d5e0988f7b5e",
+  "compiler": "arm-none-eabi-gcc.exe (Arm GNU Toolchain 13.3.Rel1 (Build arm-13.24)) 13.3.1 20240614",
+  "compiler_sha256": "0f34a52ca27f1819322eba3a49a771ba757821c7f38769171413a6e091158ead",
+  "owned_inputs_sha256": {
+    "cmake/Dependencies.cmake": "bd74927fee7e097a22c30e5a7e1b1d052f95d513500e96a2dd463166f2c1580b",
+    "cmake/toolchains/arm-none-eabi.cmake": "09e360d5ef0ae1472716f84294e0c544d0354e827dbf469e8529e5d4655bde62",
+    "dependencies.lock.json": "575a6127d6d52dd15c37bcce5e141943f902439b3ad6afc60a2260fa1e75c4b6",
+    "examples/common/application_service.c": "d36e71586f57f2b5d4bcc7b17f60f5e6dd5f39a73cdc9da8922e5dda66b5b14e",
+    "examples/common/application_service.h": "3c0340b04ef5e5c53460990d95601b44a2a958b559dbad48aa8aa443a05032f5",
+    "examples/common/board.h": "980efe2d08debadae6386ca434637f955187a0d41af537415a1fed7ea3cada5b",
+    "examples/common/freertos/FreeRTOSConfig.h": "b2486234916f29d3a76b5f7fbe73af0a96f16347aa7d8485aff4062d1c4d3bcf",
+    "examples/common/main.c": "5b6814b9a04e1363cd055977459587619f3fb51e47b2f58c793dffcec478d9de",
+    "examples/stm32f401re/CMakeLists.txt": "8e3d811a4618783e61382a5cc41daf88e40256ded153cd91d8ef8d82f22987d3",
+    "examples/stm32f401re/README.md": "157e25e2f704ae074f3c62f5af00ef5216f8063f49534d11b057d8f7a29b291f",
+    "examples/stm32f401re/board.c": "6568062d96ba31728de5b619f01576fbf8a85ca0f9055d67399e7d72ebd69896",
+    "examples/stm32f401re/firmware.ld": "dbc1fa4b6f8b40ccaa922308580f1412344b8f9c28f1daafdde3690e4c349181",
+    "examples/ti_mspm0g3507/CMakeLists.txt": "2b739ff0bec3f9fa6f994e3814042079addf882f96b823f2abe0adc61ad0c8f0",
+    "examples/ti_mspm0g3507/README.md": "9137df0ca7125d85dd89d12d8cc88a7e802d1357d29c5feeffa1057b1e644448",
+    "examples/ti_mspm0g3507/board.c": "7bd96940ead17fd82d147698bcd90285a5bed88801b151d2fee3d43010ab576c",
+    "examples/ti_mspm0g3507/firmware.ld": "a074ef131785483deb4d9c9f00b74b0e35974a0cd66616a2b99f218a99932fd3",
+    "sdk/CMakeLists.txt": "0cafd93b1bbddc29b8a666ea2d3c01e3c38f4b05cbf5b4669b645b583b5e1965",
+    "sdk/adapters/freertos/CMakeLists.txt": "e68622ffb18b1563dff4d9f9af7ea9657dbf6aaed7e1ef991fdd36eb12d193e0",
+    "sdk/adapters/freertos/include/rtostwin_freertos.h": "ff1cc337a735489f37c8ea932ee5d6c5dcb6af9dac423dd4da0613b2639b583d",
+    "sdk/adapters/freertos/include/rtostwin_freertos_trace.h": "e0cd49feaede98b0e9439fc5a537265d7773ad12fba560107d8c981b8c6e9056",
+    "sdk/adapters/freertos/src/adapter.c": "69e66d5bee6e40dc024973f2c865f8891ee6afa3f15e0deab3f89056fa3d1f7c",
+    "sdk/adapters/freertos/src/objects.c": "3001fab0182416099a1e1200f143b6d63611ef34ee220d24a34531f22318db07",
+    "sdk/adapters/freertos/src/objects.h": "9a38266d7a44b3b4ab0666e1584d1c0310b579ab371e699ace19eb7295e71cbb",
+    "sdk/adapters/freertos/src/trace_hooks.c": "5b837ae7745e0d9c462766e7f92d9fa61777cca5ce21436db19dac0bbaa96808",
+    "sdk/cmake/RTOSTwinConfig.cmake.in": "8956a02e9d4aab266746b06c04cbae02cc5d5945f41a2711786947e236786f2d",
+    "sdk/cmake/build_config.h.in": "aff1feb6ce5d490426c51effedf13d3c4fb7b4fb38238e54a228271526535d60",
+    "sdk/include/rtostwin/clock.h": "41118a0090a53d119f1cbe0a32416e10745189bb53f59ae3ee5049fa17e9c628",
+    "sdk/include/rtostwin/config.h": "9dfb70858766adbc04feb89ffab3b374fabc0f1e339e0183eef31156edcf07b8",
+    "sdk/include/rtostwin/cortex_m_clock.h": "22eabb31eccce8ae8e78a2de8f7142ec71948b300c5e854ac638e9d15eec2f4c",
+    "sdk/include/rtostwin/events.h": "04a013e1c032bab0894167b8d49839ad5706d553cc466bc0076edeffdd82ee3c",
+    "sdk/include/rtostwin/port.h": "da1955e5e5484a618011f814d53c8bd304933fafa233c2858464c91029cc1280",
+    "sdk/include/rtostwin/rtostwin.h": "ccba61b8180785ac759607c87fb356da1fe8f9eb7f75001653876357245eacdf",
+    "sdk/include/rtostwin/types.h": "7195df96ceab62dd5d5dc45eac457af96e6ca65a1f7ebb69965793e6c8f76d57",
+    "sdk/ports/application/bindings.example.h": "d0389948ccce0e685e54281e1078ec9647814e64fa0daaafa5b0591cd1ac78a4",
+    "sdk/ports/application/port.c": "a62abda70da26a6931d74e706ba0eee85e2d5b582251b98fb5dc717b3192f3a0",
+    "sdk/ports/cortex_m/clock_dwt.c": "e4f6979dc2117e25361a19fe412c6cf039243118af400bfa18b9a76ca6fb3969",
+    "sdk/ports/cortex_m/clock_timer.c": "c2fc03c23dce22685a03edd3a80bfe82eb0e6d4a0031fbd26fb8cc386c63fc05",
+    "sdk/ports/cortex_m/lock.c": "9937f0313fa71008ec482d60e0c076de4d26f88fff14e64f2273f1a19df83cbd",
+    "sdk/src/core/clock.c": "14a3eb8eb590906d26800eda387840fc4f4defb8bbb130f218b1a9d1a91d836d",
+    "sdk/src/core/config.c": "f04d02243c941bb61ad4f6b7b6b9005bb9ab3741a36310bf4a7e2d43eafa78e3",
+    "sdk/src/core/internal.h": "9dafed449d26cebd8a028c9cadeb84ba73d6d9a1ea05e5f9e96a87939abec682",
+    "sdk/src/core/lifecycle.c": "ccac6cdecaee00125d1f7330ff69abcf9ae0350f4e251c9220eb9af3399336bb",
+    "sdk/src/core/poll.c": "c51927c59bfa735c6b6076d3f80c9ebb7d26978d21be86753adfd364da1d1d4a",
+    "sdk/src/core/stats.c": "42cccbb3442a2cbb81471ad85176076d759dd6f87cfe376c901c92d3f826b3aa",
+    "sdk/src/core/transfer.c": "b2188bff2031618c9aa5cca947a506f7f095e52a1a6a5ad5244975c5c1785569",
+    "sdk/src/core/transfer.h": "3c32a95656eb147f78b9235df5f3980694b137ec36867f8d0ed9704bb583d5b9",
+    "sdk/src/protocol/metadata.c": "db8bc300d4b86a312d69bb6a8b1714d1f96fa77e5a808b0846b76158dbfb7e30",
+    "sdk/src/protocol/metadata.h": "314ec1a234cfb2e41ed83f76f4c9aa9cf360e1e0105cfa50dbe4029f7186f193",
+    "sdk/src/protocol/v2.h": "4b57f975a779cd6ed736a389da868c0d29d525614a610183d8d921227f217112",
+    "sdk/src/protocol/v2_encoder.c": "b9dfcfe734f8eb85f83e3b0c8eb1dc9b31950be51b8fe12abce60d2f777378c4",
+    "sdk/src/protocol/v2_framer.c": "63b295b62951a3363f7c12cc0e1d02571392914517ab54a147d223bc22673879",
+    "sdk/src/recording/event_ids.h": "7682f2e980659c9fe84965d232a4837f95346d41948d34c441e2e4d8465af12a",
+    "sdk/src/recording/recorder.c": "cac386fc24462cb9962b1fcba602b6f64e47dd1e2bc086ea5625f47419fc04bc",
+    "sdk/src/recording/ring.c": "e96b53576cd24dc03c1dd4bedf1809d514d0fda38833ffc52d95b9764cf45f60",
+    "sdk/src/recording/ring.h": "0c5fcfc567290d27a56787e28fdba4aaebde41956a1809f29b99e0e6d0769022"
+  },
+  "dependencies_lock_sha256": "575a6127d6d52dd15c37bcce5e141943f902439b3ad6afc60a2260fa1e75c4b6",
+  "images": [
+    {
+      "board": "stm32f401re",
+      "transport": "compiled UART IRQ backend; capture/DMA performance pending",
+      "build_directory": "build/example-service-f401",
+      "incremental_build_output": "ninja: no work to do.",
+      "artifacts_sha256": {
+        "firmware.elf": "ebffae4b4c098d4999327de357d20ab8cae4c5a51c5f1d871f178942981ce180",
+        "firmware.bin": "cd435a47b13d02ac162c8ca5c2c45ea5802d6b75394f0b432f6565ce61e8efec",
+        "firmware.map": "a5ce457985a74008e21f44a1f7d166ae5bf885e6c3571b85b9d60fe8bebe61f6"
+      },
+      "gnu_build_id": "c1f5f9253a8e87b0e6a30778210439f0207695bc",
+      "whole_image_size_bytes": {
+        "text": 9476,
+        "data": 16,
+        "bss": 5064
+      }
+    },
+    {
+      "board": "ti_mspm0g3507",
+      "transport": "UNSUPPORTED; physical backend pending A6",
+      "build_directory": "build/example-service-mspm0",
+      "incremental_build_output": "ninja: no work to do.",
+      "artifacts_sha256": {
+        "firmware.elf": "fa23c58f4531abf3c7f8f2ecbbc45017ad420ebc5a6f2b4e86951c688ffe5b2b",
+        "firmware.bin": "45b1811691c18e993b5daddccf3f960ea3b9c1450bfaf53a853443a6dac34eca",
+        "firmware.map": "34093c09e6b508b74503cda208e6293c3e5fd563964101834b6b8eb2a31ab61e"
+      },
+      "gnu_build_id": "a31532abb3c0391d5edb063399d0ae0ff1a903f9",
+      "whole_image_size_bytes": {
+        "text": 9020,
+        "data": 12,
+        "bss": 5040
+      }
+    }
+  ],
+  "hardware_executed": false,
+  "sdk_incremental_resources_measured": false,
+  "limits": [
+    "No board execution or serial capture",
+    "No measured CPU, interrupt duration or runtime stack evidence",
+    "Whole-image sections include kernel/application/stacks; not incremental SDK resources",
+    "Relative one-tick application delay is nominal; no1kHz event-rate or2ms service-deadline claim",
+    "Build identity in the stream remains unknown until explicitly supplied by the application"
+  ],
+  "owned_inputs_stable": true
+}
