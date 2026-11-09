@@ -1,5 +1,6 @@
 #include "internal.h"
 #include "transfer.h"
+#include "protocol/metadata.h"
 #include <string.h>
 
 static bool s_initialized, s_running;
@@ -22,6 +23,7 @@ rtostwin_status_t rtostwin_init(const rtostwin_config_t *config)
     rtostwin_transfer_reset();
     rtostwin_clock_reset();
     rtostwin_recorder_reset();
+    rtostwin_protocol_reset();
     memset(&rtostwin_stats, 0, sizeof(rtostwin_stats));
     s_categories = config->enabled_categories;
     s_initialized = true;

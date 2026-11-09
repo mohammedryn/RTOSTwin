@@ -7,6 +7,11 @@ extern "C" {
 #endif
 
 rtostwin_status_t rtostwin_init(const rtostwin_config_t *config);
+/* Optional application identities: task-only, after init and before start/first
+ * frame. NULL marks the corresponding build identity unknown. Init opens a new
+ * local session; the application may supply its own boot/session identifier. */
+rtostwin_status_t rtostwin_set_session_id(uint32_t session_id);
+rtostwin_status_t rtostwin_set_build_identity(const uint8_t firmware_id[20], const uint8_t sdk_id[32]);
 rtostwin_status_t rtostwin_start(void);
 /* Stops new recording immediately; BUSY means accepted bytes are still owned. */
 rtostwin_status_t rtostwin_stop(void);

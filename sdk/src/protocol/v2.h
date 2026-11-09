@@ -28,6 +28,7 @@ uint16_t rtostwin_v2_frame(uint8_t *out, size_t capacity, uint8_t type,
                          const uint8_t *payload, size_t payload_bytes);
 uint16_t rtostwin_v2_session(uint8_t *out, size_t capacity, const rtostwin_v2_session_t *value);
 uint16_t rtostwin_v2_events(uint8_t *out, size_t capacity, const rtostwin_event_t *events, uint16_t count);
+uint16_t rtostwin_v2_event(uint8_t *out, size_t capacity, const rtostwin_event_t *event);
 uint16_t rtostwin_v2_build(uint8_t *out, size_t capacity, const rtostwin_v2_build_t *value);
 /* kind=0 for HEALTH/PANIC, 1/2 for BUILD/OBJECT_MAP metadata. */
 uint16_t rtostwin_v2_chunk(uint8_t *out, size_t capacity, uint8_t kind,

@@ -51,11 +51,19 @@ uint16_t rtostwin_v2_events(uint8_t *out, size_t capacity, const rtostwin_event_
     rtostwin_v2_put16(out,count); rtostwin_v2_put16(out+2u,1u);
     for(i=0u;i<count;i++) {
         uint8_t *record=out+4u+(size_t)i*24u;
-        rtostwin_v2_put64(record,events[i].timestamp); rtostwin_v2_put32(record+8u,events[i].sequence);
-        rtostwin_v2_put16(record+12u,events[i].id); rtostwin_v2_put16(record+14u,events[i].flags);
-        rtostwin_v2_put32(record+16u,events[i].arg0); rtostwin_v2_put32(record+20u,events[i].arg1);
+        (void)rtostwin_v2_event(record,24u,&events[i]);
     }
     return (uint16_t)length;
+}
+
+uint16_t rtostwin_v2_event(uint8_t *out, size_t capacity, const rtostwin_event_t *event)
+{
+    if(out==NULL || event==NULL || capacity<24u || event->timestamp==UINT64_MAX ||
+       (event->flags&~1u)!=0u || !event_id_valid(event->id)) return 0u;
+    rtostwin_v2_put64(out,event->timestamp); rtostwin_v2_put32(out+8u,event->sequence);
+    rtostwin_v2_put16(out+12u,event->id); rtostwin_v2_put16(out+14u,event->flags);
+    rtostwin_v2_put32(out+16u,event->arg0); rtostwin_v2_put32(out+20u,event->arg1);
+    return 24u;
 }
 
 uint16_t rtostwin_v2_build(uint8_t *out, size_t capacity, const rtostwin_v2_build_t *v)

@@ -41,7 +41,7 @@ endif()
 add_library(rtostwin STATIC
   src/core/lifecycle.c src/core/config.c src/core/stats.c src/core/transfer.c src/core/clock.c
   src/recording/ring.c src/recording/recorder.c
-  src/protocol/v2_encoder.c src/protocol/v2_framer.c)
+  src/protocol/v2_encoder.c src/protocol/v2_framer.c src/protocol/metadata.c)
 target_include_directories(rtostwin PRIVATE src)
 add_library(RTOSTwin::rtostwin ALIAS rtostwin)
 target_include_directories(rtostwin PUBLIC

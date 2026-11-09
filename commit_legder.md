@@ -1169,7 +1169,7 @@ Commit: `e2623f13e360`
 
 ## 84. refactor(transport): build frames outside interrupt-masked sections
 
-Commit: `pending: refactor(transport): build frames outside interrupt-masked sections`
+Commit: `3cdc5c6491a2`
 
 **Intent and problem:** Provide owned static frame construction without encoding, CRC or frame-length copying while interrupts are masked.
 
@@ -1180,4 +1180,60 @@ Commit: `pending: refactor(transport): build frames outside interrupt-masked sec
 **Validation:** New builder test initially failed for absent interfaces, then passed reservation, abort, double-reservation, invalid commit, in-flight immutability and second-slot ordering. All 26 native suites pass; full Python 204 passed/one Windows privilege skip. Repository and previous ownership regressions remain green.
 
 **References:** [Wire ownership contract](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [Builder regression](tests/unit/test_frame_builder.c); [Transfer state machine](sdk/src/core/transfer.c).
+
+## 85. feat(host): decode v2 frames and reassemble metadata
+
+Commit: `7ce57f8bf932`
+
+**Intent and problem:** Decode the frozen v2 lane without allowing malformed frames or partial metadata to look current.
+
+**What changed:** Add bounded incremental envelope/CRC parsing with ordered diagnostics, seven-type semantic validation, atomic chunk reassembly, session/reset/epoch state and explicit unknown identities.
+
+**Design rationale and trade-offs:** Enforce frame/body/chunk/transaction limits before retaining data. Rescan only rejected candidates, preserve sync inside valid payloads, and bound completed history per transaction lane. The separate v1 reader remains untouched.
+
+**Validation:** Literal-vector splits, coalescing, corruption, truncation, reordering, timeouts and bounded random-input cases passed. Initial task review identified state-validity gaps, corrected by the later focused host commits; no final-gate claim is attached to this first implementation commit.
+
+**References:** [Wire contract](docs/protocol/v2.md); [Decoder](host/cli/src/rtostwin_cli/wire.py); [Host recovery tests](tests/cli/test_state.py).
+
+## 86. fix(host): restore intervals after a fresh anchor
+
+Commit: `ac80b98a84c2`
+
+**Intent and problem:** Allow healthy data to recover from explicit unknown state instead of suppressing every future interval.
+
+**What changed:** Establish a fresh event anchor after a complete baseline and valid clock, restore continuity only on successive records, and suppress the first health CPU interval after a break.
+
+**Design rationale and trade-offs:** Loss invalidation must prevent crossing the missing interval while still permitting later evidence to become useful. This tracks continuity only; event scheduling/utilization inference is a later task.
+
+**Validation:** A healthy-recovery regression failed when intervals never became current, then passed. Host-only replay remains distinct from the later actual C producer service test.
+
+**References:** [Recovery contract](docs/protocol/v2.md); [State tests](tests/cli/test_state.py).
+
+## 87. fix(host): preserve session identity and interval validity
+
+Commit: `8cf822700779`
+
+**Intent and problem:** Correct the four independent review findings that could expose incompatible or misleading host state.
+
+**What changed:** Latch incompatible same-session BUILD identities, validate SESSION candidates before committing, invalidate on changed/lost clock context, and check referenced object kinds/generations before making intervals current.
+
+**Design rationale and trade-offs:** A rejected candidate must preserve accepted metadata, while its diagnostic can invalidate derived intervals. Replaying an old/new BUILD cannot evade a session identity break. Missing object references remain raw evidence with unknown interpretation.
+
+**Validation:** Each of four repro groups failed before its correction and passed afterward; focused host suite 21/21 and full child Python 209 passed/two environment skips. Scoped re-review marked all four findings addressed with zero new issues. Parent integration and actual producer tests provide additional gates.
+
+**References:** [Atomic state application](host/cli/src/rtostwin_cli/state.py); [Host regressions](tests/cli/test_state.py); [Frozen protocol](docs/protocol/v2.md).
+
+## 88. feat(protocol): queue epoch-aware events and periodic metadata replay
+
+Commit: `pending: feat(protocol): queue epoch-aware events and periodic metadata replay`
+
+**Intent and problem:** Produce recoverable v2 streams using owned static frames while preserving recorder and clock identity under backpressure.
+
+**What changed:** Add one-frame preparation for startup/one-second SESSION, BUILD and complete bare-metal map replay, application-supplied build/session identities, same-epoch event batching and coalesced loss reports. Consume records only after READY commit; expose no backend wait or public poll implementation yet.
+
+**Design rationale and trade-offs:** Build directly in reserved slots to avoid a third frame buffer. IDs freeze after first publication, all-zero provided IDs reject atomically, and events retain original clock context. Limit LOSS to one report per replay cycle so continuous overflow cannot starve draining; record gaps remain immediately visible.
+
+**Validation:** Native metadata regression first failed for absent interfaces. Later overload regression caught LOSS starvation and a zero-ID regression caught inconsistent capability metadata; both now pass. All 27 native suites and full Python 238 passed/one Windows privilege skip; actual C-to-Python replay passes at frame54/128. Six WSL ASan/UBSan suites pass, including metadata/epoch/builder cases. Physical timing/throughput are unmeasured.
+
+**References:** [Producer contract](docs/architecture/protocol-producer.md); [Wire specification](docs/protocol/v2.md); [Metadata regression](tests/unit/test_metadata.c).
 
