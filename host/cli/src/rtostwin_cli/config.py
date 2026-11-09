@@ -88,7 +88,7 @@ class ProjectConfig:
         return (0x52540101 ^ self.record_capacity * 0x9e3779b1 ^
                 self.frame_bytes * 0x85ebca6b ^ self.compiled_categories ^
                 (self.object_capacity ^ 32) * 0xc2b2ae35 ^
-                {'minimal': 0, 'disabled': 1, 'trace': 2}.get(self.profile, 0) * 0x27d4eb2d ^ self.static_worker * 0x165667b1) & 0xffffffff
+                {'minimal': 0, 'disabled': 1, 'trace': 2, 'health': 3}.get(self.profile, 0) * 0x27d4eb2d ^ self.static_worker * 0x165667b1) & 0xffffffff
 
 
 def load_config(path: Path) -> ProjectConfig:
@@ -140,7 +140,7 @@ def load_config(path: Path) -> ProjectConfig:
         return str(resolve(value)) if ('/' in value or '\\' in value) else value
 
     if 'compiled_categories' not in sdk:
-        sdk['compiled_categories'] = {'minimal': 1, 'disabled': 0, 'trace': 15}.get(build.get('profile', 'minimal'), 1)
+        sdk['compiled_categories'] = {'minimal': 1, 'disabled': 0, 'trace': 15, 'health': 16}.get(build.get('profile', 'minimal'), 1)
     return ProjectConfig(path=path, name=project['name'], source=resolve(project.get('source', '.')),
                          cpu=build['cpu'], toolchain_bin=resolve(build.get('toolchain_bin')),
                          cmake=executable(build.get('cmake', 'cmake')),
@@ -152,8 +152,8 @@ def load_config(path: Path) -> ProjectConfig:
 
 def validate_config(config: ProjectConfig) -> ValidationReport:
     report = ValidationReport()
-    if config.profile not in ('minimal', 'disabled', 'trace'):
-        report.errors.append('Profile unavailable; choose minimal, disabled or trace.')
+    if config.profile not in ('minimal', 'disabled', 'trace', 'health'):
+        report.errors.append('Profile unavailable; choose minimal, disabled, trace or health.')
     if config.cpu not in CPUS:
         report.errors.append(f'Unreviewed CPU: {config.cpu}')
     if config.float_abi not in ('soft', 'softfp', 'hard'):
@@ -171,10 +171,10 @@ def validate_config(config: ProjectConfig) -> ValidationReport:
         report.errors.append('minimal requires 16 records, 128 frame bytes and application category mask 0 or 1; select trace for other settings')
     if config.profile == 'disabled' and (config.compiled_categories != 0 or config.rtos_kind != 'none'):
         report.errors.append('disabled requires category mask 0 and rtos none')
-    if config.profile == 'trace' and config.compiled_categories & ~15:
-        report.errors.append('trace supports category mask 15 only; health and reserved bits are unavailable')
-    if config.static_worker not in (0, 1) or (config.static_worker and (config.profile != 'trace' or config.rtos_kind != 'freertos')):
-        report.errors.append('static_worker requires trace and FreeRTOS; choose 0 or 1')
+    if config.profile in ('trace', 'health') and config.compiled_categories & ~31:
+        report.errors.append('trace and health support category mask 31 only')
+    if config.static_worker not in (0, 1) or (config.static_worker and (config.profile not in ('trace', 'health') or config.rtos_kind != 'freertos')):
+        report.errors.append('static_worker requires trace or health and FreeRTOS; choose 0 or 1')
     if config.rtos_kind not in ('none', 'freertos'):
         report.errors.append('rtos.kind must be none or freertos')
     if config.rtos_kind == 'none':

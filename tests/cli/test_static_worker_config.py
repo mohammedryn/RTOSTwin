@@ -98,3 +98,65 @@ def test_worker_symbol_text_without_defined_function_is_not_implementation(tmp_p
     path=tmp_path/'fake.a'
     write_archive(path, elf_object()+b'rtostwin_freertos_worker_start\x00')
     assert not _archive_defines_worker(path)
+
+
+def test_health_worker_package_and_arm_consumer(tmp_path):
+    import os
+    from rtostwin_cli.build import build_sdk
+    from rtostwin_cli.manifest import inspect_artifact
+    if not os.environ.get('FREERTOS_KERNEL_PATH') or not os.environ.get('ARM_NONE_EABI_GCC'):
+        pytest.skip('pinned kernel and Arm compiler unavailable')
+    root=Path(__file__).resolve().parents[2]; kernel=Path(os.environ['FREERTOS_KERNEL_PATH']); cc=Path(os.environ['ARM_NONE_EABI_GCC'])
+    config_dir=tmp_path/'config'; config_dir.mkdir()
+    text=(root/'examples/common/freertos/FreeRTOSConfig.h').read_text().replace('#ifndef RTOSTWIN_EXAMPLE_CPU_HZ', '#define RTOSTWIN_EXAMPLE_CPU_HZ 84000000\n#define RTOSTWIN_EXAMPLE_PRIO_BITS 4\n#ifndef RTOSTWIN_EXAMPLE_CPU_HZ')
+    (config_dir/'FreeRTOSConfig.h').write_text(text)
+    c=ProjectConfig(path=tmp_path/'p.toml',name='health',source=root,cpu='cortex-m4',float_abi='hard',fpu='fpv4-sp-d16',toolchain_bin=cc.parent,
+        profile='health',compiled_categories=16,static_worker=1,rtos_kind='freertos',rtos_version='11.1.0',kernel_path=kernel,
+        port_dir=kernel/'portable/GCC/ARM_CM4F',config_dir=config_dir)
+    package=tmp_path/'package'; build_sdk(c,package); assert inspect_artifact(package).data['identity']['config_fingerprint']==c.config_fingerprint
+    source=tmp_path/'consumer.c'; source.write_text(r"""
+#include <rtostwin/rtostwin.h>
+#include <rtostwin/port.h>
+#include <rtostwin/health.h>
+#include <rtostwin_freertos_health.h>
+void *memset(void *p,int v,size_t n){unsigned char *q=p;while(n--)*q++=(unsigned char)v;return p;}
+void *memcpy(void *d,const void *s,size_t n){unsigned char *a=d;const unsigned char *b=s;while(n--)*a++=*b++;return d;}
+void *memmove(void *d,const void *s,size_t n){return memcpy(d,s,n);}
+int memcmp(const void *a,const void *b,size_t n){const unsigned char *x=a,*y=b;while(n--){if(*x!=*y)return *x-*y;++x;++y;}return 0;}
+uint32_t rtostwin_port_lock(void){return 0;}
+void rtostwin_port_unlock(uint32_t s){(void)s;}
+uint64_t rtostwin_port_time_now(void){return 0;}
+rtostwin_status_t rtostwin_port_tx_start(const uint8_t *p,size_t n){(void)p;(void)n;return RTOSTWIN_STATUS_NOT_READY;}
+UBaseType_t uxTaskGetTaskNumber(TaskHandle_t h){(void)h;return 0;}
+int main(void){rtostwin_config_t c=RTOSTWIN_CONFIG_INIT;rtostwin_health_config_t h=RTOSTWIN_HEALTH_CONFIG_INIT;
+ h.source=rtostwin_freertos_health_source();return (int)(rtostwin_init(&c)+rtostwin_health_configure(&h));}
+""")
+    command=[str(cc),'-mcpu=cortex-m4','-mthumb','-mfloat-abi=hard','-mfpu=fpv4-sp-d16','-DRTOSTWIN_USE_BUILD_CONFIG=1',
+             '-I'+str(package/'install/include'),'-I'+str(config_dir),'-I'+str(kernel/'include'),'-I'+str(kernel/'portable/GCC/ARM_CM4F'),'-c',str(source),'-o',str(tmp_path/'consumer.o')]
+    result=subprocess.run(command,capture_output=True,text=True)
+    assert result.returncode==0,result.stderr
+    linked=tmp_path/'consumer.elf'
+    link=[str(cc),'-mcpu=cortex-m4','-mthumb','-mfloat-abi=hard','-mfpu=fpv4-sp-d16','-nostdlib','-Wl,-e,main',
+          str(tmp_path/'consumer.o'),str(package/'install/lib/librtostwin_freertos.a'),str(package/'install/lib/librtostwin.a'),'-lgcc','-o',str(linked)]
+    result=subprocess.run(link,capture_output=True,text=True)
+    assert result.returncode==0,result.stderr
+    from rtostwin_cli.config import canonical_bytes
+    from rtostwin_cli.manifest import ManifestError
+    for mutation in ('health_header', 'inactive_guard', 'missing_health_archive'):
+        altered=tmp_path/mutation; shutil.copytree(package,altered)
+        manifest=altered/'manifest.json'; data=json.loads(manifest.read_text())
+        if mutation == 'health_header':
+            name='install/include/rtostwin/health.h'; target=altered/name
+            target.write_text(target.read_text()+'\n/* tampered */\n')
+        elif mutation == 'inactive_guard':
+            name='install/include/rtostwin/build_config.h'; target=altered/name
+            target.write_text(target.read_text().replace('#if defined(RTOSTWIN_PROFILE)', '#if 0\n#if defined(RTOSTWIN_PROFILE)', 1).replace('#ifndef RTOSTWIN_PROFILE', '#endif\n#ifndef RTOSTWIN_PROFILE', 1))
+        else:
+            name='install/lib/librtostwin.a'; target=altered/name
+            ar=cc.with_name(cc.name.replace('gcc','ar'))
+            result=subprocess.run([str(ar),'d',str(target),'health.c.obj'],capture_output=True,text=True)
+            assert result.returncode==0,result.stderr
+        data['files'][name]=hashlib.sha256(target.read_bytes()).hexdigest()
+        data['sdk_artifact_id']=hashlib.sha256(canonical_bytes({'identity':data['identity'],'files':data['files']})).hexdigest()
+        manifest.write_text(json.dumps(data))
+        with pytest.raises(ManifestError): inspect_artifact(altered)

@@ -82,17 +82,44 @@ _WORKER_ENABLED_HEADERS_V1 = {
 }
 
 
+# Version 2 of the canonical SDK 0.2.0 header rule adds health. Version 1
+# remains accepted only for its original trace/feature-off worker contract.
+_HEALTH_HEADERS_V2 = {
+    'install/include/rtostwin/config.h': '26634e155f1d242e82997b09d336de544be57bdc16e67c0c5735b377354a34ed',
+    'install/include/rtostwin/health.h': 'ce101ebe0394ed45cac72a29eaeeffc37d97efad103d34e0ab0fda270fb48c00',
+}
+_FREERTOS_HEALTH_HEADER_V2 = ('install/include/rtostwin_freertos_health.h', 'c8c34609d3f05794ee51406a38d8468b5b60a7b555859da425164ae9ad4cdeaf')
+
+def _verify_health_header_contract(root, files, config):
+    expected = dict(_HEALTH_HEADERS_V2)
+    if config.rtos_kind == 'freertos': expected.update([_FREERTOS_HEALTH_HEADER_V2])
+    for name, digest in expected.items():
+        if name not in files: raise ManifestError('Missing health contract header: ' + name)
+        actual = hashlib.sha256((root / name).read_text(encoding='utf-8').encode('utf-8')).hexdigest()
+        if actual != digest: raise ManifestError('Health contract header differs from canonical v2: ' + name)
+
+
 def _verify_worker_header_contract(root, files, config):
-    for name, expected in _WORKER_ENABLED_HEADERS_V1.items():
+    contract = dict(_WORKER_ENABLED_HEADERS_V1)
+    config_name = 'install/include/rtostwin/config.h'
+    actual_config = hashlib.sha256((root / config_name).read_text(encoding='utf-8').encode('utf-8')).hexdigest()
+    if actual_config == _HEALTH_HEADERS_V2[config_name]:
+        contract[config_name] = actual_config
+    elif config.profile != 'trace' or config.compiled_categories & 16:
+        raise ManifestError('Legacy worker contract does not support health')
+    for name, expected in contract.items():
         if name not in files:
             raise ManifestError('Missing worker contract header: ' + name)
         # Universal newlines make the contract independent of checkout CRLF.
         actual = hashlib.sha256((root / name).read_text(encoding='utf-8').encode('utf-8')).hexdigest()
         if actual != expected:
             raise ManifestError('Worker contract header differs from schema-1 SDK 0.2.0: ' + name)
+    _verify_generated_header_v2(root, config)
+
+def _verify_generated_header_v2(root, config):
     expected = _WORKER_ENABLED_BUILD_HEADER_V1
     substitutions = {
-        'RTOSTWIN_STATIC_WORKER_VALUE': 1, 'RTOSTWIN_PROFILE_ID': 2,
+        'RTOSTWIN_STATIC_WORKER_VALUE': config.static_worker, 'RTOSTWIN_PROFILE_ID': {'minimal': 0, 'disabled': 1, 'trace': 2, 'health': 3}[config.profile],
         'RTOSTWIN_OBJECT_CAPACITY': config.object_capacity,
         'RTOSTWIN_RECORD_CAPACITY': config.record_capacity,
         'RTOSTWIN_FRAME_BYTES': config.frame_bytes,
@@ -311,11 +338,11 @@ def _verify_archive(path, config):
         raise ManifestError('SDK archive has invalid padding or no Arm objects')
 
 
-def _archive_defines_worker(path):
+def _archive_defines_function(path, wanted):
     """Require a defined global ELF function, not text or an undefined reference."""
     data = path.read_bytes()
     offset = 8
-    wanted = b'rtostwin_freertos_worker_start'
+    wanted = wanted.encode('ascii')
     while offset < len(data):
         header = data[offset:offset + 60]
         size = int(header[48:58])
@@ -344,6 +371,9 @@ def _archive_defines_worker(path):
     return False
 
 
+def _archive_defines_worker(path):
+    return _archive_defines_function(path, 'rtostwin_freertos_worker_start')
+
 def inspect_artifact(path: Path) -> BuildManifest:
     path = Path(path).resolve()
     if path.is_dir():
@@ -366,7 +396,7 @@ def inspect_artifact(path: Path) -> BuildManifest:
             raise ManifestError('SDK version/ABI identity mismatch')
         config = _configuration(identity)
         if (identity['compiler']['version'] != '13.3.1' or
-                identity['configuration']['build']['profile'] not in ('minimal', 'disabled', 'trace')):
+                identity['configuration']['build']['profile'] not in ('minimal', 'disabled', 'trace', 'health')):
             raise ManifestError('Unsupported compiler/profile identity')
         tools = identity['build_tools']
         if set(tools) != {'compiler', 'cmake', 'ninja'} or tools['compiler'] != identity['compiler']:
@@ -387,6 +417,9 @@ def inspect_artifact(path: Path) -> BuildManifest:
             raise ManifestError('Missing required SDK package inputs/archive/header')
         if config.static_worker:
             _verify_worker_header_contract(path.parent, files, config)
+        if config.profile == 'health' or config.compiled_categories & 16:
+            _verify_health_header_contract(path.parent, files, config)
+            _verify_generated_header_v2(path.parent, config)
         for name, expected in files.items():
             member = _safe_member(path.parent, name)
             if not member.is_file() or digest_file(member) != expected:
@@ -398,9 +431,15 @@ def inspect_artifact(path: Path) -> BuildManifest:
                 _verify_archive(path.parent / name, config)
         worker_archive = path.parent / 'install/lib/librtostwin_freertos.a'
         has_worker = ('install/lib/librtostwin_freertos.a' in files and worker_archive.is_file() and
-                      _archive_defines_worker(worker_archive))
+                      _archive_defines_function(worker_archive, 'rtostwin_freertos_worker_start'))
         if bool(config.static_worker) != bool(has_worker):
             raise ManifestError('Worker implementation does not match configuration')
+        has_health = _archive_defines_function(path.parent / 'install/lib/librtostwin.a', 'rtostwin_health_configure')
+        if bool(config.compiled_categories & 16) != bool(has_health):
+            raise ManifestError('Health implementation does not match configuration')
+        if config.compiled_categories & 16 and config.rtos_kind == 'freertos':
+            if not worker_archive.is_file() or not _archive_defines_function(worker_archive, 'rtostwin_freertos_health_init'):
+                raise ManifestError('Missing FreeRTOS health implementation')
         inputs = json.loads((path.parent / 'inputs.json').read_text(encoding='utf-8'))
         if (inputs['configuration'] != identity['configuration'] or
                 digest_object(inputs['configuration']) != identity['config_digest'] or
@@ -431,7 +470,7 @@ def inspect_artifact(path: Path) -> BuildManifest:
                           not guard_declarations)
         for key in ('record_capacity', 'frame_bytes', 'compiled_categories', 'object_capacity', 'profile'):
             found = re.search(r'^#define RTOSTWIN_' + key.upper() + r'\s+(\d+)u?\s*$', header, re.MULTILINE)
-            expected = {'minimal': 0, 'disabled': 1, 'trace': 2}[config.profile] if key == 'profile' else getattr(config, key)
+            expected = {'minimal': 0, 'disabled': 1, 'trace': 2, 'health': 3}[config.profile] if key == 'profile' else getattr(config, key)
             if found is None and key in ('object_capacity', 'profile') and legacy_minimal:
                 continue
             if found is None or int(found[1]) != expected:

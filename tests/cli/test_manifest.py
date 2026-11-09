@@ -313,3 +313,18 @@ def test_minimal_malformed_guards_cannot_masquerade_as_legacy(tmp_path):
     path.write_text(json.dumps(data))
     with pytest.raises(ManifestError,match='header'):
         inspect_artifact(path)
+
+
+def test_health_canonical_contract_rejects_changed_header(tmp_path):
+    from types import SimpleNamespace
+    from rtostwin_cli.manifest import _verify_health_header_contract, ManifestError
+    root=Path(__file__).resolve().parents[2]
+    files={}
+    for src, dest in [('sdk/include/rtostwin/config.h','install/include/rtostwin/config.h'),
+                      ('sdk/include/rtostwin/health.h','install/include/rtostwin/health.h')]:
+        target=tmp_path / dest; target.parent.mkdir(parents=True,exist_ok=True)
+        target.write_text((root / src).read_text())
+        files[dest]='unused'
+    _verify_health_header_contract(tmp_path,files,SimpleNamespace(rtos_kind='none'))
+    (tmp_path / 'install/include/rtostwin/health.h').write_text('modified')
+    with pytest.raises(ManifestError): _verify_health_header_contract(tmp_path,files,SimpleNamespace(rtos_kind='none'))

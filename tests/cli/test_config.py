@@ -117,7 +117,7 @@ def test_profile_defaults_and_object_capacity(tmp_path, profile, categories):
     assert validate_config(config).ok
     assert config.normalized()['sdk']['object_capacity']==2
 
-@pytest.mark.parametrize('profile,sdk', [('minimal','record_capacity=17'),('trace','compiled_categories=16'),('health',''),('flight',''),('disabled','compiled_categories=1')])
+@pytest.mark.parametrize('profile,sdk', [('minimal','record_capacity=17'),('trace','compiled_categories=32'),('health','compiled_categories=32'),('flight',''),('disabled','compiled_categories=1')])
 def test_profile_invalid_combinations(tmp_path, profile, sdk):
     from rtostwin_cli.config import load_config, validate_config
     assert not validate_config(load_config(write_config(tmp_path,build=f'profile="{profile}"',sdk=sdk))).ok
@@ -129,3 +129,10 @@ def test_nonminimal_default_object_capacity_is_normalized(tmp_path, profile):
     config=load_config(write_config(tmp_path,build=f'profile="{profile}"'))
     assert config.object_capacity==32
     assert config.normalized()['sdk']['object_capacity']==32
+
+def test_health_profile_defaults_and_trace_opt_in(tmp_path):
+    from rtostwin_cli.config import load_config, validate_config
+    health=load_config(write_config(tmp_path, build='profile="health"'))
+    assert health.compiled_categories==16 and validate_config(health).ok
+    trace=load_config(write_config(tmp_path, build='profile="trace"', sdk='compiled_categories=31'))
+    assert validate_config(trace).ok

@@ -133,6 +133,14 @@ def build_sdk(config: ProjectConfig, output: Path) -> BuildManifest:
                            license_path.read_text(encoding='utf-8'))
         (output / 'NOTICE.txt').write_text('\n\n'.join(notices) + '\n', encoding='utf-8')
         resources = {'status': 'unmeasured', 'reason': 'No linked firmware/baseline ELF; archive size is not flash or RAM.'}
+        if config.compiled_categories & 16:
+            resources['health'] = {
+                'sdk_storage': 'fixed task/runtime caches and immutable health body; size depends on object capacity',
+                'adapter_storage': 'fixed known-task registry and scan state when FreeRTOS adapter is selected',
+                'caller_storage': 'source context and registered static task stacks remain caller-owned',
+                'retained_storage': 'none',
+                'compiler_frames': 'unmeasured; not runtime stack high-water evidence',
+            }
         if config.static_worker:
             resources['worker'] = {'control': 'compiled static singleton; linked size unmeasured',
                                    'caller_task_and_stack': 'caller-supplied; size depends on kernel configuration'}
