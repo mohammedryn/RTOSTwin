@@ -18,12 +18,14 @@ int main(void)
 {
     rtostwin_event_t event;
     rtostwin_stats_t stats;
+    uint32_t arg0=11u,arg1=22u;
     assert(sizeof(event) == 24u);
     assert(rtostwin_record(0x8001u,1u,2u) == RTOSTWIN_STATUS_NOT_READY);
     setup(1u);
     assert(rtostwin_record(0u,1u,2u) == RTOSTWIN_STATUS_INVALID);
     fake_time_value = UINT64_C(0x100000010);
-    assert(rtostwin_record(0x8001u,11u,22u) == RTOSTWIN_STATUS_OK);
+    RTOSTWIN_EVENT(0x8001u,arg0++,arg1++);
+    assert(arg0==12u && arg1==23u);
     assert(rtostwin_ring_peek(&event) == RTOSTWIN_STATUS_OK);
     assert(event.timestamp == fake_time_value && event.sequence == 0u);
     assert(event.id == 0x8001u && event.flags == 0u && event.arg0 == 11u && event.arg1 == 22u);

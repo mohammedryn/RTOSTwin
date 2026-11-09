@@ -1295,7 +1295,7 @@ Commit: `7d7a51eddcc4`
 
 ## 93. feat(sdk): expose bounded nonblocking application polling
 
-Commit: `pending: feat(sdk): expose bounded nonblocking application polling`
+Commit: `4fdcdfa0f27c`
 
 **Intent and problem:** Provide the public application-driven drain API without creating a mandatory RTOS task or waiting for transport completion.
 
@@ -1306,4 +1306,32 @@ Commit: `pending: feat(sdk): expose bounded nonblocking application polling`
 **Validation:** Initial poll regression failed because the public API was absent. All28native suites pass, including zero budget, record limit, unchanged BUSY retries, inline completion, reentrant calls/lifecycle and stopped draining. Full Python241passed/one Windows privilege skip; actual public-API recovery model14/14passes. Eight actual WSL ASan/UBSan suites pass. Worker/health/profile completion is not claimed.
 
 **References:** [Polling guide](docs/guides/polling.md); [Public API contract](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md); [Poll regression](tests/unit/test_poll.c).
+
+## 94. fix(sdk): preserve transport not-ready status
+
+Commit: `43a9f54ddf52`
+
+**Intent and problem:** Keep a legal backend rejection distinct from an idle queue in the public poll result.
+
+**What changed:** Report internally whether a send attempt occurred, preserve backend NOT_READY with zero submitted bytes and add first/repeated rejection plus exact retry coverage.
+
+**Design rationale and trade-offs:** The same status value can describe an empty queue or an unavailable backend; caller-visible success cannot replace a real refusal. An explicit attempted flag preserves that distinction without changing public status numbers or wire bytes.
+
+**Validation:** New rejection regression first failed against prior behavior and then passed; full child Python241passed/one skip, native28/28, legacy11/11, bridge79 and repository checks passed. Scoped re-review approved the Important correction; minor stop-comment wording is deferred.
+
+**References:** [Polling guide](docs/guides/polling.md); [Poll regression](tests/unit/test_poll.c); [Transfer contract](sdk/include/rtostwin/port.h).
+
+## 95. feat(sdk): add argument-eliding event instrumentation
+
+Commit: `pending: feat(sdk): add argument-eliding event instrumentation`
+
+**Intent and problem:** Let a translation unit omit instrumentation without evaluating any event argument or changing direct C call semantics.
+
+**What changed:** Add RTOSTWIN_EVENT and an explicit instrumentation-disable switch; test all three side-effecting arguments and otherwise undefined expressions being elided, plus enabled single evaluation and ordinary direct-call evaluation.
+
+**Design rationale and trade-offs:** The C preprocessor removes disabled instrumentation before expression evaluation. Ordinary function calls keep the language rules. This is a reusable instrumentation foundation; whole-library disabled/health/trace/flight profile selectors remain separate work.
+
+**Validation:** The native test initially could not compile because the macro was absent. All29native suites pass, including enabled/disabled expression behavior and the C++ API smoke. Full Python245passed/one Windows privilege skip, with real Arm resource consumers enabled, and repository preservation/link checks passed.
+
+**References:** [Profile foundation](docs/guides/profiles.md); [Argument evaluation regression](tests/unit/test_disabled.c); [PRD profile contract](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
 

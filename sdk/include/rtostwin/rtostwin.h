@@ -28,4 +28,15 @@ void rtostwin_get_stats(rtostwin_stats_t *out);
 #ifdef __cplusplus
 }
 #endif
+
+/* Per-translation-unit instrumentation switch; direct API arguments retain
+ * ordinary C/C++ evaluation. Full resource-profile selection is separate. */
+#ifndef RTOSTWIN_DISABLE_INSTRUMENTATION
+#define RTOSTWIN_DISABLE_INSTRUMENTATION 0
+#endif
+#if RTOSTWIN_DISABLE_INSTRUMENTATION
+#define RTOSTWIN_EVENT(id,arg0,arg1) ((void)0)
+#else
+#define RTOSTWIN_EVENT(id,arg0,arg1) ((void)rtostwin_record((id),(arg0),(arg1)))
+#endif
 #endif
