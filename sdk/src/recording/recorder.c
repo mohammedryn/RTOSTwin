@@ -1,17 +1,21 @@
 #include "ring.h"
 #include "event_ids.h"
 #include "core/internal.h"
+#include <rtostwin/events.h>
 
 static uint32_t s_sequence;
 static bool s_attempted;
-void rtostwin_recorder_reset(void) { s_sequence = 0u; s_attempted=false; rtostwin_ring_reset(); }
+#define RTOSTWIN_ISR_DEPTH_LIMIT 32u
+static uint16_t s_isr_stack[RTOSTWIN_ISR_DEPTH_LIMIT];
+static uint16_t s_isr_depth;
+void rtostwin_recorder_reset(void) { s_sequence = 0u; s_attempted=false; s_isr_depth=0u; rtostwin_ring_reset(); }
 bool rtostwin_recorder_last_sequence(uint32_t *out)
 {
     *out=s_sequence-1u;
     return s_attempted;
 }
 
-static rtostwin_status_t record(uint16_t id, uint32_t arg0, uint32_t arg1, uint16_t flags)
+static rtostwin_status_t record(uint16_t id, uint32_t arg0, uint32_t arg1, uint16_t flags, uint32_t category)
 {
     uint32_t saved;
     rtostwin_event_t event;
@@ -21,11 +25,11 @@ static rtostwin_status_t record(uint16_t id, uint32_t arg0, uint32_t arg1, uint1
         rtostwin_port_unlock(saved);
         return RTOSTWIN_STATUS_NOT_READY;
     }
-    if (id < RTOSTWIN_APPLICATION_EVENT_MIN) {
+    if (category == RTOSTWIN_CATEGORY_APPLICATION && id < RTOSTWIN_APPLICATION_EVENT_MIN) {
         rtostwin_port_unlock(saved);
         return RTOSTWIN_STATUS_INVALID;
     }
-    if ((rtostwin_core_categories() & RTOSTWIN_CATEGORY_APPLICATION) == 0u) {
+    if ((rtostwin_core_categories() & category) == 0u) {
         rtostwin_port_unlock(saved);
         return RTOSTWIN_STATUS_OK; /* Intentional filtering is not recorder loss. */
     }
@@ -47,9 +51,37 @@ static rtostwin_status_t record(uint16_t id, uint32_t arg0, uint32_t arg1, uint1
 
 rtostwin_status_t rtostwin_record(uint16_t id, uint32_t arg0, uint32_t arg1)
 {
-    return record(id, arg0, arg1, 0u);
+    return record(id, arg0, arg1, 0u, RTOSTWIN_CATEGORY_APPLICATION);
 }
 rtostwin_status_t rtostwin_record_isr(uint16_t id, uint32_t arg0, uint32_t arg1)
 {
-    return record(id, arg0, arg1, RTOSTWIN_EVENT_FLAG_ISR);
+    return record(id, arg0, arg1, RTOSTWIN_EVENT_FLAG_ISR, RTOSTWIN_CATEGORY_APPLICATION);
+}
+
+rtostwin_status_t rtostwin_isr_enter(uint16_t irq)
+{
+    uint32_t saved = rtostwin_port_lock();
+    rtostwin_status_t result;
+    if (!rtostwin_core_running()) result = RTOSTWIN_STATUS_NOT_READY;
+    else if (s_isr_depth == RTOSTWIN_ISR_DEPTH_LIMIT) result = RTOSTWIN_STATUS_FULL;
+    else {
+        s_isr_stack[s_isr_depth++] = irq;
+        result = record(0x2000u, irq, s_isr_depth, RTOSTWIN_EVENT_FLAG_ISR, RTOSTWIN_CATEGORY_ISR);
+    }
+    rtostwin_port_unlock(saved);
+    return result;
+}
+
+rtostwin_status_t rtostwin_isr_exit(uint16_t irq)
+{
+    uint32_t saved = rtostwin_port_lock();
+    rtostwin_status_t result;
+    if (!rtostwin_core_running()) result = RTOSTWIN_STATUS_NOT_READY;
+    else if (s_isr_depth == 0u || s_isr_stack[s_isr_depth - 1u] != irq) result = RTOSTWIN_STATUS_INVALID;
+    else {
+        result = record(0x2001u, irq, s_isr_depth, RTOSTWIN_EVENT_FLAG_ISR, RTOSTWIN_CATEGORY_ISR);
+        --s_isr_depth;
+    }
+    rtostwin_port_unlock(saved);
+    return result;
 }
