@@ -1,3 +1,14 @@
+foreach(panic_suite panic_crc panic_validate)
+  add_executable(rtostwin_${panic_suite} test_${panic_suite}.c
+    ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_crc.c)
+  if(panic_suite STREQUAL "panic_validate")
+    target_sources(rtostwin_${panic_suite} PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_validate.c)
+  endif()
+  target_include_directories(rtostwin_${panic_suite} PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src/panic)
+  target_compile_options(rtostwin_${panic_suite} PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+  add_test(NAME rtostwin_${panic_suite} COMMAND rtostwin_${panic_suite})
+endforeach()
+
 math(EXPR RTOSTWIN_HEALTH_OFF_TEST "${RTOSTWIN_COMPILED_CATEGORIES} & 16")
 if(NOT RTOSTWIN_PROFILE STREQUAL "flight")
   add_executable(rtostwin_flight_off test_flight_off.c)
