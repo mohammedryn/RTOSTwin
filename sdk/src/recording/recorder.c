@@ -8,7 +8,9 @@ static bool s_attempted;
 #define RTOSTWIN_ISR_DEPTH_LIMIT 32u
 static uint16_t s_isr_stack[RTOSTWIN_ISR_DEPTH_LIMIT];
 static uint16_t s_isr_depth;
-void rtostwin_recorder_reset(void) { s_sequence = 0u; s_attempted=false; s_isr_depth=0u; rtostwin_ring_reset(); }
+static uint32_t s_isr_overflow;
+static bool s_isr_overflow_saturated;
+void rtostwin_recorder_reset(void) { s_sequence = 0u; s_attempted=false; s_isr_depth=0u; s_isr_overflow=0u; s_isr_overflow_saturated=false; rtostwin_ring_reset(); }
 bool rtostwin_recorder_last_sequence(uint32_t *out)
 {
     *out=s_sequence-1u;
@@ -58,12 +60,26 @@ rtostwin_status_t rtostwin_record_isr(uint16_t id, uint32_t arg0, uint32_t arg1)
     return record(id, arg0, arg1, RTOSTWIN_EVENT_FLAG_ISR, RTOSTWIN_CATEGORY_APPLICATION);
 }
 
+static void isr_overflow_loss(void)
+{
+    if ((rtostwin_core_categories() & RTOSTWIN_CATEGORY_ISR) != 0u) {
+        ++s_sequence;
+        s_attempted = true;
+        rtostwin_stats_add(&rtostwin_stats.recorder_dropped, 1u);
+    }
+}
+
 rtostwin_status_t rtostwin_isr_enter(uint16_t irq)
 {
     uint32_t saved = rtostwin_port_lock();
     rtostwin_status_t result;
     if (!rtostwin_core_running()) result = RTOSTWIN_STATUS_NOT_READY;
-    else if (s_isr_depth == RTOSTWIN_ISR_DEPTH_LIMIT) result = RTOSTWIN_STATUS_FULL;
+    else if (s_isr_depth == RTOSTWIN_ISR_DEPTH_LIMIT || s_isr_overflow != 0u || s_isr_overflow_saturated) {
+        if (s_isr_overflow == UINT32_MAX) s_isr_overflow_saturated = true;
+        else ++s_isr_overflow;
+        isr_overflow_loss();
+        result = RTOSTWIN_STATUS_FULL;
+    }
     else {
         s_isr_stack[s_isr_depth++] = irq;
         result = record(0x2000u, irq, s_isr_depth, RTOSTWIN_EVENT_FLAG_ISR, RTOSTWIN_CATEGORY_ISR);
@@ -77,6 +93,11 @@ rtostwin_status_t rtostwin_isr_exit(uint16_t irq)
     uint32_t saved = rtostwin_port_lock();
     rtostwin_status_t result;
     if (!rtostwin_core_running()) result = RTOSTWIN_STATUS_NOT_READY;
+    else if (s_isr_overflow != 0u || s_isr_overflow_saturated) {
+        if (!s_isr_overflow_saturated) --s_isr_overflow;
+        isr_overflow_loss();
+        result = RTOSTWIN_STATUS_FULL;
+    }
     else if (s_isr_depth == 0u || s_isr_stack[s_isr_depth - 1u] != irq) result = RTOSTWIN_STATUS_INVALID;
     else {
         result = record(0x2001u, irq, s_isr_depth, RTOSTWIN_EVENT_FLAG_ISR, RTOSTWIN_CATEGORY_ISR);
