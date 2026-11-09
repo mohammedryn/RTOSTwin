@@ -105,7 +105,7 @@ def test_dependency_output_overlap_rejected_before_any_command_or_write(tmp_path
         build_sdk(config, output)
     assert set(tmp_path.rglob('*')) == before
 
-@pytest.mark.parametrize('profile,capacity', [('disabled',32),('trace',32),('trace',2),('health',2)])
+@pytest.mark.parametrize('profile,capacity', [('disabled',32),('trace',32),('trace',2),('health',2),('flight',2)])
 def test_actual_profile_build_and_inspect(tmp_path,profile,capacity):
     import os
     from rtostwin_cli.config import ProjectConfig
@@ -115,7 +115,7 @@ def test_actual_profile_build_and_inspect(tmp_path,profile,capacity):
     if not compiler.is_file(): pytest.skip('Pinned Arm compiler unavailable')
     root=Path(__file__).resolve().parents[2]
     config=ProjectConfig(path=tmp_path/'p.toml',name='fixture',source=root,cpu='cortex-m4',toolchain_bin=compiler.parent,
-                         profile=profile,compiled_categories={'disabled':0,'trace':15,'health':16}[profile],object_capacity=capacity)
+                         profile=profile,compiled_categories={'disabled':0,'trace':15,'health':16,'flight':1}[profile],object_capacity=capacity)
     result=build_sdk(config,tmp_path/'output')
     inspected=inspect_artifact(tmp_path/'output')
     assert result.data['identity']['configuration']==config.normalized()

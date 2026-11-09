@@ -2555,7 +2555,7 @@ Commit: `70587e44bc5d`
 
 ## 183. feat(flight): freeze and export triggered recorder windows
 
-Commit: `pending: feat(flight): freeze and export triggered recorder windows`
+Commit: `0b93be02239c`
 
 **Intent and problem:** Retain recent events, capture a bounded post-trigger window and export it without mutating the shared recorder snapshot or reusing owned frames.
 
@@ -2566,4 +2566,18 @@ Commit: `pending: feat(flight): freeze and export triggered recorder windows`
 **Validation:** Missing-profile and positive configuration RED cases recorded. Native flight3/3 with masks1/31, capacity1 health boundary, actual C-to-host5fixtures and7Arm producer links pass; WSL ASan/UBSan flight fixture passes. Independent review finding1/1 ADDRESSED with scoped spec/qualityPASS. Minimal46/46 and unchanged5358/4906flash968static resource checks passed; physical timing/stack/capture remains open.
 
 **References:** Approved A7-1; docs/design/flight-recording-contract.md; frozen v2 event0x4001/TRIGGER schema; sdk/src/recording and core transfer ownership. No external implementation copied.
+
+## 184. feat(cli): build and verify flight capture packages
+
+Commit: `pending: feat(cli): build and verify flight capture packages`
+
+**Intent and problem:** Expose the implemented flight bundle through existing offline CLI builds and prove its exported bytes through the common host path.
+
+**What changed:** Added flight configuration/fingerprint selection, strict known-category validation and actual package/consumer tests. Added raw C frozen and failed-export fixtures at54/128byte frames with mixed/evicted epochs and repeated captures. Rehashed missing/inactive headers and feature-off archive replacement are rejected.
+
+**Design rationale and trade-offs:** Archive profile identity, complete generated guards and real defined flight functions must agree. Old worker/health canonical variants remain deliberately accepted. Host fixtures verify actual C windows and loss/terminal order instead of only testing a parallel encoder. Raw old ticks retain unknown clock context.
+
+**Validation:** 78config/manifest/profile tests passed; actual profile build/replay22passed1Windows privilege skip, flight+worker17passed and health/flight worker+health Arm consumers2passed. Real C-to-host final5fixtures pass including failed last event with LOSS before terminal and no duplicate resend. These are software, not hardware, results.
+
+**References:** host/cli/src/rtostwin_cli/config.py and manifest canonicalV4; tests/integration/flight*; approved A3/A7 and frozen v2 schema.
 

@@ -100,7 +100,8 @@ def test_worker_symbol_text_without_defined_function_is_not_implementation(tmp_p
     assert not _archive_defines_worker(path)
 
 
-def test_health_worker_package_and_arm_consumer(tmp_path):
+@pytest.mark.parametrize('profile', ['health', 'flight'])
+def test_health_worker_package_and_arm_consumer(tmp_path, profile):
     import os
     from rtostwin_cli.build import build_sdk
     from rtostwin_cli.manifest import inspect_artifact
@@ -111,7 +112,7 @@ def test_health_worker_package_and_arm_consumer(tmp_path):
     text=(root/'examples/common/freertos/FreeRTOSConfig.h').read_text().replace('#ifndef RTOSTWIN_EXAMPLE_CPU_HZ', '#define RTOSTWIN_EXAMPLE_CPU_HZ 84000000\n#define RTOSTWIN_EXAMPLE_PRIO_BITS 4\n#ifndef RTOSTWIN_EXAMPLE_CPU_HZ')
     (config_dir/'FreeRTOSConfig.h').write_text(text)
     c=ProjectConfig(path=tmp_path/'p.toml',name='health',source=root,cpu='cortex-m4',float_abi='hard',fpu='fpv4-sp-d16',toolchain_bin=cc.parent,
-        profile='health',compiled_categories=16,static_worker=1,rtos_kind='freertos',rtos_version='11.1.0',kernel_path=kernel,
+        profile=profile,compiled_categories=16,static_worker=1,rtos_kind='freertos',rtos_version='11.1.0',kernel_path=kernel,
         port_dir=kernel/'portable/GCC/ARM_CM4F',config_dir=config_dir)
     package=tmp_path/'package'; build_sdk(c,package); assert inspect_artifact(package).data['identity']['config_fingerprint']==c.config_fingerprint
     source=tmp_path/'consumer.c'; source.write_text(r"""
