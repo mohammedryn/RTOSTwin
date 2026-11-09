@@ -5,9 +5,12 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "rtostwin-cli"
 version = "0.2.0"
-description = "Host-only minimal RTOSTwin SDK packaging tools"
+description = "RTOSTwin SDK packaging and binary capture tools"
 requires-python = ">=3.11"
 dependencies = []
+
+[project.optional-dependencies]
+capture = ["pyserial==3.5"]
 
 [project.scripts]
 rtostwin = "rtostwin_cli.cli:main"

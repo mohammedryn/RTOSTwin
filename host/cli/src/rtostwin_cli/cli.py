@@ -1,18 +1,19 @@
-"""Implemented A3 commands only; pending task commands have no success stubs."""
+"""SDK package commands and bounded raw capture; generation/reporting follow."""
 import argparse
 import json
 from pathlib import Path
 import sys
 
 from .build import BuildError, build_sdk
+from .capture import CaptureError, CaptureLimits, FileSource, capture_stream
 from .config import ConfigError, load_config, validate_config
 from .doctor import doctor
 from .manifest import ManifestError, inspect_artifact
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog='rtostwin', description='Build and inspect RTOSTwin SDK packages.',
-        epilog='Hardware configuration/generation and capture/report commands are not available in this version.')
+    parser = argparse.ArgumentParser(prog='rtostwin', description='Build SDK packages and capture binary telemetry.',
+        epilog='Hardware configuration/generation and reporting are not available in this version.')
     commands = parser.add_subparsers(dest='command', required=True)
     for name in ('validate', 'doctor', 'build'):
         command = commands.add_parser(name)
@@ -22,8 +23,42 @@ def main(argv=None):
         else:
             command.add_argument('--json', action='store_true')
     commands.add_parser('inspect').add_argument('--artifact', type=Path, required=True)
+    capture = commands.add_parser('capture', help='Retain raw bytes and diagnostics in a new directory')
+    source = capture.add_mutually_exclusive_group(required=True)
+    source.add_argument('--file', type=Path, help='Read an existing regular binary file')
+    source.add_argument('--stdin', action='store_true', help='Read a redirected binary file or pipe')
+    source.add_argument('--port', help='Serial device (or local loop:// diagnostic source)')
+    capture.add_argument('--output', type=Path, required=True, help='New capture directory; never overwritten')
+    capture.add_argument('--baud', type=int, help='Serial baud rate (default: 921600)')
+    capture.add_argument('--duration', type=float, default=10.0, help='Read duration limit in seconds (default: 10)')
+    capture.add_argument('--max-bytes', type=int, default=64*1024*1024)
+    capture.add_argument('--chunk-bytes', type=int, default=4096)
+    capture.add_argument('--max-frame-bytes', type=int, default=512, help='v2 decoder frame bound (default: 512)')
+    capture.add_argument('--validation', choices=('raw', 'v2'), default='v2')
     args = parser.parse_args(argv)
     try:
+        if args.command == 'capture':
+            limits = CaptureLimits(max_bytes=args.max_bytes, duration_seconds=args.duration,
+                                   chunk_bytes=args.chunk_bytes, max_frame_bytes=args.max_frame_bytes,
+                                   validation=args.validation)
+            if args.baud is not None and args.port is None:
+                raise CaptureError('--baud applies only to serial capture')
+            from .capture_sources import SerialSource, StdinSource
+            selected = (FileSource(args.file) if args.file is not None else
+                        StdinSource() if args.stdin else
+                        SerialSource(args.port, args.baud if args.baud is not None else 921600))
+            report = capture_stream(selected, args.output, limits)
+            summary = {key: report[key] for key in ('bytes_captured', 'decoded_frames', 'stop_reason',
+                                                    'completed', 'validation_complete')}
+            summary['report'] = str(args.output.absolute() / 'capture.json')
+            print(json.dumps(summary, sort_keys=True))
+            if report['stop_reason'] == 'interrupted':
+                return 130
+            if not report['completed']:
+                message = report['source_errors'][0]['message'] if report['source_errors'] else report['stop_reason']
+                print(f'rtostwin: incomplete capture: {message}; see {summary["report"]}', file=sys.stderr)
+                return 1
+            return 0
         if args.command == 'inspect':
             print(json.dumps(inspect_artifact(args.artifact).data, indent=2, sort_keys=True))
             return 0
@@ -44,7 +79,7 @@ def main(argv=None):
             for name, info in report.tools.items():
                 print(f'{name}: {info["path"]} ({info["version"]})')
         return 0 if report.ok else 1
-    except (ConfigError, BuildError, ManifestError, OSError) as exc:
+    except (ConfigError, BuildError, ManifestError, CaptureError, OSError) as exc:
         print(f'rtostwin: {exc}', file=sys.stderr)
         return 1
 

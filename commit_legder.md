@@ -2051,7 +2051,7 @@ Commit: `2fc46b838283`
 
 ## 147. feat(capture): add bounded stdin and serial sources
 
-Commit: `pending: feat(capture): add bounded stdin and serial sources`
+Commit: `f39a7527a5f5`
 
 **Intent and problem:** Read binary stdin and serial streams without leaving an idle reader behind or pulling in the metrics bridge.
 
@@ -2062,4 +2062,18 @@ Commit: `pending: feat(capture): add bounded stdin and serial sources`
 **Validation:** The source test initially failed on the missing module. Ten source tests pass, including actual Windows binary file/pipe data with Ctrl-Z and CRLF bytes, idle pipe timeout followed by a new consumer, EOF, no device open for existing output, serial settings and actual pyserial 3.5 loopback. Core plus CLI source suite passes 59 tests after integration. Independent scoped re-review passes; no physical serial device was opened.
 
 **References:** [Sources](host/cli/src/rtostwin_cli/capture_sources.py); [Source tests](tests/integration/test_capture_sources.py); [pySerial API](https://pyserial.readthedocs.io/en/latest/pyserial_api.html); [Microsoft pipe readiness API](https://learn.microsoft.com/windows/win32/api/namedpipeapi/nf-namedpipeapi-peeknamedpipe).
+
+## 148. feat(cli): expose bounded telemetry capture
+
+Commit: `pending: feat(cli): expose bounded telemetry capture`
+
+**Intent and problem:** Make file, stdin and serial capture available as a real CLI command with preserved partial evidence and clear termination results.
+
+**What changed:** Add mutually exclusive source options, new output directory, byte/time/chunk/frame bounds and raw/v2 validation. Declare optional pyserial 3.5 packaging, report source/output failures and interrupts, reject ignored baud settings and document platform-specific binary stdin and output semantics. Keep normal package commands usable without serial dependencies.
+
+**Design rationale and trade-offs:** The command validates limits before source selection and never rewrites an existing capture. Usage errors retain the project's argparse code 2; semantic/source/output failures use 1, help/completion 0, interruption 130. The earlier generic request-error wording was clarified rather than changing every parser. A filesystem failure can preserve a prefix without being able to save capture.json; the guide now states that limit.
+
+**Validation:** All six initial CLI cases failed because capture was absent. After implementation and review correction, 59 core/source/CLI cases pass, including subprocess binary and idle stdin, malformed/missing/conflicting arguments, help and failure exits. Standalone offline wheel capture passed from an unrelated directory, with no serial/scipy/numpy import for file input. Optional dependency is declared, and actual loopback passed. Scoped specification and quality re-review approve both findings. Hardware and full A6 backend gates remain open.
+
+**References:** [CLI command](host/cli/src/rtostwin_cli/cli.py); [Command regressions](tests/cli/test_capture_command.py); [Capture guide](docs/guides/capture.md); [Optional dependency](pyproject.toml).
 

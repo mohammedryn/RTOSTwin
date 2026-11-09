@@ -1,6 +1,7 @@
 # SDK command-line tools
 
-Python3.11+ is required. The CLI runtime uses only the standard library. Provision
+Python 3.11+ is required. Package, file and stdin commands use the standard library.
+Serial capture uses the optional pinned [capture extra](capture.md). Provision
 the versions in `host/cli/tooling.lock.json` explicitly. An isolated installation
 after provisioning can run without network access:
 
@@ -24,15 +25,21 @@ rtostwin inspect --artifact "build/my SDK/manifest.json"
 
 `validate` checks the strict versioned TOML schema and semantic choices. Unknown
 fields, invalid ranges, boolean integer values and incompatible CPU/FPU/ABI
-selections fail. This version supports the minimal profile and application
-category. Hardware selection, interactive configuration, generated bindings and
-capture/report commands are added separately; they are not success stubs.
+selections fail. Available profiles are disabled, minimal and trace; see the
+[profile limits](profiles.md). An optional static worker requires trace, FreeRTOS
+and explicit `sdk.static_worker = 1`; application code starts it with caller-owned
+task storage. Hardware selection, interactive configuration, generated bindings
+and full diagnostic reports remain planned.
+
+`capture` saves serial/file/stdin bytes and framing diagnostics to a new directory
+without a metrics bridge. See [capture commands and output fields](capture.md).
 
 `doctor` also checks actual provisioned compiler/build-tool versions and source
 provenance. Explicit FreeRTOS builds require version11.1.0, the exact clean pinned
 kernel checkout, actual port headers and an application-owned `FreeRTOSConfig.h`.
-The initial attachment validates configuration; selected event hooks arrive with
-the event adapter. Hardware accuracy, transport operation and timings remain
+Attachment validates configuration; event hooks require explicit application
+composition as described in the [FreeRTOS guide](freertos-integration.md).
+Hardware accuracy, transport operation and timings remain
 separate unavailable checks in the report.
 
 `build` requires an empty output directory and invokes CMake/Ninja using argument
