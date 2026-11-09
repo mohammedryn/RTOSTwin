@@ -21,7 +21,7 @@ def stream(request,tmp_path_factory):
     compiler=shutil.which("gcc") or "C:/MinGW/bin/gcc.exe"
     binary=tmp_path_factory.mktemp("actual producer")/"producer.exe"
     command=[compiler,"-std=c99","-Wall","-Wextra","-Werror","-UNDEBUG",
-             "-DRTOSTWIN_FRAME_BYTES="+str(request.param),
+             "-DRTOSTWIN_PROFILE=2", "-DRTOSTWIN_FRAME_BYTES="+str(request.param),
              "-I"+str(ROOT/"sdk/include"),"-I"+str(ROOT/"sdk/src"),"-I"+str(ROOT/"tests/unit")]
     command += [str(ROOT/"sdk/src"/name) for name in SOURCES]
     command += [str(ROOT/"tests/integration/stream_producer.c"),str(ROOT/"tests/unit/fakes/fake_port.c"),"-o",str(binary)]
@@ -100,7 +100,7 @@ def test_failed_epoch_session_with_ready_events_and_corrupt_reannouncement(tmp_p
     compiler=shutil.which("gcc") or "C:/MinGW/bin/gcc.exe"
     binary=tmp_path/"failure.exe"
     command=[compiler,"-std=c99","-Wall","-Wextra","-Werror","-UNDEBUG",
-             "-DRTOSTWIN_FRAME_BYTES=54", "-I"+str(ROOT/"sdk/include"),
+             "-DRTOSTWIN_PROFILE=2", "-DRTOSTWIN_FRAME_BYTES=54", "-I"+str(ROOT/"sdk/include"),
              "-I"+str(ROOT/"sdk/src"),"-I"+str(ROOT/"tests/unit")]
     command += [str(ROOT/"sdk/src"/name) for name in SOURCES]
     command += [str(ROOT/"tests/integration/stream_producer.c"),str(ROOT/"tests/unit/fakes/fake_port.c"),"-o",str(binary)]

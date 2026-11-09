@@ -1,6 +1,13 @@
 #ifndef RTOSTWIN_BUILD_CONFIG_H
 #define RTOSTWIN_BUILD_CONFIG_H
 
+#if defined(RTOSTWIN_PROFILE) && RTOSTWIN_PROFILE != @RTOSTWIN_PROFILE_ID@
+#error "Profile conflicts with the compiled SDK archive"
+#endif
+#ifndef RTOSTWIN_PROFILE
+#define RTOSTWIN_PROFILE @RTOSTWIN_PROFILE_ID@u
+#endif
+
 #if defined(RTOSTWIN_OBJECT_CAPACITY) && RTOSTWIN_OBJECT_CAPACITY != @RTOSTWIN_OBJECT_CAPACITY@
 #error "Object capacity conflicts with the compiled SDK archive"
 #endif

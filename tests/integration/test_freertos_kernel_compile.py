@@ -26,7 +26,7 @@ BINDINGS='''
 #define traceBLOCKING_ON_QUEUE_PEEK(q) RTOSTWIN_TRACE_QUEUE_BLOCK()
 '''
 
-@pytest.mark.parametrize("categories", [1, 2, 8, 31])
+@pytest.mark.parametrize("categories", [1, 2, 8, 15])
 def test_pinned_kernel_sources_compile_with_opted_in_hooks(tmp_path, categories):
     kernel=Path(os.environ.get('FREERTOS_KERNEL_PATH','D:/rtostwin-tools/FreeRTOS-Kernel-11.1.0'))
     cc=Path(os.environ.get('ARM_NONE_EABI_GCC','D:/rtostwin-tools/arm-13.3/extracted/arm-gnu-toolchain-13.3.rel1-mingw-w64-i686-arm-none-eabi/bin/arm-none-eabi-gcc.exe'))
@@ -35,7 +35,7 @@ def test_pinned_kernel_sources_compile_with_opted_in_hooks(tmp_path, categories)
     index=config.rfind('#endif')
     (tmp_path/'FreeRTOSConfig.h').write_text(config[:index]+BINDINGS+config[index:])
     command=[str(cc),'-std=c99','-Wall','-Wextra','-Werror','-mcpu=cortex-m4','-mthumb','-mfloat-abi=hard','-mfpu=fpv4-sp-d16',
-             '-DRTOSTWIN_EXAMPLE_CPU_HZ=84000000','-DRTOSTWIN_EXAMPLE_PRIO_BITS=4','-DRTOSTWIN_COMPILED_CATEGORIES='+str(categories),
+             '-DRTOSTWIN_EXAMPLE_CPU_HZ=84000000','-DRTOSTWIN_EXAMPLE_PRIO_BITS=4','-DRTOSTWIN_PROFILE=2','-DRTOSTWIN_COMPILED_CATEGORIES='+str(categories),
              '-I'+str(tmp_path),'-I'+str(ROOT/'sdk/include'),'-I'+str(ROOT/'sdk/adapters/freertos/include'),
              '-I'+str(kernel/'include'),'-I'+str(kernel/'portable/GCC/ARM_CM4F')]
     for source in ('tasks.c','queue.c'):
@@ -148,7 +148,7 @@ int main(void) {
     binary=tmp_path/'mixed.exe'
     names=['core/lifecycle.c','core/config.c','core/stats.c','core/clock.c','core/transfer.c',
            'recording/ring.c','recording/recorder.c','protocol/v2_encoder.c','protocol/v2_framer.c','protocol/metadata.c']
-    cmd=[compiler,'-std=c99','-Wall','-Wextra','-Werror','-DRTOSTWIN_COMPILED_CATEGORIES='+str(categories)]
+    cmd=[compiler,'-std=c99','-Wall','-Wextra','-Werror','-DRTOSTWIN_PROFILE=2','-DRTOSTWIN_COMPILED_CATEGORIES='+str(categories)]
     for path in ('sdk/include','sdk/src','sdk/adapters/freertos/include','sdk/adapters/freertos/src','tests/unit'):
         cmd+=['-I'+str(ROOT/path)]
     cmd += [str(ROOT/'sdk/src'/name) for name in names]

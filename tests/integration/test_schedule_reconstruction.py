@@ -105,7 +105,7 @@ def test_c_hooks_dictionary_and_events_reconstruct_end_to_end(tmp_path):
     binary=tmp_path/'event_producer.exe'
     sources=['core/lifecycle.c','core/config.c','core/stats.c','core/clock.c','core/transfer.c',
              'recording/ring.c','recording/recorder.c','protocol/v2_encoder.c','protocol/v2_framer.c','protocol/metadata.c']
-    cmd=[compiler,'-std=c99','-Wall','-Wextra','-Werror','-UNDEBUG','-DRTOSTWIN_COMPILED_CATEGORIES=31']
+    cmd=[compiler,'-std=c99','-Wall','-Wextra','-Werror','-UNDEBUG','-DRTOSTWIN_PROFILE=2','-DRTOSTWIN_COMPILED_CATEGORIES=15']
     for path in ('sdk/include','sdk/src','sdk/adapters/freertos/include','sdk/adapters/freertos/src','tests/unit'):
         cmd+=['-I'+str(ROOT/path)]
     cmd += [str(ROOT/'sdk/src'/name) for name in sources]
@@ -151,7 +151,7 @@ def test_c_pause_breaks_schedule_continuity_and_recovers(tmp_path):
     binary=tmp_path/'event_producer.exe'
     sources=['core/lifecycle.c','core/config.c','core/stats.c','core/clock.c','core/transfer.c',
              'recording/ring.c','recording/recorder.c','protocol/v2_encoder.c','protocol/v2_framer.c','protocol/metadata.c']
-    cmd=[compiler,'-std=c99','-Wall','-Wextra','-Werror','-UNDEBUG','-DRTOSTWIN_COMPILED_CATEGORIES=31']
+    cmd=[compiler,'-std=c99','-Wall','-Wextra','-Werror','-UNDEBUG','-DRTOSTWIN_PROFILE=2','-DRTOSTWIN_COMPILED_CATEGORIES=15']
     for path in ('sdk/include','sdk/src','sdk/adapters/freertos/include','sdk/adapters/freertos/src','tests/unit'):
         cmd+=['-I'+str(ROOT/path)]
     cmd += [str(ROOT/'sdk/src'/name) for name in sources]

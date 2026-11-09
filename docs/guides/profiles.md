@@ -1,20 +1,30 @@
 # Resource-profile implementation
 
-The current default core is the minimal application recorder: 16 logical event
-slots and two 128-byte transfer buffers, with no required task, health sampler,
-task dictionary or panic storage. Capacities are compile-time settings; changing
-them changes the configuration fingerprint and the linked resource cost.
+The CMake `RTOSTWIN_PROFILE` setting selects `minimal` (the default), `disabled`,
+or `trace`. The CLI uses the corresponding `[build] profile` setting. Health and
+flight are unavailable until their features are implemented; requests fail clearly.
+Minimal has exactly 16 event slots and two 128-byte buffers, accepts application
+category mask 0 or 1, and has no worker, health, dictionary or panic storage.
+Trace supports category bits 1, 2, 4 and 8 (default mask 15), configurable record
+and frame capacities, and `RTOSTWIN_OBJECT_CAPACITY` from 1 to 32 (default 32).
+Direct source compilation uses `-DRTOSTWIN_PROFILE=2` for trace and the same
+capacity/category defines in every translation unit. Installed headers reject
+conflicting defines. The fingerprint includes profile and object capacity; the
+default minimal fingerprint is unchanged.
 
-`RTOSTWIN_EVENT(id, arg0, arg1)` is the instrumentation macro. Define
-`RTOSTWIN_DISABLE_INSTRUMENTATION=1` before including the SDK header to omit it
-in a translation unit. None of its three arguments evaluate, including side
-effects. Direct calls to `rtostwin_record` retain ordinary C/C++ argument
-evaluation. A module can omit instrumentation while other modules keep the SDK
-active. The complete disabled-profile build selector is subsequent work.
+Disabled selects stateless stubs, without a port or kernel dependency. A valid
+`rtostwin_init` returns OK after configuration validation; `start` and `stop`
+return OK as no-ops. Invalid configuration still returns INVALID,
+CONFIG_MISMATCH or UNSUPPORTED as appropriate. Record, poll, ISR, identity,
+object-map and global clock requests return UNSUPPORTED (a null clock-info
+output is INVALID); poll counts and stats are zero, and tx completion is a no-op.
+The caller-owned clock32 utility remains functional. Disabled rejects the
+FreeRTOS adapter. It neither creates a task nor produces transport frames.
 
-The health, trace and flight profile bundles, optional worker and their complete
-CLI selectors remain in progress. Their features must be implemented and verified
-before a successful build advertises them. See [progress](../reports/portable-sdk-progress.md).
+`RTOSTWIN_EVENT(id, arg0, arg1)` omits all arguments in the disabled profile or
+when `RTOSTWIN_DISABLE_INSTRUMENTATION=1` is defined before inclusion. Direct
+function-call arguments retain ordinary C/C++ evaluation. Health, flight and the
+optional worker remain future work; these selectors make no hardware claim.
 
 Use the compile/link verifier after provisioning the pinned Arm compiler,
 CMake and Ninja:
@@ -23,12 +33,12 @@ CMake and Ninja:
 python tools/verify_profiles.py --toolchain-bin <Arm-toolchain-bin>
 ```
 
-It builds baseline, macro-disabled and default minimal consumers for M0+ and M4,
+It builds baseline, macro-disabled, disabled, configured trace and default minimal consumers for M0+ and M4,
 including the required runtime-library code, then reads actual ELF load/runtime
 sections and linker maps. Defaults enforce 6144 incremental flash bytes and 1024
 static/retained RAM bytes for this synthetic fixture; the two limits are explicit
 command-line options. Source hashes and compiler identity accompany each report.
-The macro-disabled case must retain zero SDK code/storage/symbols. Generated
+The macro-disabled case must retain zero SDK code/storage/symbols; disabled direct calls retain no SDK storage or port dependencies. Generated
 images/maps/report remain under `build/profile verification/`.
 
 The fixture is a compile/link model with a constant timestamp and synchronous

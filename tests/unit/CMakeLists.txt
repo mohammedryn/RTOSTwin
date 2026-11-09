@@ -149,13 +149,13 @@ endif()
 
 add_executable(rtostwin_object_exhaustion test_object_exhaustion.c ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c)
 target_include_directories(rtostwin_object_exhaustion PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src)
-target_compile_definitions(rtostwin_object_exhaustion PRIVATE RTOSTWIN_COMPILED_CATEGORIES=2 RTOSTWIN_OBJECT_TOKEN_GENERATION_MAX=2 RTOSTWIN_OBJECT_TRANSACTION_MAX=8)
+target_compile_definitions(rtostwin_object_exhaustion PRIVATE RTOSTWIN_PROFILE=2 RTOSTWIN_COMPILED_CATEGORIES=2 RTOSTWIN_OBJECT_TOKEN_GENERATION_MAX=2 RTOSTWIN_OBJECT_TRANSACTION_MAX=8)
 target_compile_options(rtostwin_object_exhaustion PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_object_exhaustion COMMAND rtostwin_object_exhaustion)
 
 add_executable(rtostwin_object_id_exhaustion test_object_id_exhaustion.c ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c)
 target_include_directories(rtostwin_object_id_exhaustion PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src)
-target_compile_definitions(rtostwin_object_id_exhaustion PRIVATE RTOSTWIN_COMPILED_CATEGORIES=2 RTOSTWIN_OBJECT_ID_MAX=2)
+target_compile_definitions(rtostwin_object_id_exhaustion PRIVATE RTOSTWIN_PROFILE=2 RTOSTWIN_COMPILED_CATEGORIES=2 RTOSTWIN_OBJECT_ID_MAX=2)
 target_compile_options(rtostwin_object_id_exhaustion PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_object_id_exhaustion COMMAND rtostwin_object_id_exhaustion)
 
@@ -174,6 +174,6 @@ add_test(NAME rtostwin_example_service COMMAND rtostwin_example_service)
 
 add_executable(rtostwin_object_capacity test_object_capacity.c ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src/objects.c)
 target_include_directories(rtostwin_object_capacity PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/sdk/adapters/freertos/src)
-target_compile_definitions(rtostwin_object_capacity PRIVATE RTOSTWIN_COMPILED_CATEGORIES=2 RTOSTWIN_OBJECT_CAPACITY=2)
+target_compile_definitions(rtostwin_object_capacity PRIVATE RTOSTWIN_PROFILE=2 RTOSTWIN_COMPILED_CATEGORIES=2 RTOSTWIN_OBJECT_CAPACITY=2)
 target_compile_options(rtostwin_object_capacity PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_object_capacity COMMAND rtostwin_object_capacity)

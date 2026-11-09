@@ -34,7 +34,7 @@ void rtostwin_get_stats(rtostwin_stats_t *out);
 #ifndef RTOSTWIN_DISABLE_INSTRUMENTATION
 #define RTOSTWIN_DISABLE_INSTRUMENTATION 0
 #endif
-#if RTOSTWIN_DISABLE_INSTRUMENTATION
+#if RTOSTWIN_DISABLE_INSTRUMENTATION || RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_DISABLED
 #define RTOSTWIN_EVENT(id,arg0,arg1) ((void)0)
 #else
 #define RTOSTWIN_EVENT(id,arg0,arg1) ((void)rtostwin_record((id),(arg0),(arg1)))

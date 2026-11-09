@@ -23,7 +23,7 @@ def sdk_package(tmp_path_factory):
     assert cmake and compiler, "CMake and native GCC are required"
     build, install = area / "sdk build", area / "sdk install"
     require_pass(run(cmake, "-S", ROOT, "-B", build, "-G", "Ninja", "-DBUILD_TESTING=OFF",
-                     "-DCMAKE_C_COMPILER=" + compiler, "-DRTOSTWIN_RECORD_CAPACITY=32"))
+                     "-DCMAKE_C_COMPILER=" + compiler, "-DRTOSTWIN_PROFILE=trace", "-DRTOSTWIN_RECORD_CAPACITY=32"))
     require_pass(run(cmake, "--build", build))
     require_pass(run(cmake, "--install", build, "--prefix", install))
     return cmake, area, install
@@ -96,7 +96,7 @@ def test_installed_archive_has_no_wall_clock_member_timestamps(sdk_package):
 
 def test_source_sdk_runs_through_the_same_target(sdk_package):
     cmake, build = configure_consumer(sdk_package, "source build", "-DRTOSTWIN_SOURCE_DIR=" + str(ROOT),
-                                      "-DRTOSTWIN_RECORD_CAPACITY=32", "-DCONSUMER_EXPECTED_CAPACITY=32")
+                                      "-DRTOSTWIN_PROFILE=trace", "-DRTOSTWIN_RECORD_CAPACITY=32", "-DCONSUMER_EXPECTED_CAPACITY=32")
     require_pass(run(cmake, "--build", build))
     executable = next(path for path in (build / "consumer", build / "consumer.exe") if path.is_file())
     require_pass(run(executable))
@@ -112,3 +112,26 @@ def test_modern_and_legacy_lifecycle_targets_cannot_mix(sdk_package):
     assert result.returncode != 0
     assert "RTOSTWIN_API" in result.stdout + result.stderr
 
+
+@pytest.mark.parametrize('macro,value,diagnostic', [('RTOSTWIN_PROFILE','0','Profile conflicts'),('RTOSTWIN_OBJECT_CAPACITY','2','Object capacity conflicts')])
+def test_installed_header_rejects_conflicting_selector(sdk_package,tmp_path,macro,value,diagnostic):
+    _,_,install=sdk_package
+    source=tmp_path/'probe.c'; source.write_text('#include <rtostwin/config.h>\n')
+    result=run(shutil.which('gcc'),'-I'+str(install/'include'),'-DRTOSTWIN_USE_BUILD_CONFIG=1',f'-D{macro}={value}','-c',source,'-o',tmp_path/'probe.o')
+    assert result.returncode != 0 and diagnostic in result.stderr
+
+@pytest.mark.parametrize('definitions', [('-DRTOSTWIN_PROFILE=0','-DRTOSTWIN_RECORD_CAPACITY=16','-DRTOSTWIN_COMPILED_CATEGORIES=1'),('-DRTOSTWIN_PROFILE=2','-DRTOSTWIN_RECORD_CAPACITY=32','-DRTOSTWIN_COMPILED_CATEGORIES=15','-DRTOSTWIN_OBJECT_CAPACITY=2')])
+def test_wrong_header_archive_fingerprint_fails_at_init(sdk_package,tmp_path,definitions):
+    _,_,install=sdk_package
+    source=tmp_path/'consumer.c'
+    source.write_text('''#include <rtostwin/rtostwin.h>
+#include <rtostwin/port.h>
+uint32_t rtostwin_port_lock(void){return 0;}
+void rtostwin_port_unlock(uint32_t x){(void)x;}
+uint64_t rtostwin_port_time_now(void){return 0;}
+rtostwin_status_t rtostwin_port_tx_start(const uint8_t *p,size_t n){(void)p;(void)n;return RTOSTWIN_STATUS_UNSUPPORTED;}
+int main(void){const rtostwin_config_t c=RTOSTWIN_CONFIG_INIT;return rtostwin_init(&c)==RTOSTWIN_STATUS_CONFIG_MISMATCH ? 0 : 1;}
+''')
+    exe=tmp_path/'consumer.exe'
+    require_pass(run(shutil.which('gcc'),'-std=c99','-I'+str(ROOT/'sdk/include'),*definitions,source,install/'lib/librtostwin.a','-o',exe))
+    require_pass(run(exe))
