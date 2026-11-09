@@ -72,3 +72,17 @@ def test_compiler_frame_estimates_do_not_claim_measured_stack(images):
     assert case["compiler_frames"]["rtostwin_protocol_prepare"]["bytes"]>0
     assert case["resources"]["incremental_caller_stack_bytes"] is None
     assert not images["report"]["runtime_stack_measured"]
+
+@pytest.mark.parametrize("bad", ["slots", "buffers", "dictionary", "worker", "health", "panic", "object"])
+def test_minimal_composition_rejects_linked_storage_regressions(images,bad):
+    module=sys.modules["tools.verify_profiles"]
+    symbols=subprocess.check_output([str(images["nm"]),"-S","--defined-only",str(images["minimal"])],text=True)
+    if bad == "slots":
+        symbols=symbols.replace("00000180 b rtostwin_event_storage", "00000168 b rtostwin_event_storage")
+    elif bad == "buffers":
+        symbols=symbols.replace("00000100 b rtostwin_frame_storage", "00000080 b rtostwin_frame_storage")
+    else:
+        symbols += "\n2000ffff 00000004 b rtostwin_"+bad+"_storage\n"
+    with pytest.raises(RuntimeError,match="Minimal"):
+        module._check_minimal_composition(symbols)
+

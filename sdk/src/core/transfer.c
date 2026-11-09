@@ -4,12 +4,13 @@
 
 typedef enum { FREE, BUILDING, READY, IN_FLIGHT } slot_state_t;
 typedef struct {
-    uint8_t bytes[RTOSTWIN_FRAME_BYTES];
     uint16_t length, records;
     slot_state_t state;
 } tx_slot_t;
 
 static tx_slot_t s_slots[2];
+/* Payload storage is separate from slot ownership metadata for footprint audits. */
+static uint8_t rtostwin_frame_storage[2][RTOSTWIN_FRAME_BYTES];
 static int s_owned = -1;
 static int s_building = -1;
 static unsigned s_next;
@@ -64,7 +65,7 @@ rtostwin_status_t rtostwin_transfer_begin(uint8_t **out, size_t *capacity)
     }
     s_building=(int)s_next;
     s_slots[s_next].state=BUILDING;
-    *out=s_slots[s_next].bytes;
+    *out=rtostwin_frame_storage[s_next];
     *capacity=RTOSTWIN_FRAME_BYTES;
     rtostwin_port_unlock(saved);
     return RTOSTWIN_STATUS_OK;
@@ -132,7 +133,7 @@ rtostwin_status_t rtostwin_transfer_send_bytes(uint16_t *accepted_bytes, bool *a
     s_owned = (int)index; /* Publish before backend call: completion can be inline. */
     rtostwin_port_unlock(saved);
     *attempted=true;
-    result = rtostwin_port_tx_start(s_slots[index].bytes, length);
+    result = rtostwin_port_tx_start(rtostwin_frame_storage[index], length);
     if(result==RTOSTWIN_STATUS_OK) *accepted_bytes=length;
     if (result != RTOSTWIN_STATUS_OK) {
         saved = rtostwin_port_lock();

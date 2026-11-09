@@ -49,6 +49,26 @@ def _compiler_frames(destination, symbols):
     return frames
 
 
+def _check_minimal_composition(symbols):
+    """Audit linked production storage and exclude optional component families."""
+    entries={}
+    for line in symbols.splitlines():
+        parts=line.split()
+        if len(parts)==4:
+            _,size,kind,name=parts
+            entries[name]=(int(size,16),kind)
+    expected={"rtostwin_event_storage":16*24, "rtostwin_epoch_storage":16*4,
+              "rtostwin_frame_storage":2*128}
+    for name,size in expected.items():
+        if entries.get(name)!=(size,"b"):
+            raise RuntimeError(f"Minimal linked storage {name} must be {size} bytes")
+    forbidden=("rtostwin_dictionary_", "rtostwin_freertos", "rtostwin_worker",
+               "rtostwin_health", "rtostwin_panic", "rtostwin_object_")
+    for name in entries:
+        if any(part in name.lower() for part in forbidden):
+            raise RuntimeError("Minimal image includes forbidden component: "+name)
+
+
 def verify(toolchain_bin, output, cpus=("cortex-m0plus","cortex-m4"), *, max_flash_bytes=6144, max_static_ram_bytes=1024):
     if any(type(limit) is not int or limit<=0 for limit in (max_flash_bytes,max_static_ram_bytes)):
         raise ValueError("Profile budgets must be positive integers")
@@ -85,10 +105,11 @@ def verify(toolchain_bin, output, cpus=("cortex-m0plus","cortex-m4"), *, max_fla
         for case in CASES[1:]:
             resource=asdict(measure_resources(images[case],images["baseline"],
                 map_path=images[case].with_suffix(".map"),baseline_map_path=images["baseline"].with_suffix(".map")))
-            symbols=_run([nm,"--defined-only",images[case]])
+            symbols=_run([nm,"-S","--defined-only",images[case]])
             if case=="macro-disabled" and ("rtostwin" in symbols.lower() or resource["incremental"]["flash_bytes"] or resource["incremental"]["static_and_retained_ram_bytes"]):
                 raise RuntimeError("Disabled instrumentation retained SDK code/storage")
             if case=="minimal":
+                _check_minimal_composition(symbols)
                 actual=resource["incremental"]
                 if actual["flash_bytes"]>max_flash_bytes:
                     raise RuntimeError(f"Minimal image exceeds configured flash budget: {actual['flash_bytes']} > {max_flash_bytes}")

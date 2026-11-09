@@ -2,8 +2,8 @@
 #include <rtostwin/config.h>
 #include <rtostwin/port.h>
 
-static rtostwin_event_t s_events[RTOSTWIN_RECORD_CAPACITY];
-static uint32_t s_epochs[RTOSTWIN_RECORD_CAPACITY];
+static rtostwin_event_t rtostwin_event_storage[RTOSTWIN_RECORD_CAPACITY];
+static uint32_t rtostwin_epoch_storage[RTOSTWIN_RECORD_CAPACITY];
 static uint16_t s_read, s_write, s_count;
 
 void rtostwin_ring_reset(void)
@@ -35,8 +35,8 @@ rtostwin_status_t rtostwin_ring_publish_epoch(const rtostwin_event_t *event, uin
         rtostwin_port_unlock(saved);
         return RTOSTWIN_STATUS_FULL;
     }
-    s_events[s_write] = *event;
-    s_epochs[s_write] = epoch;
+    rtostwin_event_storage[s_write] = *event;
+    rtostwin_epoch_storage[s_write] = epoch;
     if (++s_write == RTOSTWIN_RECORD_CAPACITY) s_write = 0u;
     s_count++; /* Publish only after the entire fixed-size slot is copied. */
     rtostwin_port_unlock(saved);
@@ -60,8 +60,8 @@ rtostwin_status_t rtostwin_ring_peek_epoch(uint16_t offset, rtostwin_event_t *ou
     }
     index = (uint32_t)s_read + offset;
     if (index >= RTOSTWIN_RECORD_CAPACITY) index -= RTOSTWIN_RECORD_CAPACITY;
-    *out = s_events[index];
-    *epoch = s_epochs[index];
+    *out = rtostwin_event_storage[index];
+    *epoch = rtostwin_epoch_storage[index];
     rtostwin_port_unlock(saved);
     return RTOSTWIN_STATUS_OK;
 }

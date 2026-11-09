@@ -20,12 +20,13 @@ static rtostwin_v2_loss_t s_loss_previous;
 #if (RTOSTWIN_COMPILED_CATEGORIES & 10u) != 0u
 static rtostwin_object_map_provider_t s_map_provider;
 static void *s_map_context;
-static uint8_t s_map[RTOSTWIN_OBJECT_MAP_MAX_BYTES], s_map_candidate[RTOSTWIN_OBJECT_MAP_MAX_BYTES];
+static uint8_t rtostwin_dictionary_storage[RTOSTWIN_OBJECT_MAP_MAX_BYTES], rtostwin_dictionary_candidate[RTOSTWIN_OBJECT_MAP_MAX_BYTES];
 static uint16_t s_map_length;
 static uint32_t s_map_transaction;
 static bool s_map_valid;
 #else
-static const uint8_t s_map[2]={0u,0u};
+static const uint8_t rtostwin_empty_map[2]={0u,0u};
+#define rtostwin_dictionary_storage rtostwin_empty_map
 #endif
 
 uint32_t rtostwin_protocol_generation(void) { return s_generation; }
@@ -91,15 +92,15 @@ static rtostwin_status_t map_snapshot(void)
     uint16_t length=2u;
     uint32_t transaction=1u;
     rtostwin_status_t result=RTOSTWIN_STATUS_OK;
-    s_map_candidate[0]=s_map_candidate[1]=0u;
+    rtostwin_dictionary_candidate[0]=rtostwin_dictionary_candidate[1]=0u;
     if(s_map_provider!=NULL)
-        result=s_map_provider(s_map_context,s_map_candidate,RTOSTWIN_OBJECT_MAP_MAX_BYTES,&length,&transaction);
+        result=s_map_provider(s_map_context,rtostwin_dictionary_candidate,RTOSTWIN_OBJECT_MAP_MAX_BYTES,&length,&transaction);
     if(result!=RTOSTWIN_STATUS_OK) return result;
-    if(length>RTOSTWIN_OBJECT_MAP_MAX_BYTES || transaction==0u || !map_valid(s_map_candidate,length)) return RTOSTWIN_STATUS_INVALID;
+    if(length>RTOSTWIN_OBJECT_MAP_MAX_BYTES || transaction==0u || !map_valid(rtostwin_dictionary_candidate,length)) return RTOSTWIN_STATUS_INVALID;
     if(s_map_valid && (transaction<s_map_transaction ||
-       (transaction==s_map_transaction && (length!=s_map_length || memcmp(s_map_candidate,s_map,length)!=0))))
+       (transaction==s_map_transaction && (length!=s_map_length || memcmp(rtostwin_dictionary_candidate,rtostwin_dictionary_storage,length)!=0))))
         return RTOSTWIN_STATUS_INVALID;
-    memcpy(s_map,s_map_candidate,length); s_map_length=length; s_map_transaction=transaction; s_map_valid=true;
+    memcpy(rtostwin_dictionary_storage,rtostwin_dictionary_candidate,length); s_map_length=length; s_map_transaction=transaction; s_map_valid=true;
     return RTOSTWIN_STATUS_OK;
 }
 
@@ -228,7 +229,7 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
         take=(size_t)total-offset; if(take>room) take=room;
         payload=rtostwin_v2_chunk(out+24u,capacity-26u,s_stage==BUILD ? 1u : 2u,
                                   s_stage==BUILD ? 1u : map_transaction,s_chunk,chunk_count,total,
-                                  (s_stage==BUILD ? s_build_body : s_map)+offset,take);
+                                  (s_stage==BUILD ? s_build_body : rtostwin_dictionary_storage)+offset,take);
     } else if(type==RTOSTWIN_V2_LOSS) payload=rtostwin_v2_loss(out+24u,capacity-26u,&loss);
     else {
         uint16_t limit=(uint16_t)((capacity-30u)/24u);
