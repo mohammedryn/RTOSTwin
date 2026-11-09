@@ -2065,7 +2065,7 @@ Commit: `f39a7527a5f5`
 
 ## 148. feat(cli): expose bounded telemetry capture
 
-Commit: `pending: feat(cli): expose bounded telemetry capture`
+Commit: `0315bcfff146`
 
 **Intent and problem:** Make file, stdin and serial capture available as a real CLI command with preserved partial evidence and clear termination results.
 
@@ -2076,4 +2076,18 @@ Commit: `pending: feat(cli): expose bounded telemetry capture`
 **Validation:** All six initial CLI cases failed because capture was absent. After implementation and review correction, 59 core/source/CLI cases pass, including subprocess binary and idle stdin, malformed/missing/conflicting arguments, help and failure exits. Standalone offline wheel capture passed from an unrelated directory, with no serial/scipy/numpy import for file input. Optional dependency is declared, and actual loopback passed. Scoped specification and quality re-review approve both findings. Hardware and full A6 backend gates remain open.
 
 **References:** [CLI command](host/cli/src/rtostwin_cli/cli.py); [Command regressions](tests/cli/test_capture_command.py); [Capture guide](docs/guides/capture.md); [Optional dependency](pyproject.toml).
+
+## 149. test(capture): replay actual producer output
+
+Commit: `pending: test(capture): replay actual producer output`
+
+**Intent and problem:** Verify that captured C-produced bytes retain their host meaning across file capture and fragmented replay.
+
+**What changed:** Feed the existing actual C service-model streams through FileSource/capture_stream, require exact raw equality and framing counts, then decode the saved prefix into the real session state with restored metadata and clock context.
+
+**Design rationale and trade-offs:** Golden byte tests and adapter mocks do not alone cross the C encoder, capture persistence and host recovery boundaries. Reusing the existing frame-54/frame-128 producer fixtures avoids duplicating their model and keeps hardware assumptions explicit.
+
+**Validation:** Both actual producer cases pass with reads of 37 and 43 bytes, zero framing diagnostics, exact raw bytes and recovered host baseline/clock. This is software/file evidence, not a physical UART capture or a 60-second hardware performance result.
+
+**References:** [Producer capture round trip](tests/integration/test_v2_recovery.py); [Producer model](tests/integration/stream_producer.c); [Capture output contract](docs/guides/capture.md).
 

@@ -39,6 +39,28 @@ def deliver(state, now, raw):
     assert result.accepted,result.issue
 
 
+def test_actual_producer_capture_round_trip(stream, tmp_path):
+    from rtostwin_cli.capture import CaptureLimits, FileSource, capture_stream
+
+    original = b''.join(raw for _, raw in stream)
+    source = tmp_path / 'producer.bin'
+    source.write_bytes(original)
+    output = tmp_path / 'capture'
+    report = capture_stream(FileSource(source), output, CaptureLimits(chunk_bytes=37))
+    assert report['completed'] and report['validation_complete']
+    assert report['decoded_frames'] == len(stream) and report['decode_errors'] == {}
+    assert (output / 'raw.bin').read_bytes() == original
+    now = [0.0]
+    state = SessionState(clock=lambda: now[0])
+    with (output / 'raw.bin').open('rb') as captured:
+        for frame in decode_stream(iter(lambda: captured.read(43), b'')):
+            assert frame.issue is None
+            now[0] += .00001
+            result = apply_frame(state, frame)
+            assert result.accepted, result.issue
+    assert state.baseline_current and state.clock_valid
+
+
 @pytest.mark.parametrize("join",[0.0007,0.2501,1.001,1.9999])
 def test_actual_periodic_replay_recovers_late_join_within_bound(stream,join):
     now=[join]
