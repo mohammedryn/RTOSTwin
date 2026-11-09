@@ -7,6 +7,7 @@
 #include "receiver.h"
 static rtostwin_spi_receiver_t peer;
 static unsigned depth, starts;
+static bool driver_success=true;
 static uint64_t tick;
 uint32_t rtostwin_app_lock(void) { return depth++; }
 void rtostwin_app_unlock(uint32_t saved) { assert(depth==saved+1); depth=saved; }
@@ -17,7 +18,7 @@ static void cs(void *p,bool on) { (void)p; assert(!depth); if(on) assert(rtostwi
 static rtostwin_status_t shift(void *p,const rtostwin_spi_segment_t seg[3],uint32_t token) {
  size_t i,j; (void)p; assert(!depth); ++starts;
  for(i=0;i<3;i++) for(j=0;j<seg[i].length;j++) rtostwin_spi_receiver_byte(&peer,seg[i].data[j]);
- assert(rtostwin_spi_complete(token,true)==RTOSTWIN_STATUS_OK); return RTOSTWIN_STATUS_OK;
+ assert(rtostwin_spi_complete(token,driver_success)==RTOSTWIN_STATUS_OK); return RTOSTWIN_STATUS_OK;
 }
 static void cancel(void *p,uint32_t token) { (void)p; (void)token; assert(0); }
 int main(void) {
@@ -39,5 +40,17 @@ int main(void) {
   assert(rtostwin_spi_receiver_complete(&peer,span.token,true)==RTOSTWIN_STATUS_OK);
  }
  rtostwin_get_stats(&stats); assert(stats.transport_failed_frames==0 && peer.accepted==1 && peer.exported==1 && depth==0);
+ /* Driver error is counted by the real core, even if the peer happened to see
+  * a complete frame before CS rose; the controller must not retry it. */
+ driver_success=false;
+ { const uint8_t bytes_to_send[] = { 0xaa, 0x56, 0x01, 0x02 };
+   unsigned before=starts;
+   assert(rtostwin_transfer_queue(bytes_to_send,sizeof(bytes_to_send),2)==RTOSTWIN_STATUS_OK);
+   assert(rtostwin_transfer_send()==RTOSTWIN_STATUS_OK);
+   for(j=0;j<5;j++) (void)rtostwin_spi_service();
+   rtostwin_get_stats(&stats);
+   assert(stats.transport_failed_frames==1 && stats.transport_failed_records==2);
+   assert(starts==before+1 && peer.accepted==2);
+ }
  return 0;
 }

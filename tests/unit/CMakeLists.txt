@@ -342,3 +342,8 @@ target_include_directories(rtostwin_spi_capture PRIVATE ${PROJECT_SOURCE_DIR}/sd
 target_compile_definitions(rtostwin_spi_capture PRIVATE RTOSTWIN_APPLICATION_HEADER="spi_bindings.example.h")
 target_compile_options(rtostwin_spi_capture PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_spi_capture COMMAND rtostwin_spi_capture)
+add_executable(rtostwin_spi_exhaustion test_spi_exhaustion.c ${PROJECT_SOURCE_DIR}/sdk/ports/spi/controller.c ${PROJECT_SOURCE_DIR}/sdk/ports/spi/wire.c)
+target_include_directories(rtostwin_spi_exhaustion PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include)
+target_compile_definitions(rtostwin_spi_exhaustion PRIVATE RTOSTWIN_SPI_TOKEN_MAX=1)
+target_compile_options(rtostwin_spi_exhaustion PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_spi_exhaustion COMMAND rtostwin_spi_exhaustion)
