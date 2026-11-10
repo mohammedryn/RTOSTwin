@@ -1,0 +1,15 @@
+{
+  "schema_version": 1,
+  "id": "ti_mspm0g3507",
+  "version": 1,
+  "device": "MSPM0G3507",
+  "package": "LQFP64",
+  "cpu": "cortex-m0plus",
+  "clocks": {"timer32": {"instance": "TIMG12", "divider": 8, "prescaler": 0, "width": 32, "max_input_hz": 80000000}},
+  "uart_dma": null,
+  "coverage": "Narrow TIMG12 counter configuration only. DWT and a physical telemetry TX backend are not selected. PA0 LED is application owned.",
+  "provenance": [
+    {"title": "MSPM0G350x datasheet Rev C", "section": "Timer instance table, page 70 (TIMG12 PD1, 32-bit), device overview and LQFP64 package", "url": "https://www.ti.com/lit/ds/symlink/mspm0g3507.pdf", "license": "TI document terms; factual constraints independently transcribed"},
+    {"title": "MSPM0 SDK 2.05.00.05", "commit": "8939ff5f42beb756ff42bdb2495ba9c0cfc3b8b8", "path": "source/ti/devices/msp/m0p/mspm0g350x.h", "sha256": "e8692c0b8b6c249a4da524a663c8a6e25eb03e25ffd05a3690ae63c058db3c98", "license": "BSD-3-Clause (device header notice)", "url": "https://github.com/TexasInstruments/mspm0-sdk"}
+  ]
+}

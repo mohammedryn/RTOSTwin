@@ -2947,7 +2947,7 @@ Commit: `eb88158002ec`
 
 ## 211. docs(panic): record reviewed retention integration and hardware gates
 
-Commit: `pending: docs(panic): record reviewed retention integration and hardware gates`
+Commit: `e704a146857d`
 
 **Intent and problem:** Make the integrated retained-fault feature and its limits traceable across all focused commits.
 
@@ -2958,4 +2958,18 @@ Commit: `pending: docs(panic): record reviewed retention integration and hardwar
 **Validation:** Root host-debug configure/build58/58CTest and repository394original/262immutable/95links passed. Reviewer independently checked actual C body against root host validation. Original review1P2 missing-public-API archive proof was fixed with9actual package/member regressions,18legacy feature checks and scopedPASS/PASS round1/5 1addressed0open. Actual isolated user-wheel import loads both profiles and still inspects preserved worker-v1 artifact47ad58167e77f4509b03a3824f6b7e14b270bd4c819104f0cef22126f7326338. No mixed-revision full suite is represented as the final root gate.
 
 **References:** docs/guides/panic-retention.md; docs/reports/portable-sdk-progress.md; private panic-report.md,panic-review.md,panic-fix1.diff; frozen docs/protocol/v2.md; pinned CMSIS/vendor sources recorded in dependencies.lock.json.
+
+## 212. feat(hardware): add cited narrow reference device profiles
+
+Commit: `pending: feat(hardware): add cited narrow reference device profiles`
+
+**Intent and problem:** Give hardware validation device-specific facts instead of inferring peripherals from a Cortex-M core name.
+
+**What changed:** Add version1 STM32F401RE/LQFP64 and MSPM0G3507/LQFP64 catalogs with cited document revisions/sections, pinned header hashes, licenses and explicit coverage. Describe one F401 USART2/PA2/AF7/DMA1S6C4 route and DWT; TI exposes TIMG12 with no guessed physical TX or DWT.
+
+**Design rationale and trade-offs:** A narrow reviewed subset is more defensible than an invented universal pin/DMA database. Clock rates and initialized state remain application assertions, and alternate silicon routes can be valid while outside this backend. Factual constraints are independently transcribed; vendor runtime source is not copied into these host catalogs.
+
+**Validation:** Hardware integration covering set125passed, including actual M4/M0+ extended and legacy package comparisons. Source headers match recorded SHA256 values; official ST DS10086Rev5/RM0368Rev6 and TI RevC timer facts were checked. Independent review and scoped fix review pass; no physical board operation is certified.
+
+**References:** Profile provenance URLs and pinned dependencies.lock.json revisions; docs/guides/hardware-schema.md; private hardware-review.md.
 
