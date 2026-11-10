@@ -182,9 +182,11 @@ def catalog_root():
 def load_profile(name, catalog=None):
     if name not in ('stm32f401re', 'ti_mspm0g3507'):
         raise HardwareError('target.profile: no reviewed profile; select custom with application bindings')
-    path = Path(catalog or catalog_root())/'profiles'/name/'profile.json'
     try:
-        if path.is_symlink(): raise ValueError('profile symlinks are unsupported')
+        from .paths import reject_links
+        reject_links(Path(__file__))
+        path = Path(catalog or catalog_root())/'profiles'/name/'profile.json'
+        reject_links(path)
         with path.open('rb') as source: data = source.read(65537)
         if len(data) > 65536: raise ValueError('profile exceeds 64 KiB')
         profile = json.loads(data)

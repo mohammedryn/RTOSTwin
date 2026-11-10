@@ -117,6 +117,11 @@ class ProjectConfig:
 
 
 def load_config(path: Path) -> ProjectConfig:
+    from .paths import reject_links
+    try:
+        reject_links(path)
+    except (ValueError, OSError) as exc:
+        raise ConfigError(str(exc)) from exc
     path = Path(path).resolve()
     try:
         with path.open('rb') as stream:
@@ -165,6 +170,11 @@ def load_config(path: Path) -> ProjectConfig:
 
     def resolve(value):
         return (path.parent / value).resolve() if value else None
+
+    try:
+        reject_links(path.parent / project.get('source', '.'))
+    except (ValueError, OSError) as exc:
+        raise ConfigError(str(exc)) from exc
 
     def executable(value):
         return str(resolve(value)) if ('/' in value or '\\' in value) else value

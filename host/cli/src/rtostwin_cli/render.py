@@ -3,6 +3,7 @@ from pathlib import Path
 from string import Template
 import hashlib
 from .hardware import catalog_root
+from .paths import reject_links
 
 
 def sha(data):
@@ -48,11 +49,12 @@ def render(config, model):
     definitions.append(f"rtostwin_status_t rtostwin_port_tx_start(const uint8_t *data, size_t length) {{ return {tx}(data, length); }}")
     if len(set(names)) != len(names) or any(n.startswith('rtostwin_') or n == 'main' for n in names):
         raise ValueError('callback names must be distinct and may not collide with SDK or generated names')
+    reject_links(Path(__file__))
     root = catalog_root()/'templates/application'
     templates = {}
     for name in ('hardware.h.tmpl', 'hardware.c.tmpl'):
         path = root/name
-        if path.is_symlink(): raise ValueError('template symlinks are unsupported')
+        reject_links(path)
         templates[name] = path.read_bytes()
     def fill(name, **values):
         return Template(templates[name].decode('utf-8')).substitute(**values).replace('\r\n', '\n').encode('utf-8')
@@ -61,7 +63,8 @@ def render(config, model):
     sources = {}
     for path in selected:
         src = config.source/path
-        if any(p.is_symlink() for p in (src, *src.parents)) or not src.is_file(): raise ValueError(f'missing or symlinked selected source: {path}')
+        reject_links(src)
+        if not src.is_file(): raise ValueError(f'missing selected source: {path}')
         data = src.read_bytes(); sources[path] = sha(data)
         files[Path(path).name] = data.replace(b'\r\n', b'\n')
     values = {'PROFILE': {'minimal':0,'disabled':1,'trace':2,'health':3,'flight':4}[config.profile],

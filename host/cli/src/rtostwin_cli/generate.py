@@ -9,6 +9,7 @@ import tempfile
 from .config import canonical_bytes, validate_config
 from .hardware import catalog_root, resolve_hardware
 from .render import render, sha
+from .paths import reject_links
 
 
 class GenerationError(ValueError):
@@ -25,8 +26,32 @@ def _overlap(a, b):
 
 
 def _no_links(path):
-    for p in (path, *path.parents):
-        if p.is_symlink(): raise GenerationError(f'symlink path unsupported: {p}')
+    try:
+        reject_links(path)
+    except (ValueError, OSError) as exc:
+        raise GenerationError(str(exc)) from exc
+
+
+def _reject_build_overlap(output):
+    # ProjectConfig has no build-output field. Recognize existing CMake/Ninja
+    # trees by their generated markers, both above and below an output.
+    markers = {'CMakeCache.txt', 'build.ninja', '.ninja_log'}
+    for directory in (output, *output.parents):
+        if any((directory/name).is_file() for name in markers):
+            raise GenerationError(f'output overlaps existing build tree: {directory}')
+    if not output.is_dir():
+        return
+    def fail(error):
+        raise error
+    for directory, children, files in os.walk(output, followlinks=False, onerror=fail):
+        if markers.intersection(files):
+            raise GenerationError(f'output overlaps existing build tree: {directory}')
+        # Do not traverse unrelated links or junctions in an existing output.
+        for name in children[:]:
+            try:
+                reject_links(Path(directory)/name)
+            except ValueError:
+                children.remove(name)
 
 
 def _previous(output):
@@ -34,7 +59,7 @@ def _previous(output):
     if not manifest.exists():
         if any(output.iterdir()): raise GenerationError('populated output lacks a generation manifest')
         return {}
-    if manifest.is_symlink(): raise GenerationError('symlink manifest unsupported')
+    _no_links(manifest)
     try:
         data = json.loads(manifest.read_text(encoding='utf-8'))
         if set(data) != {'schema_version','config_digest','profile_digest','template_hashes','source_hashes','source_notice','outputs'} or type(data['schema_version']) is not int or data['schema_version'] != 1:
@@ -50,7 +75,8 @@ def _previous(output):
                 type(digest) is not str or not re.fullmatch(r'[0-9a-f]{64}', digest)):
                 raise ValueError('invalid owned path or hash')
             p = output/name
-            if p.is_symlink() or not p.is_file() or sha(p.read_bytes()) != digest:
+            _no_links(p)
+            if not p.is_file() or sha(p.read_bytes()) != digest:
                 raise ValueError(f'missing or modified generated file: {name}')
         for key in ('config_digest','profile_digest'):
             if type(data[key]) is not str or not re.fullmatch(r'[0-9a-f]{64}',data[key]): raise ValueError('invalid digest')
@@ -81,9 +107,13 @@ def generate_bindings(config, output: Path) -> GenerationManifest:
     resolved = output.resolve()
     roots = [config.source, config.kernel_path, config.port_dir, config.config_dir, config.toolchain_bin]
     for root in roots:
-        if root is not None and _overlap(resolved, Path(root).resolve()): raise GenerationError('output overlaps source or dependency tree')
+        if root is not None:
+            _no_links(Path(root))
+            if _overlap(resolved, Path(root).resolve()): raise GenerationError('output overlaps source or dependency tree')
+    _no_links(config.path)
     if _overlap(resolved, config.path.resolve()): raise GenerationError('output overlaps configuration')
     if output.exists() and not output.is_dir(): raise GenerationError('output must be a directory')
+    _reject_build_overlap(output)
     try:
         files, templates, sources = render(config, model)
     except (OSError, ValueError) as exc:
@@ -97,7 +127,8 @@ def generate_bindings(config, output: Path) -> GenerationManifest:
     previous = _previous(output) if output.exists() else {}
     for name in files:
         target = output/name
-        if target.is_symlink() or (target.exists() and name not in previous and name != 'generation-manifest.json'):
+        _no_links(target)
+        if target.exists() and name not in previous and name != 'generation-manifest.json':
             raise GenerationError(f'output collision: {name}')
     # Stage all bytes before touching the existing output. Roll back all replaced
     # files on an ordinary write/rename exception; no unrelated paths are touched.

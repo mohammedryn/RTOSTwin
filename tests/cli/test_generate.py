@@ -141,3 +141,89 @@ def test_output_symlink_is_refused_before_writes(tmp_path, monkeypatch):
     with pytest.raises(GenerationError,match='symlink'):
         generate_bindings(config(tmp_path),out)
     assert not out.exists()
+
+def _junction(link, target):
+    import os, subprocess
+    if os.name != 'nt': pytest.skip('Windows junction regression')
+    result=subprocess.run(['cmd','/c','mklink','/J',str(link),str(target)],capture_output=True,text=True)
+    assert result.returncode == 0, result.stderr
+
+
+def test_windows_junction_output_is_rejected_without_writes(tmp_path):
+    from rtostwin_cli.generate import generate_bindings, GenerationError
+    target=tmp_path/'target'; target.mkdir(); junction=tmp_path/'junction'
+    _junction(junction,target)
+    assert not junction.is_symlink()
+    with pytest.raises(GenerationError, match='reparse|junction|symlink'):
+        generate_bindings(config(tmp_path),junction/'out')
+    assert list(target.iterdir()) == []
+
+
+def test_windows_junction_selected_source_is_rejected(tmp_path):
+    import shutil
+    from rtostwin_cli.generate import generate_bindings, GenerationError
+    source=tmp_path/'source'; (source/'sdk/ports/cortex_m').mkdir(parents=True)
+    shutil.copy2(ROOT/'sdk/ports/cortex_m/clock_dwt.c',source/'sdk/ports/cortex_m/clock_dwt.c')
+    (source/'sdk/ports/stm32f4').mkdir()
+    shutil.copy2(ROOT/'sdk/ports/stm32f4/uart_dma.c',source/'sdk/ports/stm32f4/uart_dma.c')
+    junction=tmp_path/'source-junction'; _junction(junction,source)
+    cfg=replace(config(tmp_path),source=junction,**reference_sections())
+    with pytest.raises(GenerationError, match='reparse|junction|symlink'):
+        generate_bindings(cfg,tmp_path/'out')
+    assert not (tmp_path/'out').exists()
+
+
+def test_windows_junction_template_is_rejected(tmp_path, monkeypatch):
+    import shutil
+    import rtostwin_cli.render as rendering
+    from rtostwin_cli.generate import generate_bindings, GenerationError
+    catalog=tmp_path/'catalog'; (catalog/'templates').mkdir(parents=True)
+    target=tmp_path/'templates'; shutil.copytree(ROOT/'hardware/templates/application',target)
+    _junction(catalog/'templates/application',target)
+    monkeypatch.setattr(rendering,'catalog_root',lambda:catalog)
+    with pytest.raises(GenerationError, match='reparse|junction|symlink'):
+        generate_bindings(config(tmp_path),tmp_path/'out')
+    assert not (tmp_path/'out').exists()
+
+
+def test_existing_cmake_build_tree_is_rejected_before_writes(tmp_path):
+    from rtostwin_cli.generate import generate_bindings, GenerationError
+    build=tmp_path/'build'; build.mkdir(); (build/'CMakeCache.txt').write_text('build marker')
+    with pytest.raises(GenerationError,match='build'):
+        generate_bindings(config(tmp_path),build/'generated')
+    assert sorted(p.name for p in build.iterdir()) == ['CMakeCache.txt']
+
+
+def test_config_source_junction_is_rejected_before_resolution(tmp_path):
+    from test_config import write_config
+    from rtostwin_cli.config import load_config, ConfigError
+    target=tmp_path/'source'; target.mkdir(); junction=tmp_path/'source-junction'; _junction(junction,target)
+    p=write_config(tmp_path); p.write_text(p.read_text().replace("source = '.'", "source = 'source-junction'"))
+    with pytest.raises(ConfigError,match='reparse|junction|symlink'):
+        load_config(p)
+
+def test_existing_nested_build_tree_is_rejected_on_regeneration(tmp_path):
+    from rtostwin_cli.generate import generate_bindings, GenerationError
+    out=tmp_path/'out'; cfg=config(tmp_path); generate_bindings(cfg,out)
+    build=out/'other'/'build'; build.mkdir(parents=True)
+    marker=build/'build.ninja'; marker.write_text('personal build')
+    before={p.relative_to(out):p.read_bytes() for p in out.rglob('*') if p.is_file()}
+    with pytest.raises(GenerationError,match='build'):
+        generate_bindings(cfg,out)
+    assert {p.relative_to(out):p.read_bytes() for p in out.rglob('*') if p.is_file()} == before
+
+def test_windows_junction_inside_selected_source_is_rejected(tmp_path):
+    import shutil
+    from rtostwin_cli.generate import generate_bindings, GenerationError
+    source=tmp_path/'source'; (source/'sdk/ports').mkdir(parents=True)
+    target=tmp_path/'clock'; target.mkdir()
+    shutil.copy2(ROOT/'sdk/ports/cortex_m/clock_dwt.c',target/'clock_dwt.c')
+    _junction(source/'sdk/ports/cortex_m',target)
+    (source/'sdk/ports/stm32f4').mkdir()
+    shutil.copy2(ROOT/'sdk/ports/stm32f4/uart_dma.c',source/'sdk/ports/stm32f4/uart_dma.c')
+    cfg=replace(config(tmp_path),source=source,**reference_sections())
+    before={p.name:p.read_bytes() for p in target.iterdir()}
+    with pytest.raises(GenerationError,match='reparse|junction|symlink'):
+        generate_bindings(cfg,tmp_path/'out')
+    assert not (tmp_path/'out').exists()
+    assert {p.name:p.read_bytes() for p in target.iterdir()} == before
