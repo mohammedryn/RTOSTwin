@@ -7,7 +7,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'host/cli/src'))
 def test_unsupported_commands_do_not_report_success(capsys):
     from rtostwin_cli.cli import main
     with pytest.raises(SystemExit) as caught:
-        main(['generate'])
+        main(['unsupported-command'])
     assert caught.value.code == 2
     assert 'invalid choice' in capsys.readouterr().err
 
