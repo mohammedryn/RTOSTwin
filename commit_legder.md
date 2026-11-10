@@ -2667,7 +2667,7 @@ Commit: `a83b3fcfcc1d`
 
 ## 191. feat(cli): render offline reports to exclusive new files
 
-Commit: `pending: feat(cli): render offline reports to exclusive new files`
+Commit: `413b1d8e038c`
 
 **Intent and problem:** Make raw capture evidence readable while protecting existing output and keeping missing context explicit.
 
@@ -2678,4 +2678,18 @@ Commit: `pending: feat(cli): render offline reports to exclusive new files`
 **Validation:** Report and command regressions in the 25-passing analysis suite verify deterministic text, preserved raw PC/LR, incomplete source messages, existing-file preservation and successful new output with spaces. Independent review and scoped provenance re-review passed. No network or GUI is required.
 
 **References:** A7-3 reporting contract; docs/protocol/v2.md validity bits and LOSS schema; Python os.link/fsync and tempfile primitives; private analysis-review.md.
+
+## 192. feat(cli): export independent clock domains for Perfetto
+
+Commit: `pending: feat(cli): export independent clock domains for Perfetto`
+
+**Intent and problem:** Allow existing captures to be inspected in Perfetto without inventing task durations or synchronization across device clock domains.
+
+**What changed:** Emit standard Chrome Trace Event JSON instants and process metadata. Rebase each session/epoch/frequency domain independently, start another domain on timestamp rollback, preserve exact raw ticks as strings and count omissions for unknown or unrepresentable timing.
+
+**Design rationale and trade-offs:** Basic instant observations have a narrower and defensible meaning than scheduler duration bars reconstructed across loss. Integer microseconds avoid JSON floating-point range errors, with explicit downward rounding and exact ticks retained. Ruling: cross-domain alignment remains unavailable; a shared visual zero is not physical simultaneity. Unsupported times are counted and remain accessible in decode output instead of being plotted at a fabricated position.
+
+**Validation:** The 25-passing analysis suite includes standard JSON serialization, all-instant mapping, missing-clock omission, rollback/epoch domain separation and integer-range omission. Independent core review found no Perfetto defect. The GUI importer has not been exercised or opened by this work.
+
+**References:** A7-3; https://perfetto.dev/docs/getting-started/other-formats ; https://perfetto.dev/docs/faq ; docs/guides/offline-analysis.md mapping. No Perfetto dependency or copied implementation is introduced.
 
