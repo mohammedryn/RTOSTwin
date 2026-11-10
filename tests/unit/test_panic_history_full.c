@@ -37,5 +37,9 @@ int main(void) {
  /* A corrupt selected generation is never emitted. */
  rtostwin_history_test_corrupt(44+40*6+5);
  memset(&slot,0,sizeof slot); assert(rtostwin_history_inline(id,42,9,&slot)==0);
+ assert(rtostwin_history_rearm(id,42)==RTOSTWIN_STATUS_OK);
+ e.sequence=1; e.id=0x8000; assert(rtostwin_history_publish(&e,9)==RTOSTWIN_STATUS_OK);
+ e.sequence=2; e.id=0x7000; assert(rtostwin_history_publish(&e,9)==RTOSTWIN_STATUS_INVALID);
+ assert(rtostwin_history_read(id,42,out,8,&count)!=RTOSTWIN_STATUS_OK);
  return 0;
 }

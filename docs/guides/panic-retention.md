@@ -57,10 +57,11 @@ application identity and compiled fingerprint before copying to caller-owned
 storage. Failure leaves output unchanged. It does not clear the slot; call
 `rtostwin_panic_clear` explicitly after preserving evidence. On a new boot, read
 old full history before `rtostwin_panic_history_rearm`; rearm starts a new
-history lifetime and is required after SDK ring initialization. Full history
+history lifetime and is required after SDK ring initialization. Rearm and full-history
+reads must be serialized with normal recording; rearm while recording is stopped. Full history
 read uses caller-owned bounded records with epoch and record schema. Each
 record and membership transaction has its own commit and CRC; interrupted or
-corrupt membership is unavailable. Sequence regression or wrap invalidates the
+corrupt membership is unavailable. A rejected mirror, sequence regression or wrap invalidates the
 history until rearmed. Inline PANIC history contains at most the newest four
 committed records, only if their epochs match the supplied nonzero panic epoch
 and all are representable in PANIC schema 1. Last-record-sequence validity is

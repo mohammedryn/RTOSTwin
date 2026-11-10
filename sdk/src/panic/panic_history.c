@@ -84,7 +84,10 @@ rtostwin_status_t rtostwin_history_rearm(const uint8_t id[20], uint32_t fp) {
 rtostwin_status_t rtostwin_history_publish(const rtostwin_event_t *e, uint32_t epoch) {
  uint32_t gen,count; volatile history_slot *s;
  if(!e || e->timestamp==UINT64_MAX || (e->flags & ~1u) ||
-    !event_legal(e->id,e->arg0,e->arg1,(RTOSTWIN_COMPILED_CATEGORIES & RTOSTWIN_CATEGORY_SCHEDULER)!=0)) return RTOSTWIN_STATUS_INVALID;
+    !event_legal(e->id,e->arg0,e->arg1,(RTOSTWIN_COMPILED_CATEGORIES & RTOSTWIN_CATEGORY_SCHEDULER)!=0)) {
+  if(armed) { word(&store.meta.commit,0); order(); armed=0; }
+  return RTOSTWIN_STATUS_INVALID;
+ }
  if(!armed || !meta_valid()) return RTOSTWIN_STATUS_NOT_READY;
  gen=get(store.meta.body+24); count=get(store.meta.body+28);
  if(count && !members_valid(gen,1)) return RTOSTWIN_STATUS_NOT_READY;
