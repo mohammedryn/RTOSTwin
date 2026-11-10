@@ -2737,7 +2737,7 @@ Commit: `0e61f7d16462`
 
 ## 196. docs(evidence): retain native diagnostic captures and assumptions
 
-Commit: `pending: docs(evidence): retain native diagnostic captures and assumptions`
+Commit: `160a98c52c8d`
 
 **Intent and problem:** Keep the reviewed before/after raw software evidence and its interpretation available independently of ignored build output.
 
@@ -2748,4 +2748,214 @@ Commit: `pending: docs(evidence): retain native diagnostic captures and assumpti
 **Validation:** The reviewed native runner completed into build/diagnostic-cases-20261110-reviewed. An independent receipt check confirmed all four raw hashes, application identities, frame/record continuity and completion/deadline arguments against the saved model values: contention4records before/after, interrupt-storm21before/3after. Dedicated review and scoped recipe fix passed; historical original evidence was untouched.
 
 **References:** examples/diagnostic_cases/README.md; evidence/portable-sdk/2026-11-10-native-diagnostics/receipt.json; A7-3 and R-1 physical acceptance; private diagnostic-review.md.
+
+## 197. test(sdk): add panic schema validation primitives
+
+Commit: `d1162221b804`
+
+**Intent and problem:** Freeze the retained-body integrity boundary before adding a fault writer.
+
+**What changed:** Add the private IEEE CRC32 and exact 256-byte schema validator, with independent CRC vectors, malformed-body checks and caller identity/fingerprint validation.
+
+**Design rationale and trade-offs:** A committed byte pattern is usable evidence only when its shape, reserved fields, identity and checksum agree. Keeping validation independent from capture lets recovery reject interrupted or stale records without invoking the fault path. These initial primitives were experimental until later source selection and public API integration.
+
+**Validation:** Initial CRC/validator targets passed2/2 after missing-implementation RED. Final reviewed series passes9focused retention targets and integrated host-debug58/58; no physical reset proof.
+
+**References:** Frozen docs/protocol/v2.md PANIC schema1; private panic-report.md and panic-review.md; standard IEEE CRC32 vector.
+
+## 198. feat(sdk): add retained panic slot publication primitive
+
+Commit: `13faf216969e`
+
+**Intent and problem:** Reject a fault record interrupted during replacement instead of exposing plausible partial evidence.
+
+**What changed:** Add volatile retained slot operations that invalidate the old commit marker, write body/CRC with ordering and publish the aligned COMT word last. Add interruption injection around publication writes.
+
+**Design rationale and trade-offs:** One slot cannot preserve both an old and a partially written new record. The chosen policy permits losing the old record but rejects uncertainty. CPU/compiler ordering is necessary; it does not prove cache persistence or RAM survival across a device reset. Single fault writer and no NMI reentry remain explicit preconditions.
+
+**Validation:** Publication interruption tests cover marker/body/CRC boundaries in the final9-target focused suite; independent retention review found no publication blocker. Integrated native58/58 passed.
+
+**References:** docs/protocol/v2.md commit/CRC rules; sdk/src/panic/panic_slot.c; docs/guides/panic-retention.md.
+
+## 199. feat(sdk): add experimental bounded panic capture
+
+Commit: `b3a47f7500b7`
+
+**Intent and problem:** Capture supported scalar and stacked fault context without the normal recorder service path.
+
+**What changed:** Add configure/capture/read/clear, trusted application firmware identity and RAM bounds, capability-gated frame access, validity bits and output-preserving recovery checks.
+
+**Design rationale and trade-offs:** Fault code cannot rely on a functioning RTOS, ordinary locks, time provider, transport or allocator. The writer stores directly into retained memory rather than allocating a256-byte automatic buffer. Unsupported or unsafe fields remain unavailable, and failed reads leave the caller's bytes unchanged. This checkpoint became usable only with subsequent platform, build and history integration.
+
+**Validation:** Basic/extended/bounds/stacking/lazy/context cases pass in the final focused suite; actual M0+/M4 compilation and later startup links pass. Review also produced a real C body accepted by the current host validator.
+
+**References:** A7-2 public API and frozen PANIC validity layout; private panic-report.md; docs/guides/panic-retention.md.
+
+## 200. build(sdk): reserve panic retention and emergency entry
+
+Commit: `6a5c902d5919`
+
+**Intent and problem:** Give retained evidence and exception entry explicit application-owned memory contracts.
+
+**What changed:** Reserve aligned NOLOAD panic/history sections in both reference linker scripts and provide optional assembly preserving original MSP/PSP/EXC_RETURN before switching to an application emergency stack.
+
+**Design rationale and trade-offs:** Ordinary BSS/data startup would erase evidence. Separate linker ranges make that boundary inspectable. The shim does not seize vectors or provision an emergency stack; applications must connect it and prove accessible stack/storage and reset-domain behavior. It cannot recover damage that prevents exception entry itself.
+
+**Validation:** Final pinned CMSIS/startup/entry suite10/10 verifies actual M0+/M4 compilation, assembly/disassembly and linked NOLOAD placement against startup ranges. No physical reset or stack-high-water measurement is inferred.
+
+**References:** examples/stm32f401re/firmware.ld; examples/ti_mspm0g3507/firmware.ld; pinned CMSIS/vendor startup references in dependencies.lock.json and panic-report.md.
+
+## 201. feat(sdk): add experimental committed history store
+
+Commit: `6461d117e780`
+
+**Intent and problem:** Keep fault evidence independent of the ordinary consuming event ring.
+
+**What changed:** Add separately allocated retained event slots with individual generation/CRC/commit and committed membership metadata. Add explicit rearm, validated read and interrupted-publication tests.
+
+**Design rationale and trade-offs:** Normal ring indices and a partially published event are unsafe recovery authorities. Independent slot and membership commits let the reader reject ambiguous overwrite state. Separate allocation is counted explicitly rather than claiming that already consumed streaming history still exists. The initial fixed-size experiment was parameterized in the next checkpoint.
+
+**Validation:** Membership corruption, interrupted overwrite and generation/sequence cases pass in the final9focused targets; independent review accepted the transaction model. Retained storage is separately reported, not folded into the minimal budget.
+
+**References:** A7-2 optional retained history; sdk/src/panic/panic_history.c; private panic-review.md membership analysis.
+
+## 202. feat(sdk): bound full retained history by configured capacity
+
+Commit: `01d6bfd82bdb`
+
+**Intent and problem:** Make full history capacity explicit and expose its separate storage cost.
+
+**What changed:** Parameterize retained slots1..65535, default to configured recorder capacity, and return caller-owned history records with their acquisition epoch and record-schema identity. Update linker layout and bounds tests.
+
+**Design rationale and trade-offs:** A fixed four-record experiment would not implement optional full retained history. The frozen PANIC body still holds at most four inline events, while full history is a separate allocation. The retained layout costs44+40*N bytes plus ordinary armed state; capacity is a real resource choice, not free buffering.
+
+**Validation:** Capacity/full-read tests pass; actual linked startup fixtures check NOLOAD section placement and configured sizes. Full normal-context reads remain linear and must be serialized with recording. No enabled-feature numerical budget is certified.
+
+**References:** Frozen PANIC inline limit versus A7-2 full-history requirement; public panic history record contract; docs/guides/panic-retention.md.
+
+## 203. feat(sdk): validate inline panic history conservatively
+
+Commit: `8ab2af88d42e`
+
+**Intent and problem:** Include only independently proven records that the frozen PANIC body can represent.
+
+**What changed:** Select at most the newest four committed members, require matching nonzero acquisition epoch and schema1-compatible event IDs, and leave last-attempt sequence unavailable.
+
+**Design rationale and trade-offs:** A committed history member does not establish the last attempted recorder sequence. Schema2-only events cannot be relabeled as schema1, and records from another clock epoch cannot inherit the panic context. Selected members have independent integrity; a corrupt older unselected member invalidates full history but does not erase valid evidence from the selected newest members.
+
+**Validation:** Epoch, schema-only ID and selected/nonselected corruption regressions pass in the focused9targets. Independent review accepted this bounded evidence policy without treating it as a complete timeline.
+
+**References:** docs/protocol/v2.md PANIC event validity and history fields; private panic-review.md; sdk/src/panic/panic_history.c.
+
+## 204. feat(sdk): integrate opt-in panic and retained history
+
+Commit: `7608653ae0c0`
+
+**Intent and problem:** Connect reviewed primitives to actual SDK source/profile selection and successful event publication.
+
+**What changed:** Add default-off panic/history selectors and fingerprint terms, stateless feature-off APIs, CMake selection, successful-ring mirror integration and lifecycle disarming/rearm rules.
+
+**Design rationale and trade-offs:** A parallel experimental source directory would not make a usable SDK feature. The real build must choose enabled implementation or zero-state stubs, reject incompatible profiles and distinguish ABI-affecting feature choices. Reading old history before explicit rearm preserves previous-boot evidence; new recording cannot silently overwrite it during ordinary initialization.
+
+**Validation:** Integrated host-debug58/58 passes, including feature-off, ring mirror and capture/history tests. Controlled minimal fixture remains5358/4906flash and968static; disabled macro consumer0SDKbytes. These are compile/link measurements, not runtime budgets.
+
+**References:** sdk/CMakeLists.txt; sdk/include/rtostwin/config.h; A5 profile boundaries; private panic-report.md.
+
+## 205. build(cli): identify and inspect opt-in panic packages
+
+Commit: `dafe5f0c4411`
+
+**Intent and problem:** Make panic/history feature selection visible and verifiable in SDK packages.
+
+**What changed:** Add strict CLI fields, matching C/Python fingerprints, CMake arguments, canonical generated-header V5, required public headers and enabled archive implementation checks while retaining frozen old contracts.
+
+**Design rationale and trade-offs:** A feature flag without package identity or inspection can pair incompatible application headers and libraries. Zero feature terms preserve legacy/minimal identities; enabled terms include the separate history capacity. The initial symbol predicate was later strengthened by the focused inspection fix after review.
+
+**Validation:** Actual M4 feature package and guard/fingerprint checks pass; legacy flight/worker inspection passed18/18 in the final correction. The preserved worker-v1 artifact47ad58167e77f4509b03a3824f6b7e14b270bd4c819104f0cef22126f7326338 remains accepted by the current installed CLI.
+
+**References:** host/cli/src/rtostwin_cli/{config,build,manifest}.py; tests/cli/test_panic_config.py; canonical contract versions recorded in panic-report.md.
+
+## 206. feat(sdk): add Cortex-M panic port and fault boundary checks
+
+Commit: `0d9dfcdfcb54`
+
+**Intent and problem:** Provide concrete capability-gated Cortex-M context binding and document integration obligations.
+
+**What changed:** Add CMSIS M0/M4 port source, public adapter declaration, no-M4-register behavior on M0, gated fault address registers and conservative extended/lazy-frame handling. Add boundary checks and the retention guide.
+
+**Design rationale and trade-offs:** A core family name is insufficient permission to read optional status or stacked floating-point state. The port deliberately declines uncertain context instead of forcing lazy state or fabricating zeros as valid evidence. Application-owned handlers, accessible memory and emergency-stack setup remain necessary.
+
+**Validation:** Pinned real device/CMSIS sources compile and link for M0+/M4; final entry/startup suite10/10 and native58/58 pass. Individual compiler frames are reported separately from unmeasured complete stack high-water.
+
+**References:** Pinned CMSIS5.9.0, ST2.6.10 and TI2.05.00.05 sources from dependencies.lock.json; sdk/ports/cortex_m/panic_core.c; docs/guides/panic-retention.md.
+
+## 207. perf(sdk): bound retained history publication work
+
+Commit: `9ab5bee5224c`
+
+**Intent and problem:** Keep optional history mirroring from scanning capacity-sized storage while the recorder mask is held.
+
+**What changed:** Validate committed metadata and one latest member during normal publication, calculate slot mapping in fixed32steps, and validate at most four members for fault inline recovery. Keep complete member validation in normal-context full read.
+
+**Design rationale and trade-offs:** A capacity-sized masked scan could delay application interrupts as history grew. Independent member integrity and committed generation membership allow constant work for publication and bounded fault selection without trusting corrupt selected slots. Full-history recovery still rejects any corrupt member. This is an algorithmic bound, not proof of a two-microsecond mask duration.
+
+**Validation:** Selected/nonselected corruption and complete-read distinctions pass in9focused targets; independent concurrency/transaction review approved the policy. Hardware latency, CPU and stack budgets remain open.
+
+**References:** User nonblocking/RTOS interference requirement; private panic-review.md; sdk/src/panic/panic_history.c.
+
+## 208. test(sdk): link panic retention with pinned startup code
+
+Commit: `92ff176372bd`
+
+**Intent and problem:** Check retention placement against real startup sources rather than only a synthetic linker script.
+
+**What changed:** Extend Arm integration fixtures with pinned STM32/TI startup objects, real capture/history code, emergency entry, NOLOAD addresses/sizes and compiler frame records.
+
+**Design rationale and trade-offs:** A section named noinit is not sufficient if the actual startup still clears or copies over it. Linked startup-range inspection establishes a narrower but useful static boundary. Synthetic application dispatch/SystemInit/main stubs remain explicit; the fixture cannot establish warm-reset RAM or cache behavior.
+
+**Validation:** Pinned entry/startup suite10/10 passed. Recorded individual compiler .su frames include96bytecoreport/40bytecapture and bounded inline/member frames; no complete runtime stack claim.
+
+**References:** tests/integration/test_panic_entry.py; dependencies.lock.json pinned startups; private panic-report.md compiler/link details.
+
+## 209. fix(sdk): invalidate retained history after rejected mirror
+
+Commit: `dd42d108b20d`
+
+**Intent and problem:** Prevent a failed mirror from leaving apparently current old membership armed.
+
+**What changed:** Invalidate membership and require explicit rearm when normal mirroring rejects an event, including sequence regression/wrap or exhausted generation state. Add the stale-state regression.
+
+**Design rationale and trade-offs:** Keeping the previous membership armed after rejecting a new recorder event could misrepresent the retention lifetime. Explicit invalidation sacrifices uncertain history rather than hiding the discontinuity. Recovery exposes unavailable state instead of a plausible continuation.
+
+**Validation:** The rejected-mirror regression and final focused9targets pass; integrated native58/58 passed. Actual C body compatibility was independently checked against current host validation.
+
+**References:** sdk/src/recording/ring.c mirror boundary; sdk/src/panic/panic_history.c; private panic-review.md.
+
+## 210. fix(cli): verify complete panic package implementation
+
+Commit: `eb88158002ec`
+
+**Intent and problem:** Reject an enabled package whose archive no longer contains its advertised public implementation.
+
+**What changed:** Require defined global public configure/capture/read/clear plus selected CRC/validation/slot functions; history-enabled packages also require public history wrappers and implementation functions. Add real archive-member deletion and artifact-rehash tests.
+
+**Design rationale and trade-offs:** The earlier internal slot symbol survived removal of panic.c, so inspection could pass a package that consumers could not link. Requiring the complete selected public/support surface is the appropriate packaging check. Symbol presence does not authenticate code or prove its behavior, and frozen feature-off inspection remains unchanged.
+
+**Validation:** Review reproduced the defect with an actual M4 archive. RED3failures/5passes becameGREEN9/9 across five removed members and a panic-only package; existing flight/worker18/18passed. Scoped independent review round1/5:1addressed0open, specPASS/qualityPASS. All36donor paths byte-match rootHEADafter replay.
+
+**References:** Private panic-review.md R1 and panic-fix1.diff; tests/cli/test_panic_config.py; host/cli/src/rtostwin_cli/manifest.py.
+
+## 211. docs(panic): record reviewed retention integration and hardware gates
+
+Commit: `pending: docs(panic): record reviewed retention integration and hardware gates`
+
+**Intent and problem:** Make the integrated retained-fault feature and its limits traceable across all focused commits.
+
+**What changed:** Backfill14detailed commit explanations with root references, intent, code changes, engineering tradeoffs, covering evidence and primary references. Update the progress table and integration checkpoint without closing hardware gates.
+
+**Design rationale and trade-offs:** The public capture/read/clear API is useful normal application evidence retrieval, but no automatic transport exporter is promised. Ruling: this is the agreed A7-2 software boundary; normal-context export diagnostics belong to A7-3 and warm-reset/watchdog behavior remains R-1/A7 hardware evidence. During integration a Windows line-ending interruption skipped the packaging checkpoint; source comparison caught it, the exact four-file commit was restored, and all36reviewed donor paths now match without rewriting history or losing the saved hardware draft.
+
+**Validation:** Root host-debug configure/build58/58CTest and repository394original/262immutable/95links passed. Reviewer independently checked actual C body against root host validation. Original review1P2 missing-public-API archive proof was fixed with9actual package/member regressions,18legacy feature checks and scopedPASS/PASS round1/5 1addressed0open. Actual isolated user-wheel import loads both profiles and still inspects preserved worker-v1 artifact47ad58167e77f4509b03a3824f6b7e14b270bd4c819104f0cef22126f7326338. No mixed-revision full suite is represented as the final root gate.
+
+**References:** docs/guides/panic-retention.md; docs/reports/portable-sdk-progress.md; private panic-report.md,panic-review.md,panic-fix1.diff; frozen docs/protocol/v2.md; pinned CMSIS/vendor sources recorded in dependencies.lock.json.
 
