@@ -6,9 +6,10 @@ available in trace, health and flight profiles and default off. For example, set
 `sdk.retain_history = 1` and optionally `sdk.retain_history_capacity = 16` for
 history. The capacity defaults to the recorder capacity and may be 1..65535.
 History costs `44 + 40 * capacity` retained bytes plus ordinary runtime state;
-the panic slot costs another 256 retained bytes. Publication validates existing
-history and computes checksums while the recorder lock is held. Its work grows
-with capacity; no interrupt-mask, CPU, stack or throughput budget is certified.
+the panic slot costs another 256 retained bytes. Publication validates the committed metadata and latest member, then computes
+checksums while the recorder lock is held. Fault capture validates at most four
+selected members; normal full-history reads validate every member. No
+interrupt-mask, CPU, stack or throughput budget is certified.
 
 The application owns its exception vectors, emergency stack, reset policy and
 retained RAM. Nothing installs a fault handler. The optional `panic_entry.S`

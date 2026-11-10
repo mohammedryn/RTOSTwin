@@ -53,10 +53,10 @@ static int event_legal(uint32_t ident, uint32_t arg0, uint32_t arg1, int schema2
    ident==0x3010 || ident==0x3011 || (ident>=0x4000 && ident<=0x4002);
  return allowed && ((ident!=0x2000 && ident!=0x2001) || (arg0<=65535 && arg1!=0));
 }
-static int members_valid(void) {
- uint32_t gen=get(store.meta.body+24), count=get(store.meta.body+28), i, previous=0;
+static int members_valid(uint32_t first, uint32_t count) {
+ uint32_t i, previous=0;
  for(i=0;i<count;i++) {
-  uint32_t g=gen-count+1+i; const volatile history_slot *s=&store.slots[slot_index(g)];
+  uint32_t g=first+i; const volatile history_slot *s=&store.slots[slot_index(g)];
   uint32_t seq=get(s->body+16);
   uint32_t flags=(uint32_t)s->body[22] | (uint32_t)s->body[23]<<8;
   int unknown_time=1; unsigned j;
@@ -85,8 +85,9 @@ rtostwin_status_t rtostwin_history_publish(const rtostwin_event_t *e, uint32_t e
  uint32_t gen,count; volatile history_slot *s;
  if(!e || e->timestamp==UINT64_MAX || (e->flags & ~1u) ||
     !event_legal(e->id,e->arg0,e->arg1,(RTOSTWIN_COMPILED_CATEGORIES & RTOSTWIN_CATEGORY_SCHEDULER)!=0)) return RTOSTWIN_STATUS_INVALID;
- if(!armed || !meta_valid() || !members_valid()) return RTOSTWIN_STATUS_NOT_READY;
+ if(!armed || !meta_valid()) return RTOSTWIN_STATUS_NOT_READY;
  gen=get(store.meta.body+24); count=get(store.meta.body+28);
+ if(count && !members_valid(gen,1)) return RTOSTWIN_STATUS_NOT_READY;
  if(gen==UINT32_MAX || (count && e->sequence<=get(store.slots[slot_index(gen)].body+16))) {
    word(&store.meta.commit,0); order(); return RTOSTWIN_STATUS_FULL;
  }
@@ -105,8 +106,9 @@ rtostwin_status_t rtostwin_history_read(const uint8_t id[20], uint32_t fp, rtost
  if(!id || !out || !out_count) return RTOSTWIN_STATUS_INVALID;
  for(j=0;j<20;j++) { known |= id[j]; if(id[j]!=store.meta.body[j]) return RTOSTWIN_STATUS_CONFIG_MISMATCH; }
  if(!known || get(store.meta.body+20)!=fp) return RTOSTWIN_STATUS_CONFIG_MISMATCH;
- if(!meta_valid() || !members_valid()) return RTOSTWIN_STATUS_NOT_READY;
+ if(!meta_valid()) return RTOSTWIN_STATUS_NOT_READY;
  gen=get(store.meta.body+24); count=get(store.meta.body+28);
+ if(count && !members_valid(gen-count+1,count)) return RTOSTWIN_STATUS_NOT_READY;
  if(capacity<count) return RTOSTWIN_STATUS_FULL;
  for(i=0;i<count;i++) {
   uint32_t g=gen-count+1+i; const volatile uint8_t *p=store.slots[slot_index(g)].body; uint64_t t;
@@ -122,11 +124,12 @@ rtostwin_status_t rtostwin_history_read(const uint8_t id[20], uint32_t fp, rtost
 }
 unsigned rtostwin_history_inline(const uint8_t id[20], uint32_t fp, uint32_t epoch, volatile rtostwin_panic_slot_t *out) {
  uint32_t gen,count,first,i; unsigned j;
- if(!armed || !id || !out || !epoch || !meta_valid() || !members_valid() || get(store.meta.body+20)!=fp) return 0;
+ if(!armed || !id || !out || !epoch || !meta_valid() || get(store.meta.body+20)!=fp) return 0;
  for(j=0;j<20;j++) if(id[j]!=store.meta.body[j]) return 0;
  gen=get(store.meta.body+24); count=get(store.meta.body+28); if(!count) return 0;
  if(count>4) count=4;
  first=gen-count+1;
+ if(!members_valid(first,count)) return 0;
  for(i=0;i<count;i++) {
   const volatile uint8_t *p=store.slots[slot_index(first+i)].body;
   uint32_t ident=(uint32_t)p[20] | (uint32_t)p[21]<<8;
