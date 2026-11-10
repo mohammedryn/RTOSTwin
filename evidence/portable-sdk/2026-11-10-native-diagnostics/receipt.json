@@ -1,0 +1,131 @@
+{
+  "application_firmware_id": "cf3c29de487b16df8e8e9a1dc2f01af0b8f4bfcc",
+  "cases": {
+    "contention-after": {
+      "model": {
+        "blocked_ticks": 200,
+        "configuration_fingerprint": 1707511454,
+        "deadline_missed": false,
+        "deadline_ticks": 2000,
+        "finished_ticks": 500,
+        "interrupt_count": 0
+      },
+      "raw": "contention-after.bin",
+      "raw_sha256": "bf45c8ab038b7d82779c00e33da01102a63c2ef4691adb1bcffa03d45c6a5220",
+      "time_source": "assigned logical microseconds"
+    },
+    "contention-before": {
+      "model": {
+        "blocked_ticks": 7900,
+        "configuration_fingerprint": 1707511454,
+        "deadline_missed": true,
+        "deadline_ticks": 2000,
+        "finished_ticks": 8200,
+        "interrupt_count": 0
+      },
+      "raw": "contention-before.bin",
+      "raw_sha256": "c386798206b01b0f52877953496533322976e0ecedf380d0aa94ea935d56209a",
+      "time_source": "assigned logical microseconds"
+    },
+    "interrupt_storm-after": {
+      "model": {
+        "blocked_ticks": 0,
+        "configuration_fingerprint": 1707511454,
+        "deadline_missed": false,
+        "deadline_ticks": 500,
+        "finished_ticks": 280,
+        "interrupt_count": 1
+      },
+      "raw": "interrupt_storm-after.bin",
+      "raw_sha256": "c5bd5d3374cd70d2a1a9c351c098f77fa28d24b533ab3c1e43ae7830ee5dd588",
+      "time_source": "assigned logical microseconds"
+    },
+    "interrupt_storm-before": {
+      "model": {
+        "blocked_ticks": 0,
+        "configuration_fingerprint": 1707511454,
+        "deadline_missed": true,
+        "deadline_ticks": 500,
+        "finished_ticks": 1000,
+        "interrupt_count": 10
+      },
+      "raw": "interrupt_storm-before.bin",
+      "raw_sha256": "a6b189a7aedc3f539c191419e6ef15cdc9fbbbe994d4013881ad95c867708cbb",
+      "time_source": "assigned logical microseconds"
+    }
+  },
+  "compiler_driver_sha256": "a20b2286ddee05f01aa5d8f0933826c4cc3dfd04f28aae7d04901565cb5783cb",
+  "compiler_driver_version": "gcc.exe (MinGW.org GCC-6.3.0-1) 6.3.0",
+  "compiler_flags": [
+    "-std=c99",
+    "-Wall",
+    "-Wextra",
+    "-Werror",
+    "-UNDEBUG"
+  ],
+  "defines": [
+    "RTOSTWIN_PROFILE=2",
+    "RTOSTWIN_RECORD_CAPACITY=64",
+    "RTOSTWIN_COMPILED_CATEGORIES=5"
+  ],
+  "hardware_release_gate_complete": false,
+  "kind": "native logical model with actual SDK producer bytes",
+  "limitations": [
+    "Logical ticks are assigned, not measured CPU or RTOS execution.",
+    "Compiler subprocesses, system headers and environment are not fully identified.",
+    "The application ID describes the declared source/config/compiler recipe; no linked MCU ELF or authenticity claim.",
+    "Fault/watchdog and physical before/after timing evidence remain open."
+  ],
+  "physical_measurement": false,
+  "project_inputs": {
+    "examples/diagnostic_cases/model.c": "09594b7c484fab568a118d91a1565ae1d704d0ee2d5d346f999eb5717975b79a",
+    "examples/diagnostic_cases/run_models.py": "e0a86916bcfd2ac4a8560703f2f1e02e53bd0fc31e5b91f40e1b3b94557e17a0",
+    "sdk/include/rtostwin/clock.h": "41118a0090a53d119f1cbe0a32416e10745189bb53f59ae3ee5049fa17e9c628",
+    "sdk/include/rtostwin/config.h": "4be7f61c95f4965cd811c2cbb0092de78dde36020c6654bb76f4e4e86eb06b15",
+    "sdk/include/rtostwin/cortex_m_clock.h": "22eabb31eccce8ae8e78a2de8f7142ec71948b300c5e854ac638e9d15eec2f4c",
+    "sdk/include/rtostwin/events.h": "6b049d75308f73f70669f8b48905313b09b85ef57720736af4f6949513cde83b",
+    "sdk/include/rtostwin/flight.h": "a5be2eb9517ca5d6c974cb2d99a1903625bd999c13fb4732127c3da9c954159c",
+    "sdk/include/rtostwin/health.h": "0c2330b663108bd573ea3d4ac451855cf2d72cd8f59541c3a67f441290757c3c",
+    "sdk/include/rtostwin/port.h": "da1955e5e5484a618011f814d53c8bd304933fafa233c2858464c91029cc1280",
+    "sdk/include/rtostwin/rtostwin.h": "86487ad83f7dc196d31d6c1b60018c830ecd1211314b0cb06bcea3545be09b7f",
+    "sdk/include/rtostwin/rtt.h": "ae3c75c6ec7ce4c431ce797f0fbe04a0756d3b28f4cca5c2f70c00ad55ca82ea",
+    "sdk/include/rtostwin/spi.h": "250d9ac30a7a087a30b55f467913231dcc204f723e4f4d81388c0003439499e8",
+    "sdk/include/rtostwin/spi_wire.h": "2e130c53e318fe4413b30c580235bfca3f399b3c20c007506fa774d4bd877b15",
+    "sdk/include/rtostwin/stm32f4_uart_dma.h": "4c400b2a0cbb95c5b843aaada264f92ff178d2a264b95d38c45449784d41c133",
+    "sdk/include/rtostwin/types.h": "7195df96ceab62dd5d5dc45eac457af96e6ca65a1f7ebb69965793e6c8f76d57",
+    "sdk/include/rtostwin/uplink.h": "14a7a30e0e72f9025f0379b5964f411dfbacfbe88af79fe6a3fdc777480b6463",
+    "sdk/src/core/clock.c": "d9624a61baf099c9bed4534191e37ad4421bba81b5ba16b84411821dd4dd1fff",
+    "sdk/src/core/config.c": "f04d02243c941bb61ad4f6b7b6b9005bb9ab3741a36310bf4a7e2d43eafa78e3",
+    "sdk/src/core/internal.h": "9dafed449d26cebd8a028c9cadeb84ba73d6d9a1ea05e5f9e96a87939abec682",
+    "sdk/src/core/lifecycle.c": "f1b390c6ccec4dc8dfc6bba40bd3380ef3d1c9a3886c7b7480fbce6f7e363c3a",
+    "sdk/src/core/poll.c": "53daa0e349220f6a1145df2e97e842d770afbe14e4dbcd8ff50289144b36af70",
+    "sdk/src/core/stats.c": "42cccbb3442a2cbb81471ad85176076d759dd6f87cfe376c901c92d3f826b3aa",
+    "sdk/src/core/transfer.c": "16ef5d5e1ec92d1f004ff6e2e3bbaa1beb94d6d242fb335dc09001522bf96e7c",
+    "sdk/src/core/transfer.h": "ca5b060caa4aa06520533e418b90047a5c8738f24dad1d62ad948bd46804d1d0",
+    "sdk/src/flight/disabled.c": "27877fe212d01b751fe5d371754f73102bc4d473086faada93e2c7f418ba9b7c",
+    "sdk/src/flight/flight.h": "6d369c801cf93d1a0b61169557844c320af59ee3a3d5bdb2edd47d97efd6ef66",
+    "sdk/src/health/disabled.c": "645b835c8f128e6b16f8c0315c408033466544c0f474a315ad5e90ff4893204d",
+    "sdk/src/health/health.h": "be39ee39a8051ff690d28533f77a21e99bd81240cb54e8e3d71ae93a90bb85ed",
+    "sdk/src/health/runtime.h": "c55d5ee6936cc1bcbedd442d0d8d49cca7888b8207c0a224a16c916fc672d346",
+    "sdk/src/health/stack.h": "4e9c9af21d542226419bcfdda518c2d0dd8e12abe68509ef06b3e13d34ea6ad4",
+    "sdk/src/protocol/metadata.c": "85bb16d2d8773dc54e14f4b2042c7c9a16944297eba120f226199f9098eeb3c6",
+    "sdk/src/protocol/metadata.h": "d223315ec5e00cf66b27b8371317bfaf33ebd6ee92513480dfddb9614c70574a",
+    "sdk/src/protocol/v2.h": "4b57f975a779cd6ed736a389da868c0d29d525614a610183d8d921227f217112",
+    "sdk/src/protocol/v2_encoder.c": "b9dfcfe734f8eb85f83e3b0c8eb1dc9b31950be51b8fe12abce60d2f777378c4",
+    "sdk/src/protocol/v2_framer.c": "63b295b62951a3363f7c12cc0e1d02571392914517ab54a147d223bc22673879",
+    "sdk/src/recording/event_ids.h": "7682f2e980659c9fe84965d232a4837f95346d41948d34c441e2e4d8465af12a",
+    "sdk/src/recording/recorder.c": "6fdeae91ede506d32a251ce468b354374023e3f09b24c19f1fc091339ec43e13",
+    "sdk/src/recording/ring.c": "97cf5b5bf2885c81385a2d2a2e4650cdb420ef744f73e7bc5baec30c17f4e2bc",
+    "sdk/src/recording/ring.h": "0c5fcfc567290d27a56787e28fdba4aaebde41956a1809f29b99e0e6d0769022"
+  },
+  "reproduction": [
+    "python",
+    "examples/diagnostic_cases/run_models.py",
+    "--output",
+    "NEW_DIRECTORY",
+    "--compiler",
+    "gcc"
+  ],
+  "schema_version": 1,
+  "source_checkpoint": "380a6243cfb4ff6eb1ef5363604b030b46fc7bfd"
+}

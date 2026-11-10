@@ -2723,7 +2723,7 @@ Commit: `380a6243cfb4`
 
 ## 195. feat(examples): reproduce contention and interrupt deadline models
 
-Commit: `pending: feat(examples): reproduce contention and interrupt deadline models`
+Commit: `0e61f7d16462`
 
 **Intent and problem:** Provide runnable before/after diagnostic software cases using actual SDK frames and an independent model result.
 
@@ -2734,4 +2734,18 @@ Commit: `pending: feat(examples): reproduce contention and interrupt deadline mo
 **Validation:** Missing-runner RED then native build/round-trip GREEN. Independent review found omitted flight/health header dependencies; a fresh fixer added both families and an actual-hash regression (RED KeyError then1passed in2.10s). Scoped re-review: spec PASS and quality PASS, round1/5 1addressed0open. Parent ran the reviewed runner into a new directory and retained all four actual raw captures. Full earlier analysis checkpoint456passed1skip predates this recipe correction and is not represented as its final gate.
 
 **References:** A7-3 diagnostic requirements; docs/protocol/v2.md; real SDK producer core and ordinary ISR API; private diagnostic-review.md and diagnostic-p2-fix.diff. Model scheduling assumptions are original and explicit; no claim of external algorithm or measured hardware performance.
+
+## 196. docs(evidence): retain native diagnostic captures and assumptions
+
+Commit: `pending: docs(evidence): retain native diagnostic captures and assumptions`
+
+**Intent and problem:** Keep the reviewed before/after raw software evidence and its interpretation available independently of ignored build output.
+
+**What changed:** Retain four exact raw streams, model values, driver/source hashes and reproduction recipe under a dated evidence directory. Document event meanings, model calculations, proposed changes and physical acceptance procedures in the diagnostic guide.
+
+**Design rationale and trade-offs:** Raw bytes and separately recorded model outcomes let a later reader check the explanation. The receipt explicitly identifies assigned logical time, partial toolchain identity and missing physical evidence; source-code annotations are not automatically inferred mutex ownership. No board, actual kernel scheduling improvement or reset recovery is claimed. Ruling: fault/watchdog remains an open third case rather than being filled with a fabricated panic body.
+
+**Validation:** The reviewed native runner completed into build/diagnostic-cases-20261110-reviewed. An independent receipt check confirmed all four raw hashes, application identities, frame/record continuity and completion/deadline arguments against the saved model values: contention4records before/after, interrupt-storm21before/3after. Dedicated review and scoped recipe fix passed; historical original evidence was untouched.
+
+**References:** examples/diagnostic_cases/README.md; evidence/portable-sdk/2026-11-10-native-diagnostics/receipt.json; A7-3 and R-1 physical acceptance; private diagnostic-review.md.
 
