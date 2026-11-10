@@ -2709,7 +2709,7 @@ Commit: `5a13ceea2d76`
 
 ## 194. docs(analysis): record reviewed offline tooling and remaining gates
 
-Commit: `pending: docs(analysis): record reviewed offline tooling and remaining gates`
+Commit: `380a6243cfb4`
 
 **Intent and problem:** Make the committed analysis capability and its remaining diagnostic and hardware limits visible without calling A7-3 complete.
 
@@ -2720,4 +2720,18 @@ Commit: `pending: docs(analysis): record reviewed offline tooling and remaining 
 **Validation:** Full Python suite with ARM_NONE_EABI_GCC, FreeRTOS and actual pinned SEGGER source:456passed,1Windows directory-symlink privilege skip in244.51s. Legacy11/11; bridge79/79; host-debug configure/build and CTest49/49; repository394original paths/262immutable files/92active links passed. Graph refresh1633nodes3043edges269sourcefiles. A8 draft25focused tests are explicitly outside this combined checkpoint.
 
 **References:** docs/reports/portable-sdk-progress.md; docs/guides/offline-analysis.md; private analysis-review.md round1/5 1addressed0open; original A7-3 acceptance and R-1 hardware gates.
+
+## 195. feat(examples): reproduce contention and interrupt deadline models
+
+Commit: `pending: feat(examples): reproduce contention and interrupt deadline models`
+
+**Intent and problem:** Provide runnable before/after diagnostic software cases using actual SDK frames and an independent model result.
+
+**What changed:** Add a strict native C producer modelling a resource held across slow work and an interrupt source consuming task execution time. A host runner builds one producer, emits four raw capture bundles, retains model truth separately on stderr, and creates reports/instant traces. The integration regression compares completion/deadline annotations and IRQ counts with model results and verifies output preservation and source identity inputs.
+
+**Design rationale and trade-offs:** Deterministic logical time makes the protocol and analysis flow reproducible without presenting simulated scheduling as physical MCU evidence. Moving slow work outside the model resource reduces blocked ticks7900to200; reducing model IRQ frequency changes completion1000to280ticks. These are assigned model values, not measured CPU improvements or an actual priority-inheritance kernel. Ruling: the two software cases are useful independent work while hardware is absent, but A7-3 remains partial and the fault/watchdog/physical gates stay open. Recipe identity hashes declared project inputs and compiler driver, with unrecorded system-header/tool subprocess/environment limitations explicit.
+
+**Validation:** Missing-runner RED then native build/round-trip GREEN. Independent review found omitted flight/health header dependencies; a fresh fixer added both families and an actual-hash regression (RED KeyError then1passed in2.10s). Scoped re-review: spec PASS and quality PASS, round1/5 1addressed0open. Parent ran the reviewed runner into a new directory and retained all four actual raw captures. Full earlier analysis checkpoint456passed1skip predates this recipe correction and is not represented as its final gate.
+
+**References:** A7-3 diagnostic requirements; docs/protocol/v2.md; real SDK producer core and ordinary ISR API; private diagnostic-review.md and diagnostic-p2-fix.diff. Model scheduling assumptions are original and explicit; no claim of external algorithm or measured hardware performance.
 
