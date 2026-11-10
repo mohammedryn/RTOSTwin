@@ -1,6 +1,24 @@
 #ifndef RTOSTWIN_BUILD_CONFIG_H
 #define RTOSTWIN_BUILD_CONFIG_H
 
+#if defined(RTOSTWIN_PANIC_CAPTURE) && RTOSTWIN_PANIC_CAPTURE != @RTOSTWIN_PANIC_CAPTURE_VALUE@
+#error "Panic selection conflicts with the compiled SDK archive"
+#endif
+#ifndef RTOSTWIN_PANIC_CAPTURE
+#define RTOSTWIN_PANIC_CAPTURE @RTOSTWIN_PANIC_CAPTURE_VALUE@u
+#endif
+#if defined(RTOSTWIN_RETAIN_HISTORY) && RTOSTWIN_RETAIN_HISTORY != @RTOSTWIN_RETAIN_HISTORY_VALUE@
+#error "Retained history selection conflicts with the compiled SDK archive"
+#endif
+#ifndef RTOSTWIN_RETAIN_HISTORY
+#define RTOSTWIN_RETAIN_HISTORY @RTOSTWIN_RETAIN_HISTORY_VALUE@u
+#endif
+#if defined(RTOSTWIN_RETAIN_HISTORY_CAPACITY) && RTOSTWIN_RETAIN_HISTORY_CAPACITY != @RTOSTWIN_RETAIN_HISTORY_CAPACITY@
+#error "Retained history capacity conflicts with the compiled SDK archive"
+#endif
+#ifndef RTOSTWIN_RETAIN_HISTORY_CAPACITY
+#define RTOSTWIN_RETAIN_HISTORY_CAPACITY @RTOSTWIN_RETAIN_HISTORY_CAPACITY@u
+#endif
 #if defined(RTOSTWIN_STATIC_WORKER) && RTOSTWIN_STATIC_WORKER != @RTOSTWIN_STATIC_WORKER_VALUE@
 #error "Static worker conflicts with the compiled SDK archive"
 #endif

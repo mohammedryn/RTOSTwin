@@ -1,3 +1,28 @@
+if(NOT RTOSTWIN_PANIC_CAPTURE)
+  add_executable(rtostwin_panic_off test_panic_off.c)
+  target_link_libraries(rtostwin_panic_off PRIVATE RTOSTwin::rtostwin)
+  target_compile_options(rtostwin_panic_off PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+  add_test(NAME rtostwin_panic_off COMMAND rtostwin_panic_off)
+endif()
+
+add_executable(rtostwin_panic_ring test_panic_ring.c ${PROJECT_SOURCE_DIR}/sdk/src/recording/ring.c
+  ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic.c ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_history.c
+  ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_slot.c ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_crc.c
+  ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_validate.c)
+target_include_directories(rtostwin_panic_ring PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src ${PROJECT_SOURCE_DIR}/sdk/src/panic ${PROJECT_SOURCE_DIR}/sdk/include)
+target_compile_definitions(rtostwin_panic_ring PRIVATE RTOSTWIN_PANIC_CAPTURE=1 RTOSTWIN_RETAIN_HISTORY=1 RTOSTWIN_RETAIN_HISTORY_CAPACITY=4 RTOSTWIN_PROFILE=2 RTOSTWIN_COMPILED_CATEGORIES=1)
+target_compile_options(rtostwin_panic_ring PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_panic_ring COMMAND rtostwin_panic_ring)
+
+add_executable(rtostwin_panic_with_history test_panic_with_history.c
+  ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic.c ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_history.c
+  ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_slot.c ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_crc.c
+  ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_validate.c)
+target_include_directories(rtostwin_panic_with_history PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src ${PROJECT_SOURCE_DIR}/sdk/src/panic ${PROJECT_SOURCE_DIR}/sdk/include)
+target_compile_definitions(rtostwin_panic_with_history PRIVATE RTOSTWIN_PANIC_CAPTURE=1 RTOSTWIN_RETAIN_HISTORY=1 RTOSTWIN_RETAIN_HISTORY_CAPACITY=4 RTOSTWIN_PROFILE=2 RTOSTWIN_COMPILED_CATEGORIES=1)
+target_compile_options(rtostwin_panic_with_history PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_panic_with_history COMMAND rtostwin_panic_with_history)
+
 add_executable(rtostwin_panic_history_full test_panic_history_full.c
   ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_slot.c
   ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_history.c

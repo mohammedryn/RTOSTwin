@@ -2,6 +2,9 @@
 #include <rtostwin/config.h>
 #include "panic_slot.h"
 #include "panic_validate.h"
+#if RTOSTWIN_RETAIN_HISTORY
+#include "panic_history.h"
+#endif
 #if !defined(__GNUC__) && !defined(__clang__)
 #error "panic retention requires a supported section attribute"
 #endif
@@ -21,14 +24,19 @@ rtostwin_status_t rtostwin_panic_configure(const rtostwin_panic_config_t *cfg) {
         return RTOSTWIN_STATUS_INVALID;
     for(i=0;i<20;i++) known |= cfg->firmware_id[i];
     if (!known) return RTOSTWIN_STATUS_INVALID;
-    binding=*cfg; ready=1; return RTOSTWIN_STATUS_OK;
+    binding=*cfg;
+#if RTOSTWIN_RETAIN_HISTORY
+    rtostwin_history_bind();
+#endif
+    ready=1; return RTOSTWIN_STATUS_OK;
 }
 rtostwin_status_t rtostwin_panic_capture(const rtostwin_fault_input_t *in) {
     uintptr_t sp, start; uint32_t x, valid, cfsr=0; unsigned i, ext;
     const volatile uint32_t *frame;
     if (!ready) return RTOSTWIN_STATUS_NOT_READY;
     if (!in || (in->fault_valid_mask & ~binding.fault_register_mask) ||
-        (in->special_valid_mask & ~3u) || in->lazy_frame>1) return RTOSTWIN_STATUS_INVALID;
+        (in->special_valid_mask & ~3u) || in->lazy_frame>1 || in->timestamp_known>1 ||
+        (in->timestamp_known && in->timestamp==UINT64_MAX)) return RTOSTWIN_STATUS_INVALID;
     x=in->exc_return;
     if (x==UINT32_C(0xfffffff1) || x==UINT32_C(0xfffffff9) || x==UINT32_C(0xfffffffd)) ext=0;
     else if (x==UINT32_C(0xffffffe1) || x==UINT32_C(0xffffffe9) || x==UINT32_C(0xffffffed)) ext=1;
@@ -50,7 +58,14 @@ rtostwin_status_t rtostwin_panic_capture(const rtostwin_fault_input_t *in) {
     for(i=4;i<248;i++) rtostwin_panic_slot_write(&retained,i,0);
     rtostwin_panic_slot_write(&retained,4,1); rtostwin_panic_slot_write(&retained,7,1);
     for(i=0;i<20;i++) rtostwin_panic_slot_write(&retained,8+i,binding.firmware_id[i]);
-    for(i=40;i<48;i++) rtostwin_panic_slot_write(&retained,i,255);
+    write32(28,in->session_id); write32(32,in->clock_epoch);
+    if (in->timestamp_known) {
+        for(i=0;i<8;i++) rtostwin_panic_slot_write(&retained,40+i,(uint8_t)(in->timestamp>>(8*i)));
+        valid |= 1u<<16;
+    } else for(i=40;i<48;i++) rtostwin_panic_slot_write(&retained,i,255);
+#if RTOSTWIN_RETAIN_HISTORY
+    if (rtostwin_history_inline(binding.firmware_id,RTOSTWIN_CONFIG_FINGERPRINT,in->clock_epoch,&retained)) valid |= 1u<<17;
+#endif
     write32(48,in->reason); write32(52,valid);
     write32(56,(uint32_t)in->msp); write32(60,(uint32_t)in->psp); write32(64,x);
     if (valid & 1u) for(i=0;i<8;i++) write32(68+i*4,frame[i]);
@@ -72,3 +87,21 @@ rtostwin_status_t rtostwin_panic_read(rtostwin_panic_t *out) {
     return RTOSTWIN_STATUS_OK;
 }
 void rtostwin_panic_clear(void) { rtostwin_panic_slot_invalidate(&retained); }
+
+rtostwin_status_t rtostwin_panic_history_rearm(void) {
+#if RTOSTWIN_RETAIN_HISTORY
+    if (!ready) return RTOSTWIN_STATUS_NOT_READY;
+    return rtostwin_history_rearm(binding.firmware_id,RTOSTWIN_CONFIG_FINGERPRINT);
+#else
+    return RTOSTWIN_STATUS_UNSUPPORTED;
+#endif
+}
+rtostwin_status_t rtostwin_panic_history_read(rtostwin_panic_history_record_t *out, uint32_t capacity, uint32_t *count) {
+#if RTOSTWIN_RETAIN_HISTORY
+    if (!ready) return RTOSTWIN_STATUS_NOT_READY;
+    return rtostwin_history_read(binding.firmware_id,RTOSTWIN_CONFIG_FINGERPRINT,out,capacity,count);
+#else
+    (void)out; (void)capacity; (void)count;
+    return RTOSTWIN_STATUS_UNSUPPORTED;
+#endif
+}

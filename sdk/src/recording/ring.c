@@ -1,6 +1,9 @@
 #include "ring.h"
 #include <rtostwin/config.h>
 #include <rtostwin/port.h>
+#if RTOSTWIN_RETAIN_HISTORY
+#include "panic/panic_history.h"
+#endif
 #if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
 #include "flight/flight.h"
 #include "core/internal.h"
@@ -15,6 +18,9 @@ void rtostwin_ring_reset(void)
     /* Called under the lifecycle lock. Old slots remain inaccessible; no large
      * array clear belongs in a masked region. Publication overwrites whole slots. */
     s_read = s_write = s_count = 0u;
+#if RTOSTWIN_RETAIN_HISTORY
+    rtostwin_history_bind();
+#endif
 }
 
 uint16_t rtostwin_ring_count(void)
@@ -52,6 +58,10 @@ rtostwin_status_t rtostwin_ring_publish_epoch(const rtostwin_event_t *event, uin
     rtostwin_epoch_storage[s_write] = epoch;
     if (++s_write == RTOSTWIN_RECORD_CAPACITY) s_write = 0u;
     s_count++; /* Publish only after the entire fixed-size slot is copied. */
+#if RTOSTWIN_RETAIN_HISTORY
+    /* A separate transaction; failure leaves history unavailable, never a torn ring copy. */
+    (void)rtostwin_history_publish(event,epoch);
+#endif
     rtostwin_port_unlock(saved);
     return RTOSTWIN_STATUS_OK;
 }

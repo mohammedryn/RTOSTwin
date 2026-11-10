@@ -21,6 +21,9 @@ typedef struct {
 typedef struct {
     uintptr_t msp, psp;
     uint32_t exc_return, reason;
+    uint32_t session_id, clock_epoch;
+    uint64_t timestamp;
+    uint32_t timestamp_known;
     uint32_t fault_registers[8], fault_valid_mask;
     uint32_t control, primask, special_valid_mask; /* bit 0 CONTROL, 1 PRIMASK */
     uint32_t lazy_frame; /* nonzero means stacked registers unavailable */
@@ -36,6 +39,9 @@ rtostwin_status_t rtostwin_panic_configure(const rtostwin_panic_config_t *config
 rtostwin_status_t rtostwin_panic_capture(const rtostwin_fault_input_t *input);
 rtostwin_status_t rtostwin_panic_read(rtostwin_panic_t *out);
 void rtostwin_panic_clear(void);
+/* Rearm after normal SDK init and after reading evidence from a previous boot. */
+rtostwin_status_t rtostwin_panic_history_rearm(void);
+rtostwin_status_t rtostwin_panic_history_read(rtostwin_panic_history_record_t *out, uint32_t capacity, uint32_t *count);
 #ifdef __cplusplus
 }
 #endif
