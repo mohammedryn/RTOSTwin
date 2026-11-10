@@ -2625,7 +2625,7 @@ Commit: `6edb961b01a8`
 
 ## 188. docs(flight): record reviewed capture and SPI integration gates
 
-Commit: `pending: docs(flight): record reviewed capture and SPI integration gates`
+Commit: `6fa0f26e8022`
 
 **Intent and problem:** Explain flight use, record all SPI commits individually and distinguish implemented portable software from pending board/reset evidence.
 
@@ -2636,4 +2636,18 @@ Commit: `pending: docs(flight): record reviewed capture and SPI integration gate
 **Validation:** Combined430Python passes/1privilege skip; minimal49,trace+health57,disabled14,flight+health14native; legacy11,bridge79;7defaultArm links,8baselineWSLsanitizers; flight-specific5actualhostfixtures/7Armproducerlinks/ASan and scopedreviewfix1/1addressed. Repository preservation/graph/links and whitespace checks pass.
 
 **References:** docs/guides/flight-recording.md and spi-controller.md; approved A5/A6/A7; frozen v2 schemas and SPI link contract.
+
+## 189. feat(cli): resolve fault symbols only for matching firmware
+
+Commit: `pending: feat(cli): resolve fault symbols only for matching firmware`
+
+**Intent and problem:** Keep raw fault addresses authoritative until the supplied application ELF has the exact known firmware identity from retained evidence.
+
+**What changed:** Add bounded GNU readelf execution, ELF32 Arm validation, unique 20-byte application build-ID matching and before/after ELF hashing. Resolve defined nonzero-size function ranges with Thumb-bit normalization; preserve exact aliases and reject ambiguous overlaps. Add actual pinned-Arm ELF match/mismatch, absent/unknown identity and malformed-input tests.
+
+**Design rationale and trade-offs:** An SDK archive ID identifies reusable library code and cannot authorize application PC/LR names. GNU build IDs are identifiers rather than signatures or file checksums; a separate SHA-256 records the inspected ELF. Shell-free argument arrays and bounded output/time avoid treating a capture as an instruction. Raw addresses remain usable when symbols are unavailable. Ruling: matching applies to a known application ID, never a guessed nearest symbol; the cost is unresolved names when trustworthy identity or function ranges are absent.
+
+**Validation:** Actual Arm GCC 13.3.Rel1 produced linked ELF fixtures with explicit GNU build IDs, including paths with spaces. The analysis/symbol/regression suite passed 25 tests after test repartition. Independent core review found one capture-provenance gap in the decoder, corrected by a fresh fixer; scoped re-review reports spec PASS and quality PASS. No physical fault execution is claimed.
+
+**References:** A7-3 and frozen docs/protocol/v2.md PANIC identity; https://sourceware.org/binutils/docs/ld/Options.html ; https://sourceware.org/binutils/docs/binutils/readelf.html ; private analysis-review.md and analysis-fix.diff. No third-party implementation was copied.
 
