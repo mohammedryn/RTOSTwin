@@ -3031,7 +3031,7 @@ Commit: `2a6514c94116`
 
 ## 217. feat(cli): validate canonical hardware configuration in packages
 
-Commit: `pending: feat(cli): validate canonical hardware configuration in packages`
+Commit: `8f600d8bdc81`
 
 **Intent and problem:** Carry hardware definitions through project loading, validation and package inspection without changing legacy ABI identities.
 
@@ -3042,4 +3042,18 @@ Commit: `pending: feat(cli): validate canonical hardware configuration in packag
 **Validation:** RED malformed manifests and user lookup cases becameGREEN125focused tests after a fresh fixer. Actual M4/M0+ extended-vs-legacy packages have matching archive SHA256/corefingerprint and different artifact identities; both inspect. Rehashed malformed/canonical metadata and legacy/off package contracts are covered. Scoped review round1/5:3addressed0open, specPASS/qualityPASS. Root native58/58 passed after integration.
 
 **References:** A8-1; frozen canonical header contracts V1-V5; tests/cli/test_hardware_config.py; private hardware-review.md and hardware-fix.diff.
+
+## 218. docs(hardware): explain schema coverage and verified installation paths
+
+Commit: `pending: docs(hardware): explain schema coverage and verified installation paths`
+
+**Intent and problem:** Document the implemented configuration boundary and the remaining generation and hardware work.
+
+**What changed:** Add a complete hardware TOML example, clock/guard units and wrap limits, narrow reference/custom coverage, declared resource/ownership semantics and source provenance. Split progress into A8-1/A8-2/A8-3 and record the reviewed software checkpoint.
+
+**Design rationale and trade-offs:** A configuration can be statically consistent while the peripheral is uninitialized or the board wiring is wrong. The guide therefore separates proven static facts, application assertions and unavailable readback/timing. Ruling: A8-1 is a completed local software gate; binding generation and opt-in initialization are not implied by a successful validation report.
+
+**Validation:** Fresh fixer covering set125passed; scoped review round1/5 3addressed0open specPASS/qualityPASS. Actual wheel dc68579779f8ce98e74e9a6d507aec593fd50d0c4e107876b6c80349cc85b397 installed with --user under task-specific PYTHONUSERBASE, loaded both profiles outside the checkout and inspected preserved worker-v1 artifact47ad58167e77f4509b03a3824f6b7e14b270bd4c819104f0cef22126f7326338. Separate venv wheel lookup passed; no serial/numpy/scipy/matplotlib imports. Root native58/58 and repository preservation checks passed after panic integration.
+
+**References:** docs/guides/hardware-schema.md; machine-readable hardware/profile provenance; private hardware-review.md,hardware-fix.diff; A8-1 and later A8-2/A8-3 acceptance.
 
