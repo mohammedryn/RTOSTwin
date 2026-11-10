@@ -18,3 +18,8 @@ rtostwin = "rtostwin_cli.cli:main"
 [tool.setuptools.packages.find]
 where = ["host/cli/src"]
 include = ["rtostwin_cli*"]
+
+[tool.setuptools.data-files]
+"share/rtostwin/hardware/schema" = ["hardware/schema/rtostwin.schema.json", "hardware/schema/profile.schema.json"]
+"share/rtostwin/hardware/profiles/stm32f401re" = ["hardware/profiles/stm32f401re/profile.json"]
+"share/rtostwin/hardware/profiles/ti_mspm0g3507" = ["hardware/profiles/ti_mspm0g3507/profile.json"]

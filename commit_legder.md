@@ -2989,7 +2989,7 @@ Commit: `b2d2a287fbb2`
 
 ## 214. docs(schema): describe versioned project hardware selections
 
-Commit: `pending: docs(schema): describe versioned project hardware selections`
+Commit: `78110f5f7a5d`
 
 **Intent and problem:** Provide an explicit editor contract for the optional target/recorder/hardware extension.
 
@@ -3000,4 +3000,18 @@ Commit: `pending: docs(schema): describe versioned project hardware selections`
 **Validation:** Schema is valid JSON; the125passing focused set includes all three panic selectors with hardware, unknown fields/types, stale namespaces and normalized manifest reconstruction. Re-review reports3findings addressed,0open. No generator or hardware initialization is claimed by this schema.
 
 **References:** A8-1/PRD A8; docs/guides/hardware-schema.md; private hardware-review.md and hardware-fix.diff.
+
+## 215. feat(hardware): resolve typed selections and validation coverage
+
+Commit: `pending: feat(hardware): resolve typed selections and validation coverage`
+
+**Intent and problem:** Resolve exact device/backend selections with strict types and honest static/asserted/unavailable coverage.
+
+**What changed:** Add versioned parsing, unknown-key/type/identifier/namespace checks, cited catalog loading, counter/guard arithmetic, narrow pin/DMA/priority checks and application-only custom targets. Package host catalogs in wheels and locate them from source, venv or the imported user-site installation.
+
+**Design rationale and trade-offs:** Core ISA support cannot identify vendor resources. Known constraints reject contradictions; custom labels preserve useful project information without guessed registers or pins. Guard intervals must be shorter than a32-bit counter wrap, and divider arithmetic cannot silently truncate frequency. Catalog lookup follows the imported package's installation origin so a user installation does not select unrelated global data.
+
+**Validation:** Focused covering set125passed. Actual separate venv wheel loaded both profiles; after review correction, an actual wheel installed with --user under isolated PYTHONUSERBASE also loaded both outside the checkout. Its imports did not load serial/numpy/scipy/matplotlib, and preserved worker-v1 inspection passed unchanged. User-site regression also exercises a separate interpreter/install-layout fixture.
+
+**References:** A8-1; profile provenance; private hardware-review.md (user-site finding) and hardware-fix.diff; docs/guides/hardware-schema.md.
 
