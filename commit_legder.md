@@ -2681,7 +2681,7 @@ Commit: `413b1d8e038c`
 
 ## 192. feat(cli): export independent clock domains for Perfetto
 
-Commit: `pending: feat(cli): export independent clock domains for Perfetto`
+Commit: `80d4b2f4e86e`
 
 **Intent and problem:** Allow existing captures to be inspected in Perfetto without inventing task durations or synchronization across device clock domains.
 
@@ -2692,4 +2692,18 @@ Commit: `pending: feat(cli): export independent clock domains for Perfetto`
 **Validation:** The 25-passing analysis suite includes standard JSON serialization, all-instant mapping, missing-clock omission, rollback/epoch domain separation and integer-range omission. Independent core review found no Perfetto defect. The GUI importer has not been exercised or opened by this work.
 
 **References:** A7-3; https://perfetto.dev/docs/getting-started/other-formats ; https://perfetto.dev/docs/faq ; docs/guides/offline-analysis.md mapping. No Perfetto dependency or copied implementation is introduced.
+
+## 193. feat(cli): expose capture decoding reporting and trace export
+
+Commit: `pending: feat(cli): expose capture decoding reporting and trace export`
+
+**Intent and problem:** Make the reviewed offline analysis modules usable through the installed rtostwin command.
+
+**What changed:** Add decode, report and perfetto commands accepting raw files or capture directories, optional identity-checked application ELF/tool path, bounded collection options, stdout or exclusive new output. Document exact limitations, identity rules, exit codes and Perfetto mapping.
+
+**Design rationale and trade-offs:** All three commands share the same bounded decode path and publication helper so behavior does not diverge. Existing validate/doctor/build/inspect/capture commands keep their semantics. Semantic/read/output errors return1, argparse usage2 and interruption130. A successful parse with damaged evidence returns0 while retaining explicit diagnostics; users must not interpret that as a complete capture or hardware proof.
+
+**Validation:** Analysis suite25passed after repartition; earlier combined analysis/state/wire/entrypoint54passed before the provenance addition, whose covering20passed. End-to-end commands decode real frozen bytes, render reports, create trace JSON, reject existing output, fail collection limits without a partial output and return an error for missing input. Native CTest49/49, legacy11/11, bridge79/79 and repository checks pass. Whole Python gate is recorded separately after integration.
+
+**References:** A7-3; docs/guides/offline-analysis.md; frozen protocol/v2/fixtures/golden.json; primary GNU and Perfetto references cited in the guide; private analysis-review.md.
 

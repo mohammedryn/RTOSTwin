@@ -1,4 +1,4 @@
-"""SDK package commands and bounded raw capture; generation/reporting follow."""
+"""SDK package commands, bounded capture and offline analysis."""
 import argparse
 import json
 from pathlib import Path
@@ -8,12 +8,13 @@ from .build import BuildError, build_sdk
 from .capture import CaptureError, CaptureLimits, FileSource, capture_stream
 from .config import ConfigError, load_config, validate_config
 from .doctor import doctor
+from .decode import CaptureDecodeError, CaptureDecodeLimits, decode_capture
 from .manifest import ManifestError, inspect_artifact
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog='rtostwin', description='Build SDK packages and capture binary telemetry.',
-        epilog='Hardware configuration/generation and reporting are not available in this version.')
+    parser = argparse.ArgumentParser(prog='rtostwin', description='Build SDK packages, capture and analyze binary telemetry.',
+        epilog='Hardware configuration and binding generation are not available in this version.')
     commands = parser.add_subparsers(dest='command', required=True)
     for name in ('validate', 'doctor', 'build'):
         command = commands.add_parser(name)
@@ -35,8 +36,35 @@ def main(argv=None):
     capture.add_argument('--chunk-bytes', type=int, default=4096)
     capture.add_argument('--max-frame-bytes', type=int, default=512, help='v2 decoder frame bound (default: 512)')
     capture.add_argument('--validation', choices=('raw', 'v2'), default='v2')
+    for name in ('decode', 'report', 'perfetto'):
+        analysis = commands.add_parser(name, help='Analyze an existing v2 raw file or capture directory offline')
+        analysis.add_argument('--input', type=Path, required=True)
+        analysis.add_argument('--elf', type=Path, help='Optional application ELF; firmware identity must match')
+        analysis.add_argument('--toolchain-bin', type=Path, help='Directory containing GNU Arm readelf')
+        analysis.add_argument('--output', type=Path, help='New output file; otherwise write to stdout')
+        analysis.add_argument('--max-bytes', type=int, default=64*1024*1024)
+        analysis.add_argument('--max-events', type=int, default=100000)
+        analysis.add_argument('--max-sessions', type=int, default=32)
+        analysis.add_argument('--max-panics', type=int, default=64)
+        analysis.add_argument('--max-frame-bytes', type=int, default=512)
     args = parser.parse_args(argv)
     try:
+        if args.command in ('decode', 'report', 'perfetto'):
+            from .report import render_report, write_new_output
+            limits = CaptureDecodeLimits(args.max_bytes, args.max_events, args.max_sessions,
+                                         args.max_panics, args.max_frame_bytes)
+            decoded = decode_capture(args.input, args.elf, limits=limits, toolchain_bin=args.toolchain_bin)
+            if args.command == 'report':
+                content = render_report(decoded)
+            else:
+                from .perfetto import export_perfetto
+                value = export_perfetto(decoded) if args.command == 'perfetto' else decoded.to_dict()
+                content = json.dumps(value, indent=2, sort_keys=True, allow_nan=False) + '\n'
+            if args.output is not None:
+                write_new_output(args.output, content)
+            else:
+                print(content, end='')
+            return 0
         if args.command == 'capture':
             limits = CaptureLimits(max_bytes=args.max_bytes, duration_seconds=args.duration,
                                    chunk_bytes=args.chunk_bytes, max_frame_bytes=args.max_frame_bytes,
@@ -79,9 +107,12 @@ def main(argv=None):
             for name, info in report.tools.items():
                 print(f'{name}: {info["path"]} ({info["version"]})')
         return 0 if report.ok else 1
-    except (ConfigError, BuildError, ManifestError, CaptureError, OSError) as exc:
+    except (ConfigError, BuildError, ManifestError, CaptureError, CaptureDecodeError, OSError) as exc:
         print(f'rtostwin: {exc}', file=sys.stderr)
         return 1
+    except KeyboardInterrupt:
+        print('rtostwin: interrupted', file=sys.stderr)
+        return 130
 
 
 if __name__ == '__main__':
