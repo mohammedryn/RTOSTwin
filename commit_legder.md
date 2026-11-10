@@ -3003,7 +3003,7 @@ Commit: `78110f5f7a5d`
 
 ## 215. feat(hardware): resolve typed selections and validation coverage
 
-Commit: `pending: feat(hardware): resolve typed selections and validation coverage`
+Commit: `f195244606b1`
 
 **Intent and problem:** Resolve exact device/backend selections with strict types and honest static/asserted/unavailable coverage.
 
@@ -3014,4 +3014,18 @@ Commit: `pending: feat(hardware): resolve typed selections and validation covera
 **Validation:** Focused covering set125passed. Actual separate venv wheel loaded both profiles; after review correction, an actual wheel installed with --user under isolated PYTHONUSERBASE also loaded both outside the checkout. Its imports did not load serial/numpy/scipy/matplotlib, and preserved worker-v1 inspection passed unchanged. User-site regression also exercises a separate interpreter/install-layout fixture.
 
 **References:** A8-1; profile provenance; private hardware-review.md (user-site finding) and hardware-fix.diff; docs/guides/hardware-schema.md.
+
+## 216. feat(hardware): validate declared resource ownership and grants
+
+Commit: `pending: feat(hardware): validate declared resource ownership and grants`
+
+**Intent and problem:** Reject declared conflicts before generated code can appear to own application peripherals.
+
+**What changed:** Derive exclusive claims only from reviewed backends, validate reservation shape/duplicates/owners, reject shared use of dedicated UART/DMA resources and require every selected resource in an owned-mode grant. Report undeclared-use and live-state checks as unavailable.
+
+**Design rationale and trade-offs:** A string naming an arbiter does not implement a safe shared driver. Dedicated backends therefore reject conflicting ownership; applications may instead bind an existing connection through the uplink contract. Grants are explicit permission for later reviewed templates, not evidence that initialization has run. System-clock/SysTick/vector grants are outside the model.
+
+**Validation:** Conflict, duplicate/malformed reservation, shared UART and missing/extra grant regressions pass within the125test covering set. Independent task review and scoped correction pass. No resource discovery or hardware takeover is performed.
+
+**References:** A8 ownership requirements; sdk/include/rtostwin/uplink.h and dedicated UART guide; private hardware-review.md.
 
