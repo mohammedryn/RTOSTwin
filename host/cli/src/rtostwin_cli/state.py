@@ -50,6 +50,15 @@ class SessionState:
     def baseline_current(self):
         return not self._build_incompatible and self.session is not None and self.build is not None and self.objects is not None
 
+    @property
+    def clock_context_current(self):
+        return self._context_trusted and self.session is not None and self.clock_valid
+
+    @property
+    def metadata_replay_current(self):
+        return (self.baseline_current and self._context_trusted and self._health_session_fresh and
+                self._health_build_fresh and self._health_map_fresh)
+
     def object_label(self, ident):
         obj = (self.objects or {}).get(ident)
         return (obj['name'] or 'unknown') if obj is not None else 'unknown'

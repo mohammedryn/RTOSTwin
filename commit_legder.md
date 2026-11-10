@@ -2639,7 +2639,7 @@ Commit: `6fa0f26e8022`
 
 ## 189. feat(cli): resolve fault symbols only for matching firmware
 
-Commit: `pending: feat(cli): resolve fault symbols only for matching firmware`
+Commit: `95298e616648`
 
 **Intent and problem:** Keep raw fault addresses authoritative until the supplied application ELF has the exact known firmware identity from retained evidence.
 
@@ -2650,4 +2650,18 @@ Commit: `pending: feat(cli): resolve fault symbols only for matching firmware`
 **Validation:** Actual Arm GCC 13.3.Rel1 produced linked ELF fixtures with explicit GNU build IDs, including paths with spaces. The analysis/symbol/regression suite passed 25 tests after test repartition. Independent core review found one capture-provenance gap in the decoder, corrected by a fresh fixer; scoped re-review reports spec PASS and quality PASS. No physical fault execution is claimed.
 
 **References:** A7-3 and frozen docs/protocol/v2.md PANIC identity; https://sourceware.org/binutils/docs/ld/Options.html ; https://sourceware.org/binutils/docs/binutils/readelf.html ; private analysis-review.md and analysis-fix.diff. No third-party implementation was copied.
+
+## 190. feat(cli): decode captures with bounded recovery evidence
+
+Commit: `pending: feat(cli): decode captures with bounded recovery evidence`
+
+**Intent and problem:** Turn retained raw v2 bytes into deterministic offline evidence without replacing the existing protocol recovery implementation.
+
+**What changed:** Reuse decode_stream and SessionState for bounded frame parsing and atomic metadata/PANIC reassembly. Retain raw hashes, events, supported registers, panic bytes, session/build context and separate loss observations. Expose read-only context properties. Count abandoned partial transactions, keep application arguments separate from object IDs, and retain bounded capture stop/read-error provenance as unverified claims.
+
+**Design rationale and trade-offs:** A second protocol parser would drift from the frozen wire and recovery semantics. Offline bytes lack arrival timestamps, so the deterministic replay clock cannot verify live TTL, while transaction and memory bounds remain enforced. Unknown map/clock/fault fields stay unknown. Ruling: exceeding collection bounds is an explicit error rather than silent truncation; users can raise the declared limits. Frame/record breaks and cumulative device counters are not added together. A fresh fixer addressed the review finding that incomplete capture messages were being discarded.
+
+**Validation:** Analysis/symbol/report/Perfetto/command regression suite: 25 passed, including an actual Arm ELF authorized/mismatched PANIC path, lost maps, CRC gaps, partial PANIC, interrupted metadata, bundle hash and failed source provenance. Initial regression tests exposed missing abandoned-transaction counting and incorrect application-value labels, then passed after fixes. Review round1/5: 1 addressed, 0 open; spec PASS and quality PASS. Existing native CTest49/49, legacy11/11, bridge79/79 and repository preservation checks also passed.
+
+**References:** A7-3; docs/protocol/v2.md; host/cli/src/rtostwin_cli/wire.py and state.py; private analysis-review.md and analysis-fix.diff. Existing capture.py metadata is the source-error shape authority.
 
