@@ -227,3 +227,71 @@ def test_windows_junction_inside_selected_source_is_rejected(tmp_path):
         generate_bindings(cfg,tmp_path/'out')
     assert not (tmp_path/'out').exists()
     assert {p.name:p.read_bytes() for p in target.iterdir()} == before
+
+@pytest.mark.parametrize('relation', ['same', 'output_child', 'root_child'])
+@pytest.mark.parametrize('state', ['absent', 'empty', 'populated'])
+def test_declared_build_root_overlap_is_refused_before_writes(tmp_path, relation, state):
+    from rtostwin_cli.generate import generate_bindings, GenerationError
+    base=tmp_path/'boundary'; root=base/'root'
+    if state != 'absent': root.mkdir(parents=True)
+    if state == 'populated': (root/'personal.txt').write_text('preserve')
+    output={'same':root, 'output_child':root/'generated', 'root_child':base}[relation]
+    paths_before=set(tmp_path.rglob('*'))
+    before={p.relative_to(tmp_path):p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()}
+    with pytest.raises(GenerationError, match='build'):
+        generate_bindings(config(tmp_path),output,build_roots=[root])
+    assert {p.relative_to(tmp_path):p.read_bytes() for p in tmp_path.rglob('*') if p.is_file()} == before
+    assert set(tmp_path.rglob('*')) == paths_before
+    assert not (output/'generation-manifest.json').exists()
+
+
+def test_declared_build_root_checks_all_and_preserves_existing_generation(tmp_path):
+    from rtostwin_cli.generate import generate_bindings, GenerationError
+    out=tmp_path/'generated'; cfg=config(tmp_path); generate_bindings(cfg,out)
+    (out/'personal.txt').write_text('keep')
+    before={p.name:p.read_bytes() for p in out.iterdir()}
+    with pytest.raises(GenerationError,match='build'):
+        generate_bindings(cfg,out,build_roots=[tmp_path/'unrelated',out/'unmarked-build'])
+    assert {p.name:p.read_bytes() for p in out.iterdir()} == before
+
+
+def test_nonoverlapping_declared_build_roots_do_not_change_generated_bytes(tmp_path):
+    from rtostwin_cli.generate import generate_bindings
+    cfg=config(tmp_path); a=tmp_path/'first'; b=tmp_path/'second'
+    one=generate_bindings(cfg,a,build_roots=[tmp_path/'unmarked-build'])
+    two=generate_bindings(cfg,b,build_roots=[tmp_path/'different-build',tmp_path/'another'])
+    assert one.data == two.data
+    assert {p.name:p.read_bytes() for p in a.iterdir()} == {p.name:p.read_bytes() for p in b.iterdir()}
+
+
+def test_windows_junction_declared_build_root_is_rejected(tmp_path):
+    from rtostwin_cli.generate import generate_bindings, GenerationError
+    target=tmp_path/'build'; target.mkdir(); junction=tmp_path/'junction'; _junction(junction,target)
+    with pytest.raises(GenerationError,match='reparse|junction|symlink'):
+        generate_bindings(config(tmp_path),tmp_path/'output',build_roots=[junction/'unmarked'])
+    assert list(target.iterdir()) == [] and not (tmp_path/'output').exists()
+
+
+def test_cli_repeatable_build_roots_reject_overlap(tmp_path,capsys):
+    from test_config import write_config
+    from test_hardware_config import extension_toml
+    from rtostwin_cli.cli import main
+    path=write_config(tmp_path,extension_toml(reference_sections()))
+    path.write_text(path.read_text().replace("source = '.'", "source = '"+ROOT.as_posix()+"'"))
+    out=tmp_path/'build with spaces'/'generated'
+    assert main(['generate','--config',str(path),'--output',str(out),
+                 '--build-root',str(tmp_path/'other'),'--build-root',str(out.parent)]) == 1
+    assert 'build' in capsys.readouterr().err
+    assert not out.exists()
+
+def test_cli_nonoverlapping_build_roots_do_not_change_generated_bytes(tmp_path,capsys):
+    from test_config import write_config
+    from test_hardware_config import extension_toml
+    from rtostwin_cli.cli import main
+    path=write_config(tmp_path,extension_toml(reference_sections()))
+    path.write_text(path.read_text().replace("source = '.'", "source = '"+ROOT.as_posix()+"'"))
+    a=tmp_path/'one'; b=tmp_path/'two'
+    assert main(['generate','--config',str(path),'--output',str(a)]) == 0
+    assert main(['generate','--config',str(path),'--output',str(b),'--build-root',str(tmp_path/'future-build'),
+                 '--build-root',str(tmp_path/'other build')]) == 0
+    assert {p.name:p.read_bytes() for p in a.iterdir()} == {p.name:p.read_bytes() for p in b.iterdir()}

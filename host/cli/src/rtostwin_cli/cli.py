@@ -22,6 +22,9 @@ def main(argv=None):
         command.add_argument('--config', type=Path, required=True)
         if name in ('build', 'generate'):
             command.add_argument('--output', type=Path, required=True)
+            if name == 'generate':
+                command.add_argument('--build-root', type=Path, action='append', default=[],
+                                     help='Build output directory to keep separate; may be repeated')
         else:
             command.add_argument('--json', action='store_true')
     commands.add_parser('inspect').add_argument('--artifact', type=Path, required=True)
@@ -93,7 +96,7 @@ def main(argv=None):
             return 0
         config = load_config(args.config)
         if args.command == 'generate':
-            manifest = generate_bindings(config, args.output)
+            manifest = generate_bindings(config, args.output, build_roots=args.build_root)
             print(json.dumps(manifest.data, sort_keys=True))
             return 0
         if args.command == 'build':

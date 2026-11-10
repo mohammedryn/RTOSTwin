@@ -97,7 +97,7 @@ def _previous(output):
         raise GenerationError(f'invalid generation manifest: {exc}') from exc
 
 
-def generate_bindings(config, output: Path) -> GenerationManifest:
+def generate_bindings(config, output: Path, *, build_roots=()) -> GenerationManifest:
     report = validate_config(config)
     if not report.ok: raise GenerationError('; '.join(report.errors))
     model = resolve_hardware(config)
@@ -105,6 +105,11 @@ def generate_bindings(config, output: Path) -> GenerationManifest:
     output = Path(output).absolute()
     _no_links(output)
     resolved = output.resolve()
+    for root in build_roots:
+        root = Path(root).absolute()
+        _no_links(root)
+        if _overlap(resolved, root.resolve()):
+            raise GenerationError(f'output overlaps declared build root: {root}')
     roots = [config.source, config.kernel_path, config.port_dir, config.config_dir, config.toolchain_bin]
     for root in roots:
         if root is not None:
