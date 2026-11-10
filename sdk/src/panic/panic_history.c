@@ -7,6 +7,7 @@ typedef struct { uint32_t commit; uint8_t body[32]; uint32_t crc; } history_slot
 typedef struct { uint32_t commit; uint8_t body[36]; uint32_t crc; } history_meta;
 typedef struct { history_meta meta; history_slot slots[RTOSTWIN_RETAIN_HISTORY_CAPACITY]; } history_store;
 typedef char history_store_size_check[(sizeof(history_store)==44+40*RTOSTWIN_RETAIN_HISTORY_CAPACITY) ? 1 : -1];
+static int armed;
 static volatile history_store store __attribute__((section(".noinit.rtostwin_history"),aligned(4),used));
 #ifdef RTOSTWIN_HISTORY_TEST_HOOK
 void rtostwin_history_test_step(void);
@@ -36,6 +37,13 @@ static int meta_valid(void) {
  return store.meta.commit==COMMIT && get(store.meta.body+32)==MAGIC && count==(gen<RTOSTWIN_RETAIN_HISTORY_CAPACITY ? gen:RTOSTWIN_RETAIN_HISTORY_CAPACITY) &&
    store.meta.crc==rtostwin_panic_crc32(store.meta.body,36);
 }
+static int event_legal(uint32_t ident, uint32_t arg0, uint32_t arg1, int schema2) {
+ int allowed=ident>=0x8000 || (ident>=0x1000 && ident<=0x1002) ||
+   (schema2 && (ident==0x1003 || ident==0x1004)) ||
+   ident==0x2000 || ident==0x2001 || (ident>=0x3000 && ident<=0x3002) ||
+   ident==0x3010 || ident==0x3011 || (ident>=0x4000 && ident<=0x4002);
+ return allowed && ((ident!=0x2000 && ident!=0x2001) || (arg0<=65535 && arg1!=0));
+}
 static int members_valid(void) {
  uint32_t gen=get(store.meta.body+24), count=get(store.meta.body+28), i, previous=0;
  for(i=0;i<count;i++) {
@@ -44,25 +52,31 @@ static int members_valid(void) {
   uint32_t flags=(uint32_t)s->body[22] | (uint32_t)s->body[23]<<8;
   int unknown_time=1; unsigned j;
   for(j=0;j<8;j++) if(s->body[8+j]!=255) unknown_time=0;
+  uint32_t ident=(uint32_t)s->body[20] | (uint32_t)s->body[21]<<8;
+  if(!event_legal(ident,get(s->body+24),get(s->body+28),
+                  (RTOSTWIN_COMPILED_CATEGORIES & RTOSTWIN_CATEGORY_SCHEDULER)!=0)) return 0;
   if(s->commit!=COMMIT || get(s->body)!=g || s->crc!=rtostwin_panic_crc32(s->body,32) || (i && seq<=previous) || flags>1 || unknown_time) return 0;
   previous=seq;
  }
  return 1;
 }
+void rtostwin_history_bind(void) { armed=0; }
 rtostwin_status_t rtostwin_history_rearm(const uint8_t id[20], uint32_t fp) {
- unsigned i; int known=0; if(!id) return RTOSTWIN_STATUS_INVALID;
+ unsigned i; int known=0; armed=0; if(!id) return RTOSTWIN_STATUS_INVALID;
  for(i=0;i<20;i++) known |= id[i];
  if(!known) return RTOSTWIN_STATUS_INVALID;
  word(&store.meta.commit,0); order();
  for(i=0;i<20;i++) byte(store.meta.body+i,id[i]);
  put(store.meta.body+20,fp); put(store.meta.body+24,0); put(store.meta.body+28,0); put(store.meta.body+32,MAGIC);
  word(&store.meta.crc,rtostwin_panic_crc32(store.meta.body,36)); order(); word(&store.meta.commit,COMMIT); order();
+ armed=1;
  return RTOSTWIN_STATUS_OK;
 }
 rtostwin_status_t rtostwin_history_publish(const rtostwin_event_t *e, uint32_t epoch) {
  uint32_t gen,count; volatile history_slot *s; unsigned i;
- if(!e || e->timestamp==UINT64_MAX || (e->flags & ~1u)) return RTOSTWIN_STATUS_INVALID;
- if(!meta_valid() || !members_valid()) return RTOSTWIN_STATUS_NOT_READY;
+ if(!e || e->timestamp==UINT64_MAX || (e->flags & ~1u) ||
+    !event_legal(e->id,e->arg0,e->arg1,(RTOSTWIN_COMPILED_CATEGORIES & RTOSTWIN_CATEGORY_SCHEDULER)!=0)) return RTOSTWIN_STATUS_INVALID;
+ if(!armed || !meta_valid() || !members_valid()) return RTOSTWIN_STATUS_NOT_READY;
  gen=get(store.meta.body+24); count=get(store.meta.body+28);
  if(gen==UINT32_MAX || (count && e->sequence<=get(store.slots[(gen-1)%RTOSTWIN_RETAIN_HISTORY_CAPACITY].body+16))) {
    word(&store.meta.commit,0); order(); return RTOSTWIN_STATUS_FULL;
@@ -95,4 +109,23 @@ rtostwin_status_t rtostwin_history_read(const uint8_t id[20], uint32_t fp, rtost
  }
  *out_count=count;
  return RTOSTWIN_STATUS_OK;
+}
+unsigned rtostwin_history_inline(const uint8_t id[20], uint32_t fp, uint32_t epoch, volatile rtostwin_panic_slot_t *out) {
+ uint32_t gen,count,first,i; unsigned j;
+ if(!armed || !id || !out || !epoch || !meta_valid() || !members_valid() || get(store.meta.body+20)!=fp) return 0;
+ for(j=0;j<20;j++) if(id[j]!=store.meta.body[j]) return 0;
+ gen=get(store.meta.body+24); count=get(store.meta.body+28); if(!count) return 0;
+ if(count>4) count=4;
+ first=gen-count+1;
+ for(i=0;i<count;i++) {
+  const volatile uint8_t *p=store.slots[(first+i-1)%RTOSTWIN_RETAIN_HISTORY_CAPACITY].body;
+  uint32_t ident=(uint32_t)p[20] | (uint32_t)p[21]<<8;
+  if(get(p+4)!=epoch || !event_legal(ident,get(p+24),get(p+28),0)) return 0;
+ }
+ for(i=0;i<count;i++) {
+  const volatile uint8_t *p=store.slots[(first+i-1)%RTOSTWIN_RETAIN_HISTORY_CAPACITY].body;
+  for(j=0;j<24;j++) rtostwin_panic_slot_write(out,140+i*24+j,p[8+j]);
+ }
+ rtostwin_panic_slot_write(out,136,(uint8_t)count);
+ return (unsigned)count;
 }

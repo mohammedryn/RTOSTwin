@@ -17,5 +17,8 @@ int main(void) {
  p[36]=1; seal(p); assert(!rtostwin_panic_validate(p,id,0x1234)); p[36]=0;
  p[56]=1; seal(p); assert(!rtostwin_panic_validate(p,id,0x1234)); p[56]=0;
  p[136]=1; seal(p); assert(!rtostwin_panic_validate(p,id,0x1234));
+ put32(p+52,128 | (1u<<17)); p[140]=1; p[152]=0; p[153]=0x80; seal(p);
+ assert(rtostwin_panic_validate(p,id,0x1234));
+ p[152]=3; p[153]=0x10; seal(p); assert(!rtostwin_panic_validate(p,id,0x1234));
  return 0;
 }
