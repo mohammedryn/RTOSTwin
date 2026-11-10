@@ -492,6 +492,27 @@ def inspect_artifact(path: Path) -> BuildManifest:
         if bool(_archive_defines_function(panic_archive, 'rtostwin_history_publish')) != bool(config.retain_history):
             raise ManifestError('Retained history implementation does not match configuration')
         if config.panic_capture:
+            required_panic_functions = (
+                'rtostwin_panic_configure', 'rtostwin_panic_capture',
+                'rtostwin_panic_read', 'rtostwin_panic_clear',
+                'rtostwin_panic_crc32', 'rtostwin_panic_validate',
+                'rtostwin_panic_slot_invalidate', 'rtostwin_panic_slot_begin',
+                'rtostwin_panic_slot_write', 'rtostwin_panic_slot_commit',
+            )
+            for function in required_panic_functions:
+                if not _archive_defines_function(panic_archive, function):
+                    raise ManifestError('Missing panic implementation function: ' + function)
+        if config.retain_history:
+            required_history_functions = (
+                'rtostwin_panic_history_rearm', 'rtostwin_panic_history_read',
+                'rtostwin_history_bind', 'rtostwin_history_rearm',
+                'rtostwin_history_publish', 'rtostwin_history_read',
+                'rtostwin_history_inline',
+            )
+            for function in required_history_functions:
+                if not _archive_defines_function(panic_archive, function):
+                    raise ManifestError('Missing retained history implementation function: ' + function)
+        if config.panic_capture:
             name = 'install/include/rtostwin/panic.h'
             if name not in files or hashlib.sha256((path.parent / name).read_text(encoding='utf-8').encode()).hexdigest() != _PANIC_HEADER_V1:
                 raise ManifestError('Missing or changed panic API contract')

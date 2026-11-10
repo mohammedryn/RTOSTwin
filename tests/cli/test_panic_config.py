@@ -61,3 +61,55 @@ def test_enabled_fingerprint_matches_c_header(tmp_path):
                     '-DRTOSTWIN_PANIC_CAPTURE=1', '-DRTOSTWIN_RETAIN_HISTORY=1', '-DRTOSTWIN_RETAIN_HISTORY_CAPACITY=8',
                     str(source), '-o', str(exe)], check=True)
     assert int(subprocess.check_output([str(exe)],text=True)) == cfg.config_fingerprint
+
+import hashlib
+import json
+import os
+import shutil
+import subprocess
+import pytest
+from rtostwin_cli.build import build_sdk
+from rtostwin_cli.config import canonical_bytes
+from rtostwin_cli.manifest import ManifestError, inspect_artifact
+
+@pytest.fixture(scope='module')
+def enabled_package(tmp_path_factory):
+    cc = os.environ.get('ARM_NONE_EABI_GCC')
+    if not cc:
+        pytest.skip('pinned Arm compiler unavailable')
+    area = tmp_path_factory.mktemp('panic-review-package')
+    cfg = ProjectConfig(path=area/'p.toml', name='x', source=ROOT, cpu='cortex-m4',
+                        toolchain_bin=Path(cc).parent, profile='trace', compiled_categories=1,
+                        panic_capture=1, retain_history=1, retain_history_capacity=8)
+    package = area/'package'
+    build_sdk(cfg, package)
+    return package, Path(cc).with_name('arm-none-eabi-ar.exe')
+
+@pytest.mark.parametrize('member', ['panic.c.obj', 'panic_crc.c.obj', 'panic_slot.c.obj',
+                                    'panic_validate.c.obj', 'panic_history.c.obj'])
+def test_rehashed_package_rejects_missing_panic_implementation(enabled_package, tmp_path, member):
+    source, ar = enabled_package
+    package = tmp_path/'package'
+    shutil.copytree(source, package)
+    archive = package/'install/lib/librtostwin.a'
+    names = subprocess.check_output([str(ar), 't', str(archive)], text=True).splitlines()
+    assert member in names
+    subprocess.run([str(ar), 'd', str(archive), member], check=True)
+    manifest = package/'manifest.json'
+    data = json.loads(manifest.read_text())
+    data['files']['install/lib/librtostwin.a'] = hashlib.sha256(archive.read_bytes()).hexdigest()
+    data['sdk_artifact_id'] = hashlib.sha256(canonical_bytes({'identity': data['identity'], 'files': data['files']})).hexdigest()
+    manifest.write_text(json.dumps(data))
+    with pytest.raises(ManifestError):
+        inspect_artifact(package)
+
+def test_panic_only_package_remains_inspectable(tmp_path):
+    cc = os.environ.get('ARM_NONE_EABI_GCC')
+    if not cc:
+        pytest.skip('pinned Arm compiler unavailable')
+    cfg = ProjectConfig(path=tmp_path/'p.toml', name='x', source=ROOT, cpu='cortex-m4',
+                        toolchain_bin=Path(cc).parent, profile='trace', compiled_categories=1,
+                        panic_capture=1)
+    package = tmp_path/'package'
+    build_sdk(cfg, package)
+    assert inspect_artifact(package).data['identity']['configuration'] == cfg.normalized()
