@@ -3017,7 +3017,7 @@ Commit: `f195244606b1`
 
 ## 216. feat(hardware): validate declared resource ownership and grants
 
-Commit: `pending: feat(hardware): validate declared resource ownership and grants`
+Commit: `2a6514c94116`
 
 **Intent and problem:** Reject declared conflicts before generated code can appear to own application peripherals.
 
@@ -3028,4 +3028,18 @@ Commit: `pending: feat(hardware): validate declared resource ownership and grant
 **Validation:** Conflict, duplicate/malformed reservation, shared UART and missing/extra grant regressions pass within the125test covering set. Independent task review and scoped correction pass. No resource discovery or hardware takeover is performed.
 
 **References:** A8 ownership requirements; sdk/include/rtostwin/uplink.h and dedicated UART guide; private hardware-review.md.
+
+## 217. feat(cli): validate canonical hardware configuration in packages
+
+Commit: `pending: feat(cli): validate canonical hardware configuration in packages`
+
+**Intent and problem:** Carry hardware definitions through project loading, validation and package inspection without changing legacy ABI identities.
+
+**What changed:** Add three optional complete sections to ProjectConfig, normalize application defaults without mutating input, expose coverage in validation JSON and reconstruct strict canonical hardware metadata during inspection. Preserve panic/history selectors during integration. Reject non-mapping manifest sections as ManifestError.
+
+**Design rationale and trade-offs:** Full configuration identity must distinguish hardware choices even when the reusable portable archive bytes match. Existing configurations keep their exact normalized shape and fingerprint. Inspection uses typed reconstruction and canonical equality instead of accepting extra arbitrary metadata. A malformed package should produce a controlled rejection, not an uncaught traceback.
+
+**Validation:** RED malformed manifests and user lookup cases becameGREEN125focused tests after a fresh fixer. Actual M4/M0+ extended-vs-legacy packages have matching archive SHA256/corefingerprint and different artifact identities; both inspect. Rehashed malformed/canonical metadata and legacy/off package contracts are covered. Scoped review round1/5:3addressed0open, specPASS/qualityPASS. Root native58/58 passed after integration.
+
+**References:** A8-1; frozen canonical header contracts V1-V5; tests/cli/test_hardware_config.py; private hardware-review.md and hardware-fix.diff.
 

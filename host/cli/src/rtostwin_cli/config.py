@@ -1,5 +1,6 @@
 """Schema 1 configuration. Paths are execution inputs, never shell fragments."""
 from dataclasses import dataclass, field
+from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -29,14 +30,18 @@ class ValidationReport:
     unavailable_hardware_checks: list[str] = field(default_factory=lambda: [
         'Board operation, clock accuracy, transport, DMA and timing require hardware measurements.'])
     tools: dict = field(default_factory=dict)
+    coverage: list[dict] = field(default_factory=list)
 
     @property
     def ok(self):
         return not self.errors
 
     def to_dict(self):
-        return {'ok': self.ok, 'errors': self.errors, 'warnings': self.warnings,
+        result = {'ok': self.ok, 'errors': self.errors, 'warnings': self.warnings,
                 'unavailable_hardware_checks': self.unavailable_hardware_checks, 'tools': self.tools}
+        if self.coverage:
+            result['coverage'] = self.coverage
+        return result
 
 
 @dataclass(frozen=True)
@@ -65,6 +70,9 @@ class ProjectConfig:
     kernel_path: Path | None = None
     port_dir: Path | None = None
     config_dir: Path | None = None
+    target: dict | None = None
+    recorder: dict | None = None
+    hardware: dict | None = None
 
     def normalized(self):
         """Semantic build configuration; relocation/metadata do not change it.
@@ -85,6 +93,9 @@ class ProjectConfig:
         if self.retain_history:
             result['sdk']['retain_history'] = 1
             result['sdk']['retain_history_capacity'] = self.history_capacity
+        for name in ('target', 'recorder', 'hardware'):
+            if getattr(self, name) is not None:
+                result[name] = deepcopy(getattr(self, name))
         return result
 
     @property
@@ -125,7 +136,7 @@ def load_config(path: Path) -> ProjectConfig:
             raise ConfigError(f'{name}: missing fields: {", ".join(sorted(missing))}')
         return data
 
-    table('root', ('schema_version', 'project', 'build', 'sdk', 'rtos'),
+    table('root', ('schema_version', 'project', 'build', 'sdk', 'rtos', 'target', 'recorder', 'hardware'),
           ('schema_version', 'project', 'build'))
     if type(raw['schema_version']) is not int or raw['schema_version'] != 1:
         raise ConfigError('schema_version must be integer 1')
@@ -133,6 +144,11 @@ def load_config(path: Path) -> ProjectConfig:
     build = table('build', ('cpu', 'float_abi', 'fpu', 'profile', 'toolchain_bin', 'cmake', 'ninja'), ('cpu',))
     sdk = table('sdk', ('abi_version', 'record_capacity', 'frame_bytes', 'compiled_categories', 'object_capacity', 'static_worker', 'panic_capture', 'retain_history', 'retain_history_capacity'))
     rtos = table('rtos', ('kind', 'version', 'kernel_path', 'port_dir', 'config_dir'))
+    from .hardware import HardwareError, parse_hardware_sections
+    try:
+        definition = parse_hardware_sections(raw)
+    except HardwareError as error:
+        raise ConfigError(str(error)) from error
     for section in (project, build, rtos):
         for key, value in section.items():
             if not isinstance(value, str):
@@ -160,7 +176,8 @@ def load_config(path: Path) -> ProjectConfig:
                          cmake=executable(build.get('cmake', 'cmake')),
                          ninja=executable(build.get('ninja', 'ninja')),
                          **{key: build[key] for key in ('float_abi', 'fpu', 'profile') if key in build},
-                         **sdk, rtos_kind=rtos.get('kind', 'none'), rtos_version=rtos.get('version', ''),
+                         **sdk, **(definition.normalized() if definition else {}),
+                         rtos_kind=rtos.get('kind', 'none'), rtos_version=rtos.get('version', ''),
                          **{key: resolve(rtos.get(key)) for key in ('kernel_path', 'port_dir', 'config_dir')})
 
 
@@ -207,4 +224,17 @@ def validate_config(config: ProjectConfig) -> ValidationReport:
             if getattr(config, key) is None:
                 report.errors.append(f'FreeRTOS requires explicit {key}')
     report.warnings.append('An SDK archive does not measure linked firmware flash, RAM or stack use.')
+    if any(getattr(config, name) is not None for name in ('target', 'recorder', 'hardware')):
+        from .hardware import HardwareError, resolve_hardware
+        from .resources import validate_resources
+        try:
+            resource_report = validate_resources(resolve_hardware(config))
+            report.errors.extend(resource_report.errors)
+            report.warnings.extend(resource_report.warnings)
+            report.coverage.extend(resource_report.coverage)
+            for message in resource_report.unavailable_hardware_checks:
+                if message not in report.unavailable_hardware_checks:
+                    report.unavailable_hardware_checks.append(message)
+        except HardwareError as error:
+            report.errors.append(str(error))
     return report

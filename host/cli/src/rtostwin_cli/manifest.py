@@ -209,11 +209,28 @@ def _safe_member(root: Path, name: str):
 
 def _configuration(identity):
     normalized = identity['configuration']
+    if type(normalized) is not dict:
+        raise ManifestError('Invalid normalized configuration schema')
     shapes = {'build': {'cpu', 'float_abi', 'fpu', 'profile'},
               'sdk': {'abi_version', 'record_capacity', 'frame_bytes', 'compiled_categories'},
               'rtos': {'kind', 'version'}}
-    if set(normalized) != {'schema_version', *shapes} or type(normalized['schema_version']) is not int or normalized['schema_version'] != 1:
+    extensions = {'target', 'recorder', 'hardware'}
+    present = set(normalized).intersection(extensions)
+    if (present and present != extensions or
+            set(normalized) != {'schema_version', *shapes} | present or
+            type(normalized['schema_version']) is not int or normalized['schema_version'] != 1):
         raise ManifestError('Invalid normalized configuration schema')
+    if any(type(normalized[section]) is not dict for section in shapes):
+        raise ManifestError('Invalid normalized configuration section types')
+    definition = None
+    if present:
+        from .hardware import HardwareError, parse_hardware_sections
+        try:
+            definition = parse_hardware_sections(normalized)
+        except HardwareError as error:
+            raise ManifestError('Invalid normalized hardware configuration: '+str(error)) from error
+        if definition.normalized() != {name: normalized[name] for name in extensions}:
+            raise ManifestError('Invalid noncanonical hardware configuration')
     for section, fields in shapes.items():
         actual = set(normalized[section])
         if section == 'sdk' and normalized['build']['profile'] != 'minimal':
@@ -235,6 +252,7 @@ def _configuration(identity):
     rtos = normalized['rtos']
     config = ProjectConfig(path=Path('.'), name='inspection', source=Path('.'),
                            **normalized['build'], **normalized['sdk'],
+                           **(definition.normalized() if definition else {}),
                            rtos_kind=rtos['kind'], rtos_version=rtos['version'],
                            kernel_path=Path('.') if rtos['kind'] == 'freertos' else None,
                            port_dir=Path('.') if rtos['kind'] == 'freertos' else None,
