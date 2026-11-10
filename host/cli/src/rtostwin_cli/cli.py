@@ -10,16 +10,17 @@ from .config import ConfigError, load_config, validate_config
 from .doctor import doctor
 from .decode import CaptureDecodeError, CaptureDecodeLimits, decode_capture
 from .manifest import ManifestError, inspect_artifact
+from .generate import GenerationError, generate_bindings
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog='rtostwin', description='Build SDK packages, capture and analyze binary telemetry.',
-        epilog='Hardware configuration and binding generation are not available in this version.')
+        epilog='Owned-resource initialization is not yet available.')
     commands = parser.add_subparsers(dest='command', required=True)
-    for name in ('validate', 'doctor', 'build'):
+    for name in ('validate', 'doctor', 'build', 'generate'):
         command = commands.add_parser(name)
         command.add_argument('--config', type=Path, required=True)
-        if name == 'build':
+        if name in ('build', 'generate'):
             command.add_argument('--output', type=Path, required=True)
         else:
             command.add_argument('--json', action='store_true')
@@ -91,6 +92,10 @@ def main(argv=None):
             print(json.dumps(inspect_artifact(args.artifact).data, indent=2, sort_keys=True))
             return 0
         config = load_config(args.config)
+        if args.command == 'generate':
+            manifest = generate_bindings(config, args.output)
+            print(json.dumps(manifest.data, sort_keys=True))
+            return 0
         if args.command == 'build':
             manifest = build_sdk(config, args.output)
             print(json.dumps({'sdk_artifact_id': manifest.sdk_artifact_id,
@@ -107,7 +112,7 @@ def main(argv=None):
             for name, info in report.tools.items():
                 print(f'{name}: {info["path"]} ({info["version"]})')
         return 0 if report.ok else 1
-    except (ConfigError, BuildError, ManifestError, CaptureError, CaptureDecodeError, OSError) as exc:
+    except (ConfigError, BuildError, ManifestError, GenerationError, CaptureError, CaptureDecodeError, OSError) as exc:
         print(f'rtostwin: {exc}', file=sys.stderr)
         return 1
     except KeyboardInterrupt:
