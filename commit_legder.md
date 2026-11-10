@@ -3059,7 +3059,7 @@ Commit: `25d3d7a942c7`
 
 ## 219. feat(examples): recover and export modeled fault evidence
 
-Commit: `pending: feat(examples): recover and export modeled fault evidence`
+Commit: `04e231f3aff7`
 
 **Intent and problem:** Exercise actual retained panic APIs through the existing host decoder while keeping modeled entry and physical reset clearly separate.
 
@@ -3070,4 +3070,18 @@ Commit: `pending: feat(examples): recover and export modeled fault evidence`
 **Validation:** Missing-runner RED then focused integration GREEN1passed in3.60s. An actual reviewed runner invocation produced a validated six-frame stream with one256-byte panic, one inline history event and preserved reason42/PC0x08001235/LR0x08001001. Mismatched read leaves output unchanged; dropping the final PANIC chunk exposes no panic. Independent example review: specificationPASS and qualityPASS, no findings. Combined root Python verification is recorded separately after completion.
 
 **References:** A7-3 normal-context diagnostic flow; reviewed A7-2 public panic API; docs/protocol/v2.md; examples/diagnostic_cases/README.md; private fault-diagnostic-review.md.
+
+## 220. docs(evidence): retain fault model bytes and combined software checkpoint
+
+Commit: `pending: docs(evidence): retain fault model bytes and combined software checkpoint`
+
+**Intent and problem:** Preserve actual native C recovery/export bytes and distinguish the completed software checks from missing physical evidence.
+
+**What changed:** Add the582-byte six-frame raw stream, its validated256-byte recovered body and a dated source/driver/model receipt. Update diagnostic reproduction links and task progress with the reviewed three native flows, integrated panic and hardware validation, and current generation review state.
+
+**Design rationale and trade-offs:** Keeping both raw stream and recovered body supports later parser and CRC inspection. Native stack addresses may vary, so the receipt hashes the observed bytes rather than promising deterministic addresses. No exception/watchdog/reset occurred and no MCU ELF is claimed. Physical diagnostic acceptance stays open despite useful actual-code interoperability. Ruling: the full521-test checkpoint excludes the unintegrated generator branch and is not advertised as whole-product completion.
+
+**Validation:** Combined root suite521passed/1Windows symlink-privilege skip in261.79s with actual SEGGER dependency. Separate legacy11/11 and bridge79/79 passed; host-debug58/58 and preservation checks passed. Receipt verified stream hash and one complete panic withPC0x08001235; dropping its final chunk is rejected by the focused integration test. Graph1798nodes3399edges301files. Independent fault example review specPASS/qualityPASS.
+
+**References:** evidence/portable-sdk/2026-11-10-native-fault/receipt.json; examples/diagnostic_cases/README.md; docs/reports/portable-sdk-progress.md; private fault-diagnostic-review.md; frozen docs/protocol/v2.md.
 

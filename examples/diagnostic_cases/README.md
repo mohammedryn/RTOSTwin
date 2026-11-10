@@ -97,6 +97,11 @@ report. The test also removes the final chunk and checks that no partial panic
 is exposed. This demonstrates a normal application export; it does not add an
 installed automatic transport API or call a transport from fault context.
 
+The reviewed [raw stream, recovered body and receipt](../../evidence/portable-sdk/2026-11-10-native-fault/receipt.json)
+retain the actual 582 stream bytes and 256 recovered body bytes from this model.
+Native stack addresses may vary between runs; the fixed receipt hashes describe
+those saved bytes rather than promising identical physical addresses.
+
 No exception, watchdog, process restart or physical reset occurs. PC/LR are
 modeled inputs, not executed native instruction addresses; fault timestamp is
 explicitly unknown. The source recipe's application ID does not identify a
