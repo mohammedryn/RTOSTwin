@@ -10,7 +10,7 @@ add_executable(rtostwin_panic_ring test_panic_ring.c ${PROJECT_SOURCE_DIR}/sdk/s
   ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_slot.c ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_crc.c
   ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_validate.c)
 target_include_directories(rtostwin_panic_ring PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src ${PROJECT_SOURCE_DIR}/sdk/src/panic ${PROJECT_SOURCE_DIR}/sdk/include)
-target_compile_definitions(rtostwin_panic_ring PRIVATE RTOSTWIN_PANIC_CAPTURE=1 RTOSTWIN_RETAIN_HISTORY=1 RTOSTWIN_RETAIN_HISTORY_CAPACITY=4 RTOSTWIN_PROFILE=2 RTOSTWIN_COMPILED_CATEGORIES=1)
+target_compile_definitions(rtostwin_panic_ring PRIVATE RTOSTWIN_HISTORY_TEST_HOOK RTOSTWIN_PANIC_CAPTURE=1 RTOSTWIN_RETAIN_HISTORY=1 RTOSTWIN_RETAIN_HISTORY_CAPACITY=4 RTOSTWIN_PROFILE=2 RTOSTWIN_COMPILED_CATEGORIES=1)
 target_compile_options(rtostwin_panic_ring PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_panic_ring COMMAND rtostwin_panic_ring)
 
@@ -54,6 +54,7 @@ add_executable(rtostwin_panic_slot test_panic_slot.c
   ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_crc.c
   ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_validate.c
   ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_slot.c)
+target_compile_definitions(rtostwin_panic_slot PRIVATE RTOSTWIN_PANIC_SLOT_TEST_HOOK)
 target_include_directories(rtostwin_panic_slot PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src/panic)
 target_compile_options(rtostwin_panic_slot PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_panic_slot COMMAND rtostwin_panic_slot)

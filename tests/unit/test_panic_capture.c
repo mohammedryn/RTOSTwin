@@ -16,6 +16,18 @@ int main(void) {
  assert(rtostwin_panic_read(&out)==RTOSTWIN_STATUS_OK);
  assert(memcmp(out.bytes,"RTPC",4)==0 && out.bytes[48]==42 && out.bytes[68]==1);
  assert(out.bytes[52] & 1u);
+ in.exc_return=0; assert(rtostwin_panic_capture(&in)==RTOSTWIN_STATUS_INVALID);
+ in.exc_return=0xfffffffdu; in.psp=(uintptr_t)frame; assert(rtostwin_panic_capture(&in)==RTOSTWIN_STATUS_OK);
+ in.psp=(uintptr_t)(frame+26); assert(rtostwin_panic_capture(&in)==RTOSTWIN_STATUS_INVALID);
+ in.exc_return=0xfffffff9u; in.psp=0;
+ cfg.core=RTOSTWIN_PANIC_CORE_M0; assert(rtostwin_panic_configure(&cfg)==RTOSTWIN_STATUS_INVALID);
+ cfg.core=RTOSTWIN_PANIC_CORE_M4; cfg.fault_register_mask=9; assert(rtostwin_panic_configure(&cfg)==RTOSTWIN_STATUS_OK);
+ in.fault_valid_mask=9; in.fault_registers[3]=0xabcdef01u; in.fault_registers[0]=0;
+ assert(rtostwin_panic_capture(&in)==RTOSTWIN_STATUS_OK && rtostwin_panic_read(&out)==RTOSTWIN_STATUS_OK);
+ assert(!(out.bytes[53]&8u) && out.bytes[112]==0);
+ in.fault_registers[0]=0x80; assert(rtostwin_panic_capture(&in)==RTOSTWIN_STATUS_OK && rtostwin_panic_read(&out)==RTOSTWIN_STATUS_OK);
+ assert((out.bytes[53]&8u) && out.bytes[112]==1);
+ in.fault_registers[0]=0; in.fault_valid_mask=1;
  in.fault_valid_mask=1; in.fault_registers[0]=0x1000;
  assert(rtostwin_panic_capture(&in)==RTOSTWIN_STATUS_OK);
  assert(rtostwin_panic_read(&out)==RTOSTWIN_STATUS_OK && !(out.bytes[52]&1u));

@@ -60,7 +60,8 @@ rtostwin_status_t rtostwin_panic_capture(const rtostwin_fault_input_t *in) {
     for(i=0;i<20;i++) rtostwin_panic_slot_write(&retained,8+i,binding.firmware_id[i]);
     write32(28,in->session_id); write32(32,in->clock_epoch);
     if (in->timestamp_known) {
-        for(i=0;i<8;i++) rtostwin_panic_slot_write(&retained,40+i,(uint8_t)(in->timestamp>>(8*i)));
+        write32(40,(uint32_t)in->timestamp);
+        write32(44,(uint32_t)(in->timestamp>>32));
         valid |= 1u<<16;
     } else for(i=40;i<48;i++) rtostwin_panic_slot_write(&retained,i,255);
 #if RTOSTWIN_RETAIN_HISTORY

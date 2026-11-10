@@ -155,6 +155,10 @@ if(RTOSTWIN_BUILD_LEGACY_COMPAT)
   add_subdirectory(compat/v1)
 endif()
 
+if(RTOSTWIN_PANIC_CAPTURE)
+  install(FILES ports/cortex_m/panic_core.c ports/cortex_m/panic_entry.S
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/rtostwin/ports/cortex_m)
+endif()
 install(TARGETS rtostwin EXPORT RTOSTwinTargets ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 install(DIRECTORY include/rtostwin DESTINATION ${CMAKE_INSTALL_INCLUDEDIR})
 install(FILES "${CMAKE_CURRENT_BINARY_DIR}/generated/include/rtostwin/build_config.h"
