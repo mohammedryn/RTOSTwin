@@ -37,6 +37,9 @@ def configure_arguments(config: ProjectConfig, output: Path, cmake: Path, ninja:
             f'-DRTOSTWIN_PROFILE={config.profile}', f'-DRTOSTWIN_OBJECT_CAPACITY={config.object_capacity}',
             f'-DRTOSTWIN_COMPILED_CATEGORIES={config.compiled_categories}',
             f'-DRTOSTWIN_STATIC_WORKER={config.static_worker}',
+            f'-DRTOSTWIN_PANIC_CAPTURE={config.panic_capture}',
+            f'-DRTOSTWIN_RETAIN_HISTORY={config.retain_history}',
+            f'-DRTOSTWIN_RETAIN_HISTORY_CAPACITY={config.history_capacity}',
             f'-DRTOSTWIN_BUILD_FREERTOS_ADAPTER={"ON" if config.rtos_kind == "freertos" else "OFF"}']
     if config.rtos_kind == 'freertos':
         args.extend([f'-DFREERTOS_KERNEL_PATH={config.kernel_path}',

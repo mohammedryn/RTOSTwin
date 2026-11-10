@@ -57,6 +57,9 @@ class ProjectConfig:
     compiled_categories: int = 1
     object_capacity: int = 32
     static_worker: int = 0
+    panic_capture: int = 0
+    retain_history: int = 0
+    retain_history_capacity: int | None = None
     rtos_kind: str = 'none'
     rtos_version: str = ''
     kernel_path: Path | None = None
@@ -77,7 +80,16 @@ class ProjectConfig:
             result['sdk']['object_capacity'] = self.object_capacity
         if self.static_worker:
             result['sdk']['static_worker'] = self.static_worker
+        if self.panic_capture:
+            result['sdk']['panic_capture'] = 1
+        if self.retain_history:
+            result['sdk']['retain_history'] = 1
+            result['sdk']['retain_history_capacity'] = self.history_capacity
         return result
+
+    @property
+    def history_capacity(self):
+        return self.record_capacity if self.retain_history_capacity is None else self.retain_history_capacity
 
     @property
     def config_digest(self):
@@ -88,7 +100,9 @@ class ProjectConfig:
         return (0x52540101 ^ self.record_capacity * 0x9e3779b1 ^
                 self.frame_bytes * 0x85ebca6b ^ self.compiled_categories ^
                 (self.object_capacity ^ 32) * 0xc2b2ae35 ^
-                {'minimal': 0, 'disabled': 1, 'trace': 2, 'health': 3, 'flight': 4}.get(self.profile, 0) * 0x27d4eb2d ^ self.static_worker * 0x165667b1) & 0xffffffff
+                {'minimal': 0, 'disabled': 1, 'trace': 2, 'health': 3, 'flight': 4}.get(self.profile, 0) * 0x27d4eb2d ^ self.static_worker * 0x165667b1 ^
+                self.panic_capture * 0x6a09e667 ^
+                self.retain_history * (0xbb67ae85 ^ self.history_capacity * 0x3c6ef372)) & 0xffffffff
 
 
 def load_config(path: Path) -> ProjectConfig:
@@ -117,7 +131,7 @@ def load_config(path: Path) -> ProjectConfig:
         raise ConfigError('schema_version must be integer 1')
     project = table('project', ('name', 'source'), ('name',))
     build = table('build', ('cpu', 'float_abi', 'fpu', 'profile', 'toolchain_bin', 'cmake', 'ninja'), ('cpu',))
-    sdk = table('sdk', ('abi_version', 'record_capacity', 'frame_bytes', 'compiled_categories', 'object_capacity', 'static_worker'))
+    sdk = table('sdk', ('abi_version', 'record_capacity', 'frame_bytes', 'compiled_categories', 'object_capacity', 'static_worker', 'panic_capture', 'retain_history', 'retain_history_capacity'))
     rtos = table('rtos', ('kind', 'version', 'kernel_path', 'port_dir', 'config_dir'))
     for section in (project, build, rtos):
         for key, value in section.items():
@@ -175,6 +189,12 @@ def validate_config(config: ProjectConfig) -> ValidationReport:
         report.errors.append('trace, health and flight support category mask 31 only')
     if config.static_worker not in (0, 1) or (config.static_worker and (config.profile not in ('trace', 'health', 'flight') or config.rtos_kind != 'freertos')):
         report.errors.append('static_worker requires trace, health or flight and FreeRTOS; choose 0 or 1')
+    if type(config.panic_capture) is not int or config.panic_capture not in (0, 1) or (config.panic_capture and config.profile not in ('trace', 'health', 'flight')):
+        report.errors.append('panic_capture requires trace, health or flight; choose 0 or 1')
+    if type(config.retain_history) is not int or config.retain_history not in (0, 1) or (config.retain_history and not config.panic_capture):
+        report.errors.append('retain_history requires panic_capture; choose 0 or 1')
+    if type(config.history_capacity) is not int or not 1 <= config.history_capacity <= 65535 or (not config.retain_history and config.retain_history_capacity is not None):
+        report.errors.append('retain_history_capacity requires retained history and must be in [1, 65535]')
     if config.rtos_kind not in ('none', 'freertos'):
         report.errors.append('rtos.kind must be none or freertos')
     if config.rtos_kind == 'none':

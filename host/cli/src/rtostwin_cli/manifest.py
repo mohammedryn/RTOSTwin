@@ -96,6 +96,10 @@ _HEALTH_HEADERS_V3 = dict(_HEALTH_HEADERS_V2, **{
 _HEALTH_HEADERS_V4 = dict(_HEALTH_HEADERS_V3, **{
     'install/include/rtostwin/config.h': 'c7cc36e22b8ddbe4929b5d60d4de3348a913a963d26e79628cecb6342e3fca6f',
 })
+# V5 adds opt-in retained panic and history; V4 and earlier remain frozen.
+_PANIC_CONFIG_V5 = '61a91b03f023678f59d656ed0b402b30834f4f5c645236d307ddc9ffbc59314a'
+_PANIC_HEADER_V1 = 'd3d88f03a7cf51aa688a032848c0378613c4c6a40a9f8e44f6bfeff2bb836d06'
+_PANIC_BUILD_PREFIX_V1 = '#if defined(RTOSTWIN_PANIC_CAPTURE) && RTOSTWIN_PANIC_CAPTURE != @RTOSTWIN_PANIC_CAPTURE_VALUE@\n#error "Panic selection conflicts with the compiled SDK archive"\n#endif\n#ifndef RTOSTWIN_PANIC_CAPTURE\n#define RTOSTWIN_PANIC_CAPTURE @RTOSTWIN_PANIC_CAPTURE_VALUE@u\n#endif\n#if defined(RTOSTWIN_RETAIN_HISTORY) && RTOSTWIN_RETAIN_HISTORY != @RTOSTWIN_RETAIN_HISTORY_VALUE@\n#error "Retained history selection conflicts with the compiled SDK archive"\n#endif\n#ifndef RTOSTWIN_RETAIN_HISTORY\n#define RTOSTWIN_RETAIN_HISTORY @RTOSTWIN_RETAIN_HISTORY_VALUE@u\n#endif\n#if defined(RTOSTWIN_RETAIN_HISTORY_CAPACITY) && RTOSTWIN_RETAIN_HISTORY_CAPACITY != @RTOSTWIN_RETAIN_HISTORY_CAPACITY@\n#error "Retained history capacity conflicts with the compiled SDK archive"\n#endif\n#ifndef RTOSTWIN_RETAIN_HISTORY_CAPACITY\n#define RTOSTWIN_RETAIN_HISTORY_CAPACITY @RTOSTWIN_RETAIN_HISTORY_CAPACITY@u\n#endif\n'
 _FLIGHT_HEADER_V1 = ('install/include/rtostwin/flight.h', 'a5be2eb9517ca5d6c974cb2d99a1903625bd999c13fb4732127c3da9c954159c')
 _FREERTOS_HEALTH_HEADER_V2 = ('install/include/rtostwin_freertos_health.h', 'c8c34609d3f05794ee51406a38d8468b5b60a7b555859da425164ae9ad4cdeaf')
 
@@ -104,6 +108,8 @@ def _verify_health_header_contract(root, files, config):
     config_name = 'install/include/rtostwin/config.h'
     if config_name in files and hashlib.sha256((root / config_name).read_text(encoding='utf-8').encode()).hexdigest() == _HEALTH_HEADERS_V4[config_name]:
         expected = dict(_HEALTH_HEADERS_V4)
+    if config_name in files and hashlib.sha256((root / config_name).read_text(encoding='utf-8').encode()).hexdigest() == _PANIC_CONFIG_V5:
+        expected[config_name] = _PANIC_CONFIG_V5
     if config.rtos_kind == 'freertos': expected.update([_FREERTOS_HEALTH_HEADER_V2])
     for name, digest in expected.items():
         if name not in files: raise ManifestError('Missing health contract header: ' + name)
@@ -115,7 +121,7 @@ def _verify_worker_header_contract(root, files, config):
     contract = dict(_WORKER_ENABLED_HEADERS_V1)
     config_name = 'install/include/rtostwin/config.h'
     actual_config = hashlib.sha256((root / config_name).read_text(encoding='utf-8').encode('utf-8')).hexdigest()
-    if actual_config in (_HEALTH_HEADERS_V2[config_name], _HEALTH_HEADERS_V4[config_name]):
+    if actual_config in (_HEALTH_HEADERS_V2[config_name], _HEALTH_HEADERS_V4[config_name], _PANIC_CONFIG_V5):
         contract[config_name] = actual_config
     elif config.profile != 'trace' or config.compiled_categories & 16:
         raise ManifestError('Legacy worker contract does not support health')
@@ -130,7 +136,14 @@ def _verify_worker_header_contract(root, files, config):
 
 def _verify_generated_header_v2(root, config):
     expected = _WORKER_ENABLED_BUILD_HEADER_V1
+    config_header = (root / 'install/include/rtostwin/config.h').read_text(encoding='utf-8')
+    is_v5 = hashlib.sha256(config_header.encode()).hexdigest() == _PANIC_CONFIG_V5
+    if is_v5:
+        expected = expected.replace('#define RTOSTWIN_BUILD_CONFIG_H\n\n', '#define RTOSTWIN_BUILD_CONFIG_H\n\n' + _PANIC_BUILD_PREFIX_V1, 1)
     substitutions = {
+        'RTOSTWIN_PANIC_CAPTURE_VALUE': config.panic_capture,
+        'RTOSTWIN_RETAIN_HISTORY_VALUE': config.retain_history,
+        'RTOSTWIN_RETAIN_HISTORY_CAPACITY': config.history_capacity,
         'RTOSTWIN_STATIC_WORKER_VALUE': config.static_worker, 'RTOSTWIN_PROFILE_ID': {'minimal': 0, 'disabled': 1, 'trace': 2, 'health': 3, 'flight': 4}[config.profile],
         'RTOSTWIN_OBJECT_CAPACITY': config.object_capacity,
         'RTOSTWIN_RECORD_CAPACITY': config.record_capacity,
@@ -205,6 +218,8 @@ def _configuration(identity):
         actual = set(normalized[section])
         if section == 'sdk' and normalized['build']['profile'] != 'minimal':
             fields = fields | {'object_capacity'}
+        if section == 'sdk':
+            fields = fields | (actual & {'panic_capture', 'retain_history', 'retain_history_capacity'})
         if section == 'sdk' and 'static_worker' in actual:
             fields = fields | {'static_worker'}
         if actual != fields and not (section == 'sdk' and actual == fields | {'object_capacity'}):
@@ -214,6 +229,9 @@ def _configuration(identity):
                 raise ManifestError('Invalid normalized configuration types')
     if 'static_worker' in normalized['sdk'] and normalized['sdk']['static_worker'] != 1:
         raise ManifestError('Invalid static worker feature metadata')
+    sdk = normalized['sdk']
+    if ('panic_capture' in sdk and sdk['panic_capture'] != 1) or ('retain_history' in sdk and (sdk['retain_history'] != 1 or sdk.get('panic_capture') != 1)) or (('retain_history_capacity' in sdk) != ('retain_history' in sdk)):
+        raise ManifestError('Invalid panic/history feature metadata')
     rtos = normalized['rtos']
     config = ProjectConfig(path=Path('.'), name='inspection', source=Path('.'),
                            **normalized['build'], **normalized['sdk'],
@@ -427,6 +445,15 @@ def inspect_artifact(path: Path) -> BuildManifest:
                           'install/include/rtostwin/build_config.h', 'install/include/rtostwin/config.h'}
         if not isinstance(files, dict) or not required_files <= set(files):
             raise ManifestError('Missing required SDK package inputs/archive/header')
+        config_header_digest = hashlib.sha256((path.parent / 'install/include/rtostwin/config.h').read_text(encoding='utf-8').encode()).hexdigest()
+        generated_header = (path.parent / 'install/include/rtostwin/build_config.h').read_text(encoding='utf-8')
+        has_panic_guard = bool(re.search(r'^\s*#\s*define\s+RTOSTWIN_PANIC_CAPTURE\b', generated_header, re.MULTILINE))
+        if has_panic_guard and config_header_digest != _PANIC_CONFIG_V5:
+            raise ManifestError('Panic guard requires canonical V5 configuration contract')
+        if config.panic_capture and config_header_digest != _PANIC_CONFIG_V5:
+            raise ManifestError('Panic requires canonical V5 configuration contract')
+        if config_header_digest == _PANIC_CONFIG_V5:
+            _verify_generated_header_v2(path.parent, config)
         if config.static_worker:
             _verify_worker_header_contract(path.parent, files, config)
         if config.profile == 'health' or config.compiled_categories & 16:
@@ -450,13 +477,24 @@ def inspect_artifact(path: Path) -> BuildManifest:
         if (config.profile == 'flight') != bool(has_flight):
             raise ManifestError('Flight implementation does not match configuration')
         if config.profile == 'flight':
+            if config_header_digest not in (_HEALTH_HEADERS_V4['install/include/rtostwin/config.h'], _PANIC_CONFIG_V5):
+                raise ManifestError('Unknown flight config header contract')
             for name, expected in [(_FLIGHT_HEADER_V1[0], _FLIGHT_HEADER_V1[1]),
-                                   ('install/include/rtostwin/config.h', _HEALTH_HEADERS_V4['install/include/rtostwin/config.h'])]:
+                                   ('install/include/rtostwin/config.h', config_header_digest)]:
                 if name not in files or hashlib.sha256((path.parent / name).read_text(encoding='utf-8').encode()).hexdigest() != expected:
                     raise ManifestError('Missing or changed flight contract header: ' + name)
             if not _archive_defines_function(path.parent / 'install/lib/librtostwin.a', 'rtostwin_recorder_trigger'):
                 raise ManifestError('Missing flight trigger implementation')
             _verify_generated_header_v2(path.parent, config)
+        panic_archive = path.parent / 'install/lib/librtostwin.a'
+        if bool(_archive_defines_function(panic_archive, 'rtostwin_panic_slot_commit')) != bool(config.panic_capture):
+            raise ManifestError('Panic implementation does not match configuration')
+        if bool(_archive_defines_function(panic_archive, 'rtostwin_history_publish')) != bool(config.retain_history):
+            raise ManifestError('Retained history implementation does not match configuration')
+        if config.panic_capture:
+            name = 'install/include/rtostwin/panic.h'
+            if name not in files or hashlib.sha256((path.parent / name).read_text(encoding='utf-8').encode()).hexdigest() != _PANIC_HEADER_V1:
+                raise ManifestError('Missing or changed panic API contract')
         has_health = _archive_defines_function(path.parent / 'install/lib/librtostwin.a', 'rtostwin_health_service')
         if bool(config.compiled_categories & 16) != bool(has_health):
             raise ManifestError('Health implementation does not match configuration')
