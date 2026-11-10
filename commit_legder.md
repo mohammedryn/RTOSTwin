@@ -2961,7 +2961,7 @@ Commit: `e704a146857d`
 
 ## 212. feat(hardware): add cited narrow reference device profiles
 
-Commit: `pending: feat(hardware): add cited narrow reference device profiles`
+Commit: `a216e4834f90`
 
 **Intent and problem:** Give hardware validation device-specific facts instead of inferring peripherals from a Cortex-M core name.
 
@@ -2972,4 +2972,18 @@ Commit: `pending: feat(hardware): add cited narrow reference device profiles`
 **Validation:** Hardware integration covering set125passed, including actual M4/M0+ extended and legacy package comparisons. Source headers match recorded SHA256 values; official ST DS10086Rev5/RM0368Rev6 and TI RevC timer facts were checked. Independent review and scoped fix review pass; no physical board operation is certified.
 
 **References:** Profile provenance URLs and pinned dependencies.lock.json revisions; docs/guides/hardware-schema.md; private hardware-review.md.
+
+## 213. docs(schema): define the reviewed device profile format
+
+Commit: `pending: docs(schema): define the reviewed device profile format`
+
+**Intent and problem:** Make profile structure and provenance inspectable by host tools and editors.
+
+**What changed:** Describe versioned identity, device/package/CPU, narrow clock and UART/DMA capability tables, coverage text and mandatory provenance in a JSON Schema2020-12 document.
+
+**Design rationale and trade-offs:** Profiles should not grow arbitrary untyped fields that can be mistaken for validated silicon support. This structural editor schema complements the dependency-free runtime checks; neither establishes live peripheral state. Catalogs remain host data and do not enter target firmware.
+
+**Validation:** JSON was generated and parsed successfully; profile loading/negative field tests are in the125passing configuration/inspection set. Runtime constraint checks remain authoritative. No JSON-schema validation library was added as a runtime dependency.
+
+**References:** hardware/profiles/*/profile.json; A8-1 versioned profile requirement; https://json-schema.org/draft/2020-12/schema .
 
