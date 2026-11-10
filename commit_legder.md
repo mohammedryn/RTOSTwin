@@ -2653,7 +2653,7 @@ Commit: `95298e616648`
 
 ## 190. feat(cli): decode captures with bounded recovery evidence
 
-Commit: `pending: feat(cli): decode captures with bounded recovery evidence`
+Commit: `a83b3fcfcc1d`
 
 **Intent and problem:** Turn retained raw v2 bytes into deterministic offline evidence without replacing the existing protocol recovery implementation.
 
@@ -2664,4 +2664,18 @@ Commit: `pending: feat(cli): decode captures with bounded recovery evidence`
 **Validation:** Analysis/symbol/report/Perfetto/command regression suite: 25 passed, including an actual Arm ELF authorized/mismatched PANIC path, lost maps, CRC gaps, partial PANIC, interrupted metadata, bundle hash and failed source provenance. Initial regression tests exposed missing abandoned-transaction counting and incorrect application-value labels, then passed after fixes. Review round1/5: 1 addressed, 0 open; spec PASS and quality PASS. Existing native CTest49/49, legacy11/11, bridge79/79 and repository preservation checks also passed.
 
 **References:** A7-3; docs/protocol/v2.md; host/cli/src/rtostwin_cli/wire.py and state.py; private analysis-review.md and analysis-fix.diff. Existing capture.py metadata is the source-error shape authority.
+
+## 191. feat(cli): render offline reports to exclusive new files
+
+Commit: `pending: feat(cli): render offline reports to exclusive new files`
+
+**Intent and problem:** Make raw capture evidence readable while protecting existing output and keeping missing context explicit.
+
+**What changed:** Render deterministic plain-text provenance, frame/record discontinuities, device LOSS observations, supported raw registers and identity-gated PC/LR names. Display source error and stop information as unverified bundle claims. Publish completed UTF-8 files using same-directory temporary storage, fsync and an exclusive hard link.
+
+**Design rationale and trade-offs:** A check-then-replace write could destroy a user file created between the check and publication. An exclusive link publishes complete content without replacement; filesystems lacking this operation fail explicitly. Reports label unsupported registers unknown and distinguish counts of discontinuities from exact missing-event totals. They do not calculate a current CPU percentage from cumulative or invalid health values.
+
+**Validation:** Report and command regressions in the 25-passing analysis suite verify deterministic text, preserved raw PC/LR, incomplete source messages, existing-file preservation and successful new output with spaces. Independent review and scoped provenance re-review passed. No network or GUI is required.
+
+**References:** A7-3 reporting contract; docs/protocol/v2.md validity bits and LOSS schema; Python os.link/fsync and tempfile primitives; private analysis-review.md.
 
