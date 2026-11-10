@@ -2975,7 +2975,7 @@ Commit: `a216e4834f90`
 
 ## 213. docs(schema): define the reviewed device profile format
 
-Commit: `pending: docs(schema): define the reviewed device profile format`
+Commit: `b2d2a287fbb2`
 
 **Intent and problem:** Make profile structure and provenance inspectable by host tools and editors.
 
@@ -2986,4 +2986,18 @@ Commit: `pending: docs(schema): define the reviewed device profile format`
 **Validation:** JSON was generated and parsed successfully; profile loading/negative field tests are in the125passing configuration/inspection set. Runtime constraint checks remain authoritative. No JSON-schema validation library was added as a runtime dependency.
 
 **References:** hardware/profiles/*/profile.json; A8-1 versioned profile requirement; https://json-schema.org/draft/2020-12/schema .
+
+## 214. docs(schema): describe versioned project hardware selections
+
+Commit: `pending: docs(schema): describe versioned project hardware selections`
+
+**Intent and problem:** Provide an explicit editor contract for the optional target/recorder/hardware extension.
+
+**What changed:** Describe complete three-table presence, backend-specific namespaces, callback/resource shapes and default application ownership while retaining existing project/build/sdk/rtos fields, including the now-integrated panic selectors.
+
+**Design rationale and trade-offs:** Separate hardware and recorder assertions prevent a selected pin from silently changing the portable archive ABI. Structural schema acceptance is not semantic route, ownership or hardware proof; runtime validation checks those boundaries separately. The review's initial donor-only SDK-field mismatch was resolved by integrating the actual runtime contract and adding alignment regression.
+
+**Validation:** Schema is valid JSON; the125passing focused set includes all three panic selectors with hardware, unknown fields/types, stale namespaces and normalized manifest reconstruction. Re-review reports3findings addressed,0open. No generator or hardware initialization is claimed by this schema.
+
+**References:** A8-1/PRD A8; docs/guides/hardware-schema.md; private hardware-review.md and hardware-fix.diff.
 
