@@ -2,7 +2,7 @@
 
 > SDK execution was authorized after P0 approval on 2026-11-09. Work proceeds on `feat/portable-sdk` in focused local commits; see [commit_legder.md](../../commit_legder.md). The P0 sections below record the gate state before that authorization.
 
-Updated 2026-11-09. P0 cleanup passed before SDK work began. Focused local implementation commits now exist on `feat/portable-sdk`; nothing has been pushed or published.
+Updated 2026-11-10. P0 cleanup passed before SDK work began. Focused local implementation commits now exist on `feat/portable-sdk`; nothing has been pushed or published.
 
 | Task | Current status | Verification |
 |---|---|---|
@@ -25,8 +25,8 @@ Updated 2026-11-09. P0 cleanup passed before SDK work began. Focused local imple
 | A6-3 SPI | Portable controller and capture-peer cores implemented/reviewed; board path pending | Real SDK?controller?peer?host fixture, fresh acceptance handshake, malformed/full-peer/stuck-cancel/token tests pass; reference board bindings and physical capture remain open |
 | A7-1 flight | Local software gate passed after failure-order review fix | Shared-ring11pre+trigger+4post window, immutable cursor, safe rearm, terminal/loss order, real C-to-host and guarded packages pass |
 | A7-2 fault retention | In progress in isolated implementation | Frozen256byte panic schema; safe publication/history/ports/startup implementation and review remain pending |
-| A7-3 reports/diagnostics | Pending | Matched-ELF decoding/reporting, Perfetto and reproducible diagnostic cases remain open |
-| A8 configuration/generation | Pending | Reviewed hardware profiles, binding generation and interactive CLI remain open |
+| A7-3 reports/diagnostics | Analysis commands implemented and reviewed; diagnostic gate partial | Bounded decode/report/Perfetto, actual matched/mismatched Arm ELF and preserved source errors pass; two native diagnostic models await recipe review correction; fault/watchdog and physical cases remain open |
+| A8 configuration/generation | Hardware validation draft in progress | Narrow cited profiles and typed resource checks pass focused tests in the working tree; config/package integration, review, generation and interactive CLI remain open |
 
 
 A1-1 now limits new delta emitters to 15 tasks, preserves accepted DMA bytes, commits encoder history and wire sequence only after acceptance, handles task generation reuse, and derives CPU from valid runtime intervals. Invalid/startup/reset observations are suppressed. See [implementation contracts](../protocol/v1-implementation.md) and [commit ledger](../../commit_legder.md). Host mocks do not prove physical DMA, clock accuracy or CPU overhead.
@@ -113,3 +113,7 @@ Health adds optional storage and stack costs outside the minimal budget. At32obj
 Flight/SPI integration checkpoint at6edb961: Python430passed/1Windows directory-symlink privilege skip with actual RTT dependency enabled; minimal49/49native, trace+health57/57, disabled14/14, flight+health14/14 (11legacy+3flight), separate legacy11/11 and bridge79/79 passed. Seven actual default Arm archive/install/consumer links and eight baseline WSL ASan/UBSan suites pass. Flight-specific native cases pass for masks1/31 and capacity1, actual C-to-host5fixtures cover small frames/mixed epochs and failed-last-span loss ordering, seven full producer Arm links and flight ASan/UBSan pass. The controlled minimal5358/4906flash and968static bytes remain unchanged. A real preserved worker-v1 package is still accepted by the canonical-v4 inspector unchanged. Physical gates remain open.
 
 [Flight capture](../guides/flight-recording.md) retains the existing ring, freezes an exact bounded window and exports without consuming it. A failed event/LOSS/terminal completion forces updated loss evidence and a fresh terminal before rearm; repeated failures may keep rearm BUSY. [SPI controller](../guides/spi-controller.md) and [peer core](../../examples/spi_receiver/README.md) use the frozen reserved-slot link, with actual raw-frame software replay. The peer is not yet complete board firmware, and compile/link or fake GPIOs are not physical capture evidence.
+
+Analysis checkpoint at5a13cee: the full Python suite passed456tests with one Windows directory-symlink privilege skip, including actual pinned SEGGER source. Separate legacy11/11, bridge79/79, host-debug49/49 and repository preservation checks passed. The new analysis/symbol/report/Perfetto/command suite passed25tests after test repartition, including actual Arm ELF identity matching and mismatch rejection. The independent review's one capture-provenance finding was corrected by a fresh fixer and accepted on scoped re-review. Graph refresh covered269source files,1633nodes and3043edges. Later hardware-validation draft tests are separate from that456-test checkpoint.
+
+The [offline analysis guide](../guides/offline-analysis.md) documents raw capture hashing, bounded deterministic recovery, unverified capture-source provenance, unsupported fault fields, and exclusive output files. Raw PC/LR remain visible when symbols are absent or incompatible. Perfetto output uses instant observations and independently rebased clock domains; it does not invent scheduler durations or cross-domain synchronization. No GUI, upload or physical timing result is implied. The retained panic implementation is still isolated until its own review and integration gate passes.

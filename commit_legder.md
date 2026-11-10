@@ -2695,7 +2695,7 @@ Commit: `80d4b2f4e86e`
 
 ## 193. feat(cli): expose capture decoding reporting and trace export
 
-Commit: `pending: feat(cli): expose capture decoding reporting and trace export`
+Commit: `5a13ceea2d76`
 
 **Intent and problem:** Make the reviewed offline analysis modules usable through the installed rtostwin command.
 
@@ -2706,4 +2706,18 @@ Commit: `pending: feat(cli): expose capture decoding reporting and trace export`
 **Validation:** Analysis suite25passed after repartition; earlier combined analysis/state/wire/entrypoint54passed before the provenance addition, whose covering20passed. End-to-end commands decode real frozen bytes, render reports, create trace JSON, reject existing output, fail collection limits without a partial output and return an error for missing input. Native CTest49/49, legacy11/11, bridge79/79 and repository checks pass. Whole Python gate is recorded separately after integration.
 
 **References:** A7-3; docs/guides/offline-analysis.md; frozen protocol/v2/fixtures/golden.json; primary GNU and Perfetto references cited in the guide; private analysis-review.md.
+
+## 194. docs(analysis): record reviewed offline tooling and remaining gates
+
+Commit: `pending: docs(analysis): record reviewed offline tooling and remaining gates`
+
+**Intent and problem:** Make the committed analysis capability and its remaining diagnostic and hardware limits visible without calling A7-3 complete.
+
+**What changed:** Update the progress table and checkpoint with the five focused analysis commits, full Python and required repository verification, matched-ELF review results and explicit open diagnostic/panic/generator work. Resolve the prior CLI commit reference in the ledger.
+
+**Design rationale and trade-offs:** A parser/report command can be ready while the diagnostic and physical acceptance gate is still incomplete. The record distinguishes static/native software evidence from reset retention and MCU timing. Ruling: A7-3 remains partial until diagnostic case work is reviewed; no feature count is inflated by counting modules as completed plan tasks.
+
+**Validation:** Full Python suite with ARM_NONE_EABI_GCC, FreeRTOS and actual pinned SEGGER source:456passed,1Windows directory-symlink privilege skip in244.51s. Legacy11/11; bridge79/79; host-debug configure/build and CTest49/49; repository394original paths/262immutable files/92active links passed. Graph refresh1633nodes3043edges269sourcefiles. A8 draft25focused tests are explicitly outside this combined checkpoint.
+
+**References:** docs/reports/portable-sdk-progress.md; docs/guides/offline-analysis.md; private analysis-review.md round1/5 1addressed0open; original A7-3 acceptance and R-1 hardware gates.
 
