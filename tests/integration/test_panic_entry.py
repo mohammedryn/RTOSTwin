@@ -88,3 +88,31 @@ def test_actual_panic_entry_links_to_retained_slot(tmp_path, board, cpu, core, m
     assert sym('__rtostwin_emergency_stack_top')%8==0
     assert sym('__rtostwin_emergency_stack_top')<=sym('__rtostwin_panic_start')
     assert list(tmp_path.glob('*.su'))
+
+@pytest.mark.parametrize('board,cpu,core,macro,startup', [
+    ('stm32f401re','cortex-m4','core_cm4.h','RTOSTWIN_PANIC_PORT_M4',Path('D:/rtostwin-tools/cmsis-device-f4-2.6.10/Source/Templates/gcc/startup_stm32f401xe.s')),
+    ('ti_mspm0g3507','cortex-m0plus','core_cm0plus.h','RTOSTWIN_PANIC_PORT_M0',Path('D:/rtostwin-tools/mspm0-sdk-2.05.00.05/source/ti/devices/msp/m0p/startup_system_files/gcc/startup_mspm0g350x_gcc.c'))])
+def test_real_startup_link_excludes_retained_ranges(tmp_path, board, cpu, core, macro, startup):
+    cc=os.environ.get('ARM_NONE_EABI_GCC'); cmsis=Path('D:/rtostwin-tools/CMSIS_5-5.9.0/CMSIS/Core/Include')
+    if not cc or not startup.is_file() or not (cmsis/core).is_file(): pytest.skip('pinned startup and toolchain unavailable')
+    (tmp_path/'panic_cmsis.h').write_text('typedef enum { NonMaskableInt_IRQn=-14, SysTick_IRQn=-1 } IRQn_Type;\n#define __NVIC_PRIO_BITS 2\n#define __Vendor_SysTickConfig 0\n#define __MPU_PRESENT 0\n#define __FPU_PRESENT 0\n#include "'+core+'"\n')
+    fixture=tmp_path/'fixture.c'
+    fixture.write_text('''#include <stdint.h>\n#include <rtostwin/cortex_m_panic.h>\n__attribute__((aligned(8))) char emergency[1024];\n__asm__(".global __rtostwin_emergency_stack_top\\n.set __rtostwin_emergency_stack_top, emergency + 1024");\nvoid SystemInit(void){}\nvoid __libc_init_array(void){}\nint main(void){for(;;){}}\nvoid rtostwin_panic_exception_dispatch(uint32_t a,uint32_t b,uint32_t c){(void)rtostwin_panic_cortex_m_capture(a,b,c,1);for(;;){}}\n''')
+    elf=tmp_path/'real-startup.elf'
+    sources=[fixture,startup,ROOT/'sdk/ports/cortex_m/panic_entry.S',ROOT/'sdk/ports/cortex_m/panic_core.c',ROOT/'sdk/src/panic/panic.c',ROOT/'sdk/src/panic/panic_slot.c',ROOT/'sdk/src/panic/panic_crc.c',ROOT/'sdk/src/panic/panic_history.c']
+    subprocess.run([cc,'-std=c99','-Os','-fno-builtin','-ffunction-sections','-fdata-sections','-mcpu='+cpu,'-mthumb',
+                    '-D'+macro+'=1','-DRTOSTWIN_PANIC_CMSIS_HEADER="panic_cmsis.h"','-DRTOSTWIN_PROFILE=2',
+                    '-DRTOSTWIN_COMPILED_CATEGORIES=1','-DRTOSTWIN_PANIC_CAPTURE=1','-DRTOSTWIN_RETAIN_HISTORY=1',
+                    '-DRTOSTWIN_RETAIN_HISTORY_CAPACITY=3','-I'+str(tmp_path),'-I'+str(cmsis),
+                    '-I'+str(ROOT/'sdk/include'),'-I'+str(ROOT/'sdk/src'),'-I'+str(ROOT/'sdk/src/panic'),
+                    '-nostdlib','-Wl,--gc-sections','-Wl,-u,rtostwin_panic_exception_entry',
+                    '-Wl,-T,'+str(ROOT/'examples'/board/'firmware.ld'),*map(str,sources),'-o',str(elf)],check=True,cwd=tmp_path)
+    readelf=Path(cc).with_name('arm-none-eabi-readelf.exe')
+    symbols=subprocess.check_output([str(readelf),'-sW',str(elf)],text=True)
+    def sym(name): return int(next(line.split()[1] for line in symbols.splitlines() if line.split()[-1:]==[name]),16)
+    end_data=sym('_edata' if board=='stm32f401re' else '__data_end__')
+    end_bss=sym('_ebss' if board=='stm32f401re' else '__bss_end__')
+    assert max(end_data,end_bss)<=sym('__rtostwin_panic_start')
+    if board!='stm32f401re': assert sym('__ramfunct_end__')<=sym('__rtostwin_panic_start')
+    assert sym('__rtostwin_panic_end')-sym('__rtostwin_panic_start')==256
+    assert sym('__rtostwin_history_end')-sym('__rtostwin_history_start')==164
