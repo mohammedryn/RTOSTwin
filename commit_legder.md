@@ -3045,7 +3045,7 @@ Commit: `8f600d8bdc81`
 
 ## 218. docs(hardware): explain schema coverage and verified installation paths
 
-Commit: `pending: docs(hardware): explain schema coverage and verified installation paths`
+Commit: `25d3d7a942c7`
 
 **Intent and problem:** Document the implemented configuration boundary and the remaining generation and hardware work.
 
@@ -3056,4 +3056,18 @@ Commit: `pending: docs(hardware): explain schema coverage and verified installat
 **Validation:** Fresh fixer covering set125passed; scoped review round1/5 3addressed0open specPASS/qualityPASS. Actual wheel dc68579779f8ce98e74e9a6d507aec593fd50d0c4e107876b6c80349cc85b397 installed with --user under task-specific PYTHONUSERBASE, loaded both profiles outside the checkout and inspected preserved worker-v1 artifact47ad58167e77f4509b03a3824f6b7e14b270bd4c819104f0cef22126f7326338. Separate venv wheel lookup passed; no serial/numpy/scipy/matplotlib imports. Root native58/58 and repository preservation checks passed after panic integration.
 
 **References:** docs/guides/hardware-schema.md; machine-readable hardware/profile provenance; private hardware-review.md,hardware-fix.diff; A8-1 and later A8-2/A8-3 acceptance.
+
+## 219. feat(examples): recover and export modeled fault evidence
+
+Commit: `pending: feat(examples): recover and export modeled fault evidence`
+
+**Intent and problem:** Exercise actual retained panic APIs through the existing host decoder while keeping modeled entry and physical reset clearly separate.
+
+**What changed:** Add a native C model using the real capture/read/history implementation, ordinary-port-call guards during capture, identity mismatch/output preservation, normal rebinding, explicit clear and application-owned three-chunk PANIC export through production C wire helpers. Add a runner retaining source/driver recipe, raw bytes, model results and report; test final-chunk loss rejects partial panic.
+
+**Design rationale and trade-offs:** Hand-authored panic fixture bytes alone cannot verify interoperability with the actual fault writer. This model captures and reads a real committed body before serialization, while modeled PC/LR, unknown fault time and same-process rebinding remain explicit. It neither raises an exception nor proves watchdog/startup/cache/RAM retention. The normal example uses repository-private encoding helpers and does not introduce an installed automatic transport API or transport calls in fault context.
+
+**Validation:** Missing-runner RED then focused integration GREEN1passed in3.60s. An actual reviewed runner invocation produced a validated six-frame stream with one256-byte panic, one inline history event and preserved reason42/PC0x08001235/LR0x08001001. Mismatched read leaves output unchanged; dropping the final PANIC chunk exposes no panic. Independent example review: specificationPASS and qualityPASS, no findings. Combined root Python verification is recorded separately after completion.
+
+**References:** A7-3 normal-context diagnostic flow; reviewed A7-2 public panic API; docs/protocol/v2.md; examples/diagnostic_cases/README.md; private fault-diagnostic-review.md.
 

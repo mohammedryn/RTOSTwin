@@ -74,14 +74,41 @@ ISR entry overhead, RTOS tick effects or a physical interrupt controller. A boar
 case must also prove that rate reduction preserves device service/data integrity
 and compare independent GPIO/timer evidence before and after the change.
 
-## Fault/watchdog evidence recovery gate
+## Retained fault evidence software flow
 
-The retained panic implementation and a hardware fault/reset reproduction are
-still separate work. A fabricated fault body would not prove a safe fault entry
-or retained RAM. The required board case must identify the exact linked ELF and
+```powershell
+python examples/diagnostic_cases/run_fault_model.py --output build/fault-run-1 --compiler gcc
+python -m pytest tests/integration/test_fault_diagnostic.py -q -p no:cacheprovider
+```
+
+This separate native case calls the actual SDK capture/read/history code. A
+modeled Arm basic frame has PC `0x08001235`, LR `0x08001001` and application reason
+42. One actual recorder event enters independently retained history. Assertions
+reject calls to ordinary port locking/time/transport while the capture model is
+in its fault context. Reinitialization and configuration then exercise normal
+rebinding in the same process. Reading under a different firmware identity is
+rejected without changing the caller's bytes; matching configuration reads the
+body and its one history record. Explicit clear makes subsequent reads fail.
+
+Normal application code serializes that validated body with the repository's
+private frozen-v2 C helpers into three PANIC chunks. The output directory keeps
+the actual raw bytes, source/driver recipe, separate expected model values and a
+report. The test also removes the final chunk and checks that no partial panic
+is exposed. This demonstrates a normal application export; it does not add an
+installed automatic transport API or call a transport from fault context.
+
+No exception, watchdog, process restart or physical reset occurs. PC/LR are
+modeled inputs, not executed native instruction addresses; fault timestamp is
+explicitly unknown. The source recipe's application ID does not identify a
+linked MCU ELF. These limitations are retained in `evidence.json` as well as here.
+
+## Physical fault/watchdog recovery gate
+
+Native rebinding cannot prove a safe physical fault entry or retained RAM.
+The required board case must identify the exact linked ELF and
 configuration, reserve retained memory outside startup clearing, cause a known
 fault or watchdog reset, preserve raw bytes across reset, reject stale firmware
 identity, and compare PC/LR/reset evidence with the debugger and reset controller.
-Until those results exist, this third diagnostic case and physical demonstrations
+Until those results exist, the physical fault case and before/after demonstrations
 remain open release gates. See [offline analysis](../../docs/guides/offline-analysis.md)
 for what the current decoder can establish from a validated panic capture.
