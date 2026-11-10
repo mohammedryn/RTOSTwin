@@ -27,8 +27,8 @@ SECTIONS {
     KEEP(*(.noinit.rtostwin_history))
     __rtostwin_history_end = .;
   } > RAM
-  ASSERT(SIZEOF(.rtostwin_history) == 0 || SIZEOF(.rtostwin_history) == 204,
-         "retained history requires exactly one 204-byte store")
+  ASSERT(SIZEOF(.rtostwin_history) == 0 || (SIZEOF(.rtostwin_history) >= 84 && ((SIZEOF(.rtostwin_history) - 44) % 40) == 0),
+         "retained history requires one bounded history store")
   .noinit (NOLOAD) : { . = ALIGN(8); *(.noinit*) . = ALIGN(8); } > RAM
   .main_stack (NOLOAD) : { . = ALIGN(8); . += 2048; } > RAM
   ASSERT(. <= _estack, "Static RAM and reserved main stack exceed SRAM")

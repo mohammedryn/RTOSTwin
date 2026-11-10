@@ -26,6 +26,12 @@ typedef struct {
     uint32_t lazy_frame; /* nonzero means stacked registers unavailable */
 } rtostwin_fault_input_t;
 typedef struct { uint8_t bytes[256]; } rtostwin_panic_t;
+typedef struct {
+    uint64_t timestamp;
+    uint32_t sequence;
+    uint16_t id, flags;
+    uint32_t arg0, arg1, epoch, record_schema;
+} rtostwin_panic_history_record_t;
 rtostwin_status_t rtostwin_panic_configure(const rtostwin_panic_config_t *config);
 rtostwin_status_t rtostwin_panic_capture(const rtostwin_fault_input_t *input);
 rtostwin_status_t rtostwin_panic_read(rtostwin_panic_t *out);

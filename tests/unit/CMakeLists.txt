@@ -1,8 +1,16 @@
+add_executable(rtostwin_panic_history_full test_panic_history_full.c
+  ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_history.c
+  ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_crc.c)
+target_include_directories(rtostwin_panic_history_full PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src ${PROJECT_SOURCE_DIR}/sdk/src/panic ${PROJECT_SOURCE_DIR}/sdk/include)
+target_compile_definitions(rtostwin_panic_history_full PRIVATE RTOSTWIN_RETAIN_HISTORY_CAPACITY=8)
+target_compile_options(rtostwin_panic_history_full PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_panic_history_full COMMAND rtostwin_panic_history_full)
+
 add_executable(rtostwin_panic_history test_panic_history.c
   ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_history.c
   ${PROJECT_SOURCE_DIR}/sdk/src/panic/panic_crc.c)
 target_include_directories(rtostwin_panic_history PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src ${PROJECT_SOURCE_DIR}/sdk/src/panic ${PROJECT_SOURCE_DIR}/sdk/include)
-target_compile_definitions(rtostwin_panic_history PRIVATE RTOSTWIN_HISTORY_TEST_HOOK)
+target_compile_definitions(rtostwin_panic_history PRIVATE RTOSTWIN_HISTORY_TEST_HOOK RTOSTWIN_RETAIN_HISTORY_CAPACITY=4)
 target_compile_options(rtostwin_panic_history PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_panic_history COMMAND rtostwin_panic_history)
 
