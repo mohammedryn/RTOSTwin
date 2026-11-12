@@ -3155,3 +3155,53 @@ Commit: `8ddacd5`
 
 **References:** `docs/protocol/spi-link.md`; `docs/guides/spi-controller.md`; `examples/spi_receiver/ti_mspm0g3507/README.md`; `tests/hardware/spi_capture/README.md`; official ST/TI documents listed above.
 
+## 226. build: prepare clean release configuration
+
+Commit: `7c3937b` on the separate clean `main` history.
+
+**Intent and changes:** Establish the build files, dependency lock and a minimal ignore file for the publication tree. Root CMake builds the SDK without depending on the development-only test tree.
+
+**Rationale and validation:** The local development branch keeps its complete tests and CI. The release history has its own root so excluded development documents are absent from every reachable release commit. A fresh export configured and built the native SDK. Hardware proof remains separate.
+
+**References:** `docs/reports/repository-publication-cleanup-2026-11-13.md`; release `CMakeLists.txt` and `cmake/`.
+
+## 227. feat(sdk): include portable runtime and protocol
+
+Commit: `2b5f9ba` on the clean `main` history.
+
+**Intent and changes:** Add the SDK and protocol files from the tested development tree to the release, including compatibility code and reference ports.
+
+**Rationale and validation:** Product files are kept together without carrying local historical evidence and test sources into the public history. Compared with development, release files matched byte-for-byte or differed only in line endings, excluding the deliberate root build/ignore changes. The fresh export built the SDK.
+
+**References:** release `sdk/`, `protocol/`; local cleanup report.
+
+## 228. feat(cli): include host tools and hardware profiles
+
+Commit: `608ca98` on the clean `main` history.
+
+**Intent and changes:** Add the host CLI, bridge, hardware profiles and generator templates needed to configure and use the SDK.
+
+**Rationale and validation:** The release cannot omit the profiles and templates merely because they are data files; the CLI needs them. Its minimal configuration validated, and the CLI wheel installed in an isolated environment and loaded both profiles.
+
+**References:** release `host/`, `hardware/`, `pyproject.toml`; local cleanup report.
+
+## 229. feat(examples): include reference firmware
+
+Commit: `81f21d8` on the clean `main` history.
+
+**Intent and changes:** Add the reference application, F401 firmware, MSPM0 firmware and SPI capture peer without copying their local documentation and test directories into the release.
+
+**Rationale and validation:** Keeping real firmware makes the release usable as a build reference. The prepared release candidate cross-built the F401 SPI image and MSPM0 peer with pinned dependencies. It was not exercised on physical boards.
+
+**References:** release `examples/`; local cleanup report and `tests/hardware/spi_capture/README.md` on the development branch.
+
+## 230. docs: record local publication cleanup
+
+Commit: `2076a35` on `feat/portable-sdk`.
+
+**Intent and changes:** Retain a local record of the worktree audit, byte-checked preservation archives, release history, verification and remote state.
+
+**Rationale and validation:** Twenty-two old worktrees were removed only after 12,645 changed, untracked or ignored files were archived and verified. Their branches remain. Local `main` points at the clean release; the previous main and complete development branch remain available. Development legacy C passed 11/11, bridge tests 79/79, host CTest 59/59 and repository checks passed. GitHub was queried read-only and remains unchanged; existing remote history still contains docs and tests. No project license was invented.
+
+**References:** `docs/reports/repository-publication-cleanup-2026-11-13.md`; `.cleanup-preservation-2026-11-13/`; `build/cleanup-audit-2026-11-13/`.
+
