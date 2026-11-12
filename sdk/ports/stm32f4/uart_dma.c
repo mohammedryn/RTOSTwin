@@ -10,7 +10,10 @@
 #endif
 
 #define DMA_FLAGS6 (DMA_HISR_FEIF6 | DMA_HISR_DMEIF6 | DMA_HISR_TEIF6 | DMA_HISR_HTIF6 | DMA_HISR_TCIF6)
-#define DMA_ERRORS6 (DMA_HISR_FEIF6 | DMA_HISR_DMEIF6 | DMA_HISR_TEIF6)
+/* Fixed direct-mode, byte-wide TX cannot have a FIFO/burst configuration
+ * mismatch. An FEIF underrun only holds its request until memory is ready;
+ * aborting it would create partial frames (RM0368 rev 6, section 9.3.18). */
+#define DMA_ERRORS6 (DMA_HISR_DMEIF6 | DMA_HISR_TEIF6)
 #define DMA_INTERRUPTS (DMA_SxCR_TCIE | DMA_SxCR_TEIE | DMA_SxCR_DMEIE)
 /* Defaults are the F401xE SRAM region, exclusive end. The native register
  * fixture overrides the address window and side-effect operations explicitly. */
@@ -69,7 +72,7 @@ rtostwin_status_t rtostwin_stm32f4_uart_dma_tx_start(const uint8_t *data, size_t
      * Leaving idle TC set allows a zero-byte abort to restart. */
     USART2->CR1 &= ~USART_CR1_TCIE;
     DMA1_Stream6->CR = DMA_SxCR_CHSEL_2 | DMA_SxCR_DIR_0 | DMA_SxCR_MINC | DMA_INTERRUPTS;
-    DMA1_Stream6->FCR = DMA_SxFCR_FEIE; /* Direct/normal mode, no FIFO or bursts. */
+    DMA1_Stream6->FCR = 0u; /* Direct/normal mode; no IRQ for recoverable underrun. */
     DMA1_Stream6->PAR = (uintptr_t)&USART2->DR;
     DMA1_Stream6->M0AR = address;
     DMA1_Stream6->NDTR = (uint32_t)length;

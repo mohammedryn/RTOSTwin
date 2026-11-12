@@ -48,17 +48,26 @@ int main(void)
     owned = (const uint8_t *)test_dma_stream.M0AR;
     assert(memcmp(owned, frame, sizeof(frame)) == 0 && test_dma_stream.NDTR == sizeof(frame));
     assert(test_dma_stream.PAR == (uintptr_t)&test_usart.DR);
+    assert((test_dma_stream.FCR & DMA_SxFCR_FEIE) == 0u);
     assert((test_dma_stream.CR & (DMA_SxCR_CHSEL_2 | DMA_SxCR_DIR_0 | DMA_SxCR_MINC | DMA_SxCR_EN)) ==
            (DMA_SxCR_CHSEL_2 | DMA_SxCR_DIR_0 | DMA_SxCR_MINC | DMA_SxCR_EN));
     assert(rtostwin_stop() == RTOSTWIN_STATUS_BUSY);
     assert(rtostwin_init(&config) == RTOSTWIN_STATUS_BUSY);
     assert(rtostwin_stm32f4_uart_dma_init() == RTOSTWIN_STATUS_BUSY);
+    /* Direct-mode TX may request a byte before the memory prefetch is ready.
+     * RM0368 9.3.18: FIFO underrun holds the request without losing data. */
+    test_dma.HISR = DMA_HISR_FEIF6;
+    rtostwin_stm32f4_uart_dma_irq();
+    assert(rtostwin_transfer_owned());
+    assert(test_dma_stream.CR & DMA_SxCR_EN);
+    assert(test_dma_stream.NDTR == sizeof(frame));
+    assert(memcmp(owned, frame, sizeof(frame)) == 0);
     test_dma.HISR = DMA_HISR_HTIF6;
     rtostwin_stm32f4_uart_dma_irq();
     assert(rtostwin_transfer_owned());
     dma_write_byte();
     delayed_disable = true;
-    test_dma.HISR = DMA_HISR_TCIF6;
+    test_dma.HISR = DMA_HISR_TCIF6 | DMA_HISR_FEIF6;
     rtostwin_stm32f4_uart_dma_irq();
     for (i = 0u; i < 100u; ++i) {
         assert(rtostwin_stm32f4_uart_dma_service() == RTOSTWIN_STATUS_BUSY);
