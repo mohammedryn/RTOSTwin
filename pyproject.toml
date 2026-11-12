@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools==65.5.0", "wheel==0.45.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "rtostwin-cli"
+version = "0.2.0"
+description = "RTOSTwin SDK packaging and binary capture tools"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+capture = ["pyserial==3.5"]
+
+[project.scripts]
+rtostwin = "rtostwin_cli.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["host/cli/src"]
+include = ["rtostwin_cli*"]
+
+[tool.setuptools.data-files]
+"share/rtostwin/hardware/schema" = ["hardware/schema/rtostwin.schema.json", "hardware/schema/profile.schema.json"]
+"share/rtostwin/hardware/profiles/stm32f401re" = ["hardware/profiles/stm32f401re/profile.json"]
+"share/rtostwin/hardware/profiles/ti_mspm0g3507" = ["hardware/profiles/ti_mspm0g3507/profile.json"]
+"share/rtostwin/hardware/templates/application" = ["hardware/templates/application/hardware.h.tmpl", "hardware/templates/application/hardware.c.tmpl"]
+"share/rtostwin/hardware/templates/owned/stm32f4" = ["hardware/templates/owned/stm32f4/owned_init.h.tmpl", "hardware/templates/owned/stm32f4/owned_init.c.tmpl"]
+"share/rtostwin/hardware/templates/owned/ti_mspm0" = ["hardware/templates/owned/ti_mspm0/owned_init.h.tmpl", "hardware/templates/owned/ti_mspm0/owned_init.c.tmpl"]

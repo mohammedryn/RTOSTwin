@@ -1,0 +1,13 @@
+# Historical proof is stored verbatim, including mixed line endings.
+# Scoped raw index updates are recorded in checkout-byte-policy.json.
+evidence/** -text
+archive/** -text
+docs/reports/** -text
+# This live progress document is maintained after the historical migration gate.
+docs/reports/portable-sdk-progress.md text eol=lf
+docs/protocol/v1.md -text
+protocol/v1/wire_format.h -text
+/tools/*.sh text eol=lf
+/docs/protocol/v2*.md text eol=lf
+/protocol/v2/** text eol=lf
+/docs/protocol/v2-record-schema-2.md text eol=lf
