@@ -104,6 +104,10 @@ def test_serial_read_does_not_reconfigure_an_unchanged_timeout():
             self.updates.append(value)
             self._timeout = value
 
+        @property
+        def in_waiting(self):
+            return len(self.data)
+
     device = CountingSerial()
     source = SerialSource('COM7', _factory=lambda *a, **k: device)
     source.open()
@@ -111,7 +115,33 @@ def test_serial_read_does_not_reconfigure_an_unchanged_timeout():
     source.read(1, .05)
     source.read(1, .02)
     source.close()
-    assert device.updates == [None, .05, .02]
+    assert device.updates == [None, .05]
+
+
+def test_serial_deadline_read_does_not_reconfigure_open_port():
+    class Device(Serial):
+        def __init__(self):
+            super().__init__(b'abc')
+            self.timeout = .05
+            self.timeout_changes = []
+
+        @property
+        def in_waiting(self):
+            return len(self.data)
+
+        def __setattr__(self, name, value):
+            if name == 'timeout' and 'timeout_changes' in self.__dict__:
+                self.timeout_changes.append(value)
+            super().__setattr__(name, value)
+
+    device = Device()
+    source = SerialSource('COM7', _factory=lambda *a, **k: device)
+    source.open()
+    assert source.read(2, .01) == b'ab'
+    assert source.read(2, .01) == b'c'
+    assert source.read(2, .005) == b''
+    source.close()
+    assert device.timeout_changes == []
 
 
 @pytest.mark.parametrize('port,baud', [('', 9600), ('rfc2217://example:1', 9600), ('COM1', 0), ('COM1', True)])

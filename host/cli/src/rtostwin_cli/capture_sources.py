@@ -135,9 +135,21 @@ class SerialSource:
         self._device.open()
 
     def read(self, size, timeout):
-        # Reconfiguring an unchanged timeout can discard serial bytes on Windows.
-        if self._device.timeout != timeout:
+        # Windows can discard bytes when an open serial port is reconfigured.
+        # Use the fixed timeout normally; near a shorter deadline, read only
+        # bytes already buffered and poll briefly instead of changing it.
+        if self._device.timeout is None:
             self._device.timeout = timeout
+        if timeout < self._device.timeout:
+            deadline = time.monotonic() + timeout
+            while True:
+                available = self._device.in_waiting
+                if available:
+                    return self._device.read(min(size, available))
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    return b''
+                time.sleep(min(.001, remaining))
         return self._device.read(size)
 
     def close(self):
