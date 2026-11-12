@@ -1,6 +1,8 @@
 # STM32F401RE reference firmware
 
-Status: command-line ELF/BIN build verified; board execution and capture pending.
+Status: UART example flashed and captured on a NUCLEO-F401RE; see the
+[hardware session report](../../docs/reports/f401-hardware-session-2026-11-13.md).
+Full hardware, performance and release gates remain open.
 The application exercises SDK lifecycle, static FreeRTOS tasks, clock servicing,
 an LED and application event0x8000. Its existing application task records once per
 iteration and calls bounded poll(4) every second iteration, with no telemetry
@@ -37,8 +39,9 @@ DMA/USART IRQs. Its existing application task also services disable progress eac
 iteration. It returns BUSY before another acceptance and retains bytes until DMA
 is quiescent, then waits for UART TC on success. Cancellation/error reports failure
 only after DMA stops reading. See the [DMA ownership guide](../../docs/guides/uart-dma.md).
-Physical DMA/timing/capture gates remain open. No host acknowledgment is inferred
-from the UART completion flag.
+The session captured and decoded UART frames on the F401. Broader DMA error,
+cancellation, timing and hardware validation remain open. No host acknowledgment
+is inferred from the UART completion flag.
 
 UART remains the CMake default. The opt-in reference SPI controller is selected
 with `-DRTOSTWIN_REFERENCE_TRANSPORT=SPI`; it uses SPI2 mode 0, MSB-first at
