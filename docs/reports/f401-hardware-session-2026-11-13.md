@@ -118,6 +118,10 @@ figures without the specified release setup and remaining stack/timing evidence.
 
 The board was left running the flashed F401 UART reference image, ELF SHA-256
 `be82f71542165c8ba84e8f631dc2d499b41bfb8a447d0e0a03f00aac72c0da58`.
+After the fixes, the full Python suite passed 568 tests with 9 skips; the legacy
+C runner passed 11/11, bridge pytest passed 79/79, host-debug CTest passed 59/59,
+and the repository integrity check passed. The test results are software
+evidence and do not replace the physical gates described above.
 The examples demonstrate actual event recording and host decoding rather than a
 measured improvement to application performance. A before/after diagnostic case
 with independently confirmed bottleneck/fix, optimized builds, whole-system CPU,
