@@ -516,16 +516,18 @@ readiness/backpressure, timeout/error and observable loss contract before code.
 An unready/full peer causes BUSY before transfer; reserve receive capacity for an
 accepted frame or expose a post-accept failure explicitly.
 
-- [ ] Add tests for peer unready/full, malformed length, CS abort, DMA error,
-  repeated BUSY, reconnection and matching peer acceptance/capture counts.
-- [ ] Run `ctest --preset host-debug -R spi`; confirm red.
-- [ ] Implement bounded controller/peer state machines and a receiver that exports
-  actual captured frames. Record exact roles, clocks, pins and reserved resources.
+- [x] Add host tests for peer unready/full, malformed length, CS abort, peripheral
+  receive errors, repeated BUSY/cancel and matching peer acceptance/export counts.
+  Physical reset/reconnect behavior remains in the board gate.
+- [x] Run `ctest --preset host-debug -R spi --no-tests=error`; all 5 selected tests pass.
+- [x] Implement bounded controller/peer state machines, an F401 controller binding
+  and an MSPM0 reference receiver that exports captured frames. Record roles,
+  clocks, pins and reserved resources.
 - [ ] Run conformance tests and a physical two-board capture including a full peer;
-  expect host-decoded event/loss counts to match the receiver contract. DMA clock
+  expect host-decoded event/loss counts to match the receiver contract. SPI shift
   completion alone is not host-delivery evidence.
-- [ ] Publish raw capture/receiver firmware/wiring IDs or explicit pending hardware
-  steps; update graph/progress. Do not advertise SPI target-mode support.
+- [x] Publish explicit pending hardware steps and wiring; update graph/progress.
+  The MSPM0 board example is a reference peer, not a reusable SDK target-mode API.
 
 ## Addition A7 — flight recording and failure diagnosis
 
@@ -638,18 +640,18 @@ The model records proven, user-asserted and unavailable validation independently
 emits config/hardware header+source, manifest and integration/resource report.
 Generated C implements the PRD port contract and only selected backends.
 
-- [ ] Test identical pinned inputs produce identical functional bytes, paths with
+- [x] Test identical pinned inputs produce identical functional bytes, paths with
   spaces, invalid C identifiers, missing callbacks/templates, populated output
   directories and a modified user file. Assert no unrelated file is overwritten
   or removed and incomplete bindings do not compile/link as functional ports.
-- [ ] Run generator/compile tests; confirm red.
-- [ ] Implement deterministic reviewed templates, manifest-owned outputs and
+- [x] Run generator and compile tests; focused/full verification passes.
+- [x] Implement deterministic reviewed templates, manifest-owned outputs and
   application bindings. Keep TOML/JSON/catalogs on the host. Emit explicit callback
   chaining/init/clock verification instructions and selected resource ownership.
-- [ ] Compile and run generated fake-port/real supported examples; compare to the
+- [x] Compile generated fake-port and pinned reference bindings; compare to the
   same handwritten port conformance tests. Regenerate and compare file hashes;
   expect stable code and preserved user-owned files.
-- [ ] Document generation boundaries and build integration; update graph/progress.
+- [x] Document generation boundaries and build integration; update graph/progress.
 
 ### Task A8-3: add opt-in owned initialization and complete interactive CLI
 
@@ -662,17 +664,19 @@ interactive selection asks capability then supported instance/ownership. Configu
 writes a new TOML file, preserving existing input unless explicitly replacing it.
 Owned templates require an exact reviewed device/backend/resource grant.
 
-- [ ] Test switching clock/transport selections removes stale required resources,
+- [x] Test switching clock/transport selections removes stale required resources,
   DWT/no-DWT capabilities, shared UART without arbiter, unsupported owned target,
   SPI with no peer/readiness contract and attempted system-clock/SysTick takeover.
-- [ ] Run configure/owned-generation tests; confirm red.
-- [ ] Implement interactive/noninteractive configuration and reviewed initialization
+- [x] Run configure/owned-generation tests; configure/validate/generate and compiler
+  fixtures pass in the root Python suite.
+- [x] Implement interactive/noninteractive configuration and reviewed initialization
   templates for explicitly granted peripherals. Keep application mode the default;
   generated initialization cannot silently own clocks/vectors/callbacks globally.
-- [ ] Exercise configure -> validate -> generate -> build -> inspect on both
-  reference configurations, then hardware-test generated bindings/initialization
-  and rerun port conformance. Unknown targets get honest custom templates.
-- [ ] Document coverage, offline operation and regeneration; update graph/progress.
+- [x] Exercise configure -> validate -> generate -> build -> inspect in software
+  fixtures for both reviewed profiles and rerun port conformance. Unknown targets
+  get honest custom templates.
+- [ ] Hardware-test generated bindings/initialization on both reference boards.
+- [x] Document coverage, offline operation and regeneration; update graph/progress.
 
 ## Cross-cutting release verification
 

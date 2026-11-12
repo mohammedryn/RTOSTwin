@@ -2,6 +2,9 @@
 
 The portable controller implements the [SPI capture link](../protocol/spi-link.md).
 It does not configure a device, pins, SPI mode, DMA, interrupts or a target board.
+The repository includes an opt-in Nucleo-F401RE controller binding and a
+MSPM0G3507 LaunchPad peer firmware example; their wiring and configured clocks are
+listed in the [peer board guide](../../examples/spi_receiver/ti_mspm0g3507/README.md).
 The application selects `spi_bindings.example.h` as its application port binding,
 configures the controller once the callbacks and context are ready, and calls
 `rtostwin_spi_service()` from its existing task or main loop. Select only one
@@ -26,4 +29,5 @@ waits for READY and DONE both low after CS assertion before starting the shift;
 only fresh DONE/ACCEPT after CS release completes successfully. A failure after
 acceptance may nevertheless have committed at the peer. The SDK does not blindly
 retry that frame. Success means the peer queued it, not that a host received it.
-No physical pins, firmware, capture or timing have been verified for this binding.
+The F401/MSPM0 images cross-compile and link with the pinned toolchains; no
+physical capture, logic trace or measured timing has been produced for this binding.

@@ -7,8 +7,12 @@ This does not add SDK target-mode support. Application drivers own pins, clocks,
 DMA and vectors. No universal pin mapping follows from a Cortex-M core name.
 
 Use mode0, MSB first, dedicated active-low CS and one complete transaction per CS
-assertion. The initial physical reference starts at100kHz, subject to both boards'
-verified limits. Bytes are:
+assertion. The Nucleo-F401RE/MSPM0G3507 software reference selects the STM32F401
+SPI2 `/256` divider from a 42 MHz APB1 clock, for a calculated 164062.5 Hz SCK. This
+rate is register-derived and has not been measured on hardware. It is a
+board-specific example, not a universal speed guarantee. See the
+[peer board guide](../../examples/spi_receiver/ti_mspm0g3507/README.md).
+Bytes are:
 
 | Field | Bytes | Meaning |
 |---|---:|---|
@@ -74,7 +78,9 @@ stream. Matching controller/peer maximum-frame configuration, firmware IDs,
 resources and electrical setup must be recorded together.
 
 The physical gate must cover normal capture, full peer, malformed/truncated CS,
-DMA error, delayed cancellation, reset/reconnect and lost result. Retain raw
-exports, peer counters, controller loss counters and logic traces. DMA completion
-alone is not peer acceptance or host-delivery evidence. Exact board pins and
-measured timing are pending reviewed reference bindings and hardware execution.
+SPI peripheral overrun, delayed cancellation, reset/reconnect and lost result.
+Retain raw exports, peer counters, controller loss counters and logic traces.
+SPI shift completion alone is not peer acceptance or host-delivery evidence. The
+board binding now records exact reference pins and configured clocks. Physical
+confirmation of the wires, levels, clock, timing, host capture, cancellation and
+full-peer behavior remains pending.

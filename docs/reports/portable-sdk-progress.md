@@ -2,7 +2,7 @@
 
 > SDK execution was authorized after P0 approval on 2026-11-09. Work proceeds on `feat/portable-sdk` in focused local commits; see [commit_legder.md](../../commit_legder.md). The P0 sections below record the gate state before that authorization.
 
-Updated 2026-11-10. P0 cleanup passed before SDK work began. Focused local implementation commits now exist on `feat/portable-sdk`; nothing has been pushed or published.
+Updated 2026-11-12. P0 cleanup passed before SDK work began. Focused local implementation commits continue on `feat/portable-sdk`; nothing has been pushed or published.
 
 | Task | Current status | Verification |
 |---|---|---|
@@ -12,7 +12,7 @@ Updated 2026-11-10. P0 cleanup passed before SDK work began. Focused local imple
 | A1-3 audit attribution | Software gate passed after two review rounds | 26 resource tests including real Arm link/objdump; modern source coverage explicit; runtime interposition unmeasured |
 | A2-1 API/lifecycle | Software gate passed | Configuration/ownership tests and C++ link smoke; separate modern target |
 | A2-2 clock/ports | Software gate passed | Saved PRIMASK nesting, wrap/guard/epoch tests; M0+/M4 actual compiler probes |
-| A2-3 kernel/reference builds | Compile/link and public event/poll integration passed | Actual FreeRTOS11.1.0; fresh F401 and MSPM0 ELF/BIN/map; existing task records/services without a new telemetry task; A6 physical backends and hardware gates remain pending |
+| A2-3 kernel/reference builds | Compile/link and public event/poll integration passed | Actual FreeRTOS11.1.0; fresh F401 UART/SPI and MSPM0 SPI peer ELF builds; existing task records/services without a new telemetry task; physical backend gates remain open |
 | A3-1 packaging | Local software gate passed | Seven core archives installed and external consumers linked; ABI/configuration rejection and deterministic archive checks passed |
 | A3-2 CLI foundation | Local software gate passed after review corrections | Offline install, validate/doctor/build/inspect; actual repeat builds agree; output/input protection and Arm object attributes checked |
 | A4-1 recorder | Local software gate passed | Fixed-slot task/ISR recording, overflow, queue model and 18 IRQ boundary cases; three real ASan/UBSan suites passed |
@@ -22,13 +22,15 @@ Updated 2026-11-10. P0 cleanup passed before SDK work began. Focused local imple
 | A5-2 service/health | Local software gate passed after recovery review fixes | Bounded poll, opt-in static worker, independent health schedules, interval runtime and bounded static watermark source pass; no mandatory task or physical CPU/stack certification |
 | A6-1 transfer/UART/capture | Local software gate passed after review fixes | Bounded capture, immutable core queue, F401 DMA quiescence/cancel/error tests and actual reference link pass; physical UART capture and performance remain open |
 | A6-2 RTT/uplink | Local software gate passed | Copied/deferred token-checked uplink; dedicated nonblocking RTT; actual SEGGER host ring execution and seven Cortex-M links pass; physical probe/network evidence remains open |
-| A6-3 SPI | Portable controller and capture-peer cores implemented/reviewed; board path pending | Real SDK?controller?peer?host fixture, fresh acceptance handshake, malformed/full-peer/stuck-cancel/token tests pass; reference board bindings and physical capture remain open |
+| A6-3 SPI | Local software gate passed; two-board hardware gate open | F401 SPI2 interrupt controller (opt-in; UART stays default) and MSPM0G3507 bare-metal capture peer cross-build; focused SPI tests and full peer backpressure image build pass; no physical capture/analyzer evidence |
 | A7-1 flight | Local software gate passed after failure-order review fix | Shared-ring11pre+trigger+4post window, immutable cursor, safe rearm, terminal/loss order, real C-to-host and guarded packages pass |
 | A7-2 fault retention | Local software gate passed after package-inspection review fix | Bounded fault capture/read/clear, independently committed history, opt-in package identity and pinned startup/entry checks pass; physical reset, cache and runtime budgets remain open |
 | A7-3 reports/diagnostics | Tooling and three native flows reviewed; physical diagnostic gate open | Bounded decode/report/Perfetto, matched/mismatched Arm ELF, contention/IRQ models and actual C panic-to-host chunks pass; physical before/after and fault/watchdog demonstrations remain open |
 | A8-1 hardware validation | Local software gate passed after review fixes | Narrow cited profiles, strict complete extension, declared resource conflicts and canonical package inspection pass; installed venv/user wheel catalogs work; no live hardware proof |
-| A8-2 binding generation | Implementation undergoing review corrections | Application generation/native conformance/vendor-header links pass focused tests; Windows junction and build-tree refusal findings are being corrected before integration |
-| A8-3 configuration/owned init | Pending | Interactive/noninteractive configuration and reviewed opt-in initialization remain open |
+| A8-2 binding generation | Local software gate passed after path-safety corrections | Deterministic application bindings, native conformance, pinned vendor-header compile/link, and populated/junction/build-tree refusal tests pass |
+| A8-3 configuration/owned init | Local software gate passed | Guided interactive/noninteractive configuration and exact-grant owned initialization templates pass software checks; CLI does not scan application source or insert instrumentation calls |
+
+Current software checkpoint (2026-11-12): full Python suite 563 passed/9 skipped; bridge tests 79/79; legacy C suites 11/11; host-debug CTest 59/59; focused SPI CTest 5/5; `tools/check_repository.py` passed. Fresh cross-builds linked F401 UART (text 15,600/data 16/BSS 5,048), F401 SPI (text 18,364/data 16/BSS 5,176), MSPM0 normal peer (text 6,776/data 0/BSS 2,376), and MSPM0 full-peer test image (text 6,460/data 0/BSS 2,376). These are build results, not measured execution or hardware proof. No two-board capture, logic-analyzer trace, physical timing/CPU/stack measurement, or generated-initializer hardware run has been performed. The reviewed profiles and board bindings remain device-specific; selecting a Cortex-M core does not establish support for every MCU in that core family. Users still place the SDK observation calls in their application code.
 
 
 A1-1 now limits new delta emitters to 15 tasks, preserves accepted DMA bytes, commits encoder history and wire sequence only after acceptance, handles task generation reuse, and derives CPU from valid runtime intervals. Invalid/startup/reset observations are suppressed. See [implementation contracts](../protocol/v1-implementation.md) and [commit ledger](../../commit_legder.md). Host mocks do not prove physical DMA, clock accuracy or CPU overhead.

@@ -1,10 +1,12 @@
-# SPI capture peer core
+# SPI capture peer
 
-This is the bounded receiver/export core for the version1
+This directory contains the bounded receiver/export core for the version1
 [SPI link](../../docs/protocol/spi-link.md). It has two static raw-frame slots,
 incremental CRC validation, CS transaction accounting and token-checked immutable
-export spans. It is not yet a complete board firmware or an SDK SPI target port.
-Device SPI/GPIO/CS bindings, pin assignments and physical capture remain pending.
+export spans. The [MSPM0G3507 LaunchPad binding](ti_mspm0g3507/README.md) is a
+complete bare-metal board example. It is a reference capture peer, not an SDK SPI
+target port or a claim that every target-mode MCU is supported. Physical capture
+remains pending.
 
 The board serializes all core calls between IRQs and its exporter. At startup,
 initialize only after every SPI/export reader is quiescent. `ready()` reports
@@ -31,7 +33,9 @@ diagnostics into the raw stream. Tokens reject stale/duplicate completion and
 stop before wrap; a reset/init must not be used to escape live ownership.
 
 Compile `receiver.c` and `sdk/ports/spi/wire.c` with the SDK public include path.
-No SDK recorder/kernel or heap is required by the peer core. Run
+No SDK recorder/kernel or heap is required by the peer core. The board example
+adds real pinned TI driverlib and startup sources while retaining a no-RTOS,
+no-heap event loop. Run
 `ctest --preset host-debug -R spi --output-on-failure` after building to exercise
 CRC, truncation at every byte, overlength/extra/corrupt frames, FIFO saturation,
 export failures, exact bytes, simultaneous receive/export and token exhaustion.

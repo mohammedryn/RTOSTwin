@@ -40,6 +40,16 @@ only after DMA stops reading. See the [DMA ownership guide](../../docs/guides/ua
 Physical DMA/timing/capture gates remain open. No host acknowledgment is inferred
 from the UART completion flag.
 
+UART remains the CMake default. The opt-in reference SPI controller is selected
+with `-DRTOSTWIN_REFERENCE_TRANSPORT=SPI`; it uses SPI2 mode 0, MSB-first at
+APB1/256, bounded SPI interrupts plus service from the existing application task,
+and PC0/PC1/PC2 as
+READY/DONE/ACCEPT inputs with pull-downs for a disconnected-safe low state. It
+does not use DMA. Pair it with the
+[MSPM0G3507 SPI peer](../spi_receiver/ti_mspm0g3507/README.md); that guide documents
+the duplicate CS wire, board pin mapping, calculated SCK and host export. The
+images cross-compile, but no SPI hardware capture or measured timing is claimed.
+
 The event arguments are the iteration counter and nominal service spacing in
 ticks. FULL and transport backpressure do not halt the application. Inspect
 rtostwin_example_record_status, rtostwin_example_poll_result and SDK statistics
