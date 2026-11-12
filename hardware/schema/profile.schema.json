@@ -1,0 +1,233 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "id": {
+      "enum": [
+        "stm32f401re",
+        "ti_mspm0g3507"
+      ]
+    },
+    "version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "device": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[ -~]+$"
+    },
+    "package": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[ -~]+$"
+    },
+    "cpu": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[ -~]+$"
+    },
+    "clocks": {
+      "type": "object",
+      "properties": {
+        "dwt": {
+          "type": "object",
+          "properties": {
+            "max_input_hz": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          },
+          "required": [
+            "max_input_hz"
+          ],
+          "additionalProperties": false
+        },
+        "timer32": {
+          "type": "object",
+          "properties": {
+            "instance": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[ -~]+$"
+            },
+            "divider": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            },
+            "prescaler": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 4294967295
+            },
+            "width": {
+              "const": 32
+            },
+            "max_input_hz": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          },
+          "required": [
+            "instance",
+            "divider",
+            "prescaler",
+            "width",
+            "max_input_hz"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "uart_dma": {
+      "oneOf": [
+        {
+          "type": "object",
+          "properties": {
+            "instance": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[ -~]+$"
+            },
+            "tx_pin": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[ -~]+$"
+            },
+            "tx_function": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[ -~]+$"
+            },
+            "alternate_function": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 15
+            },
+            "word_bits": {
+              "const": 8
+            },
+            "parity": {
+              "const": "none"
+            },
+            "stop_bits": {
+              "const": 1
+            },
+            "dma_controller": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "pattern": "^[ -~]+$"
+            },
+            "dma_stream": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            },
+            "dma_channel": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 7
+            },
+            "dma_memory": {
+              "const": "SRAM"
+            },
+            "max_input_hz": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4294967295
+            }
+          },
+          "required": [
+            "instance",
+            "tx_pin",
+            "tx_function",
+            "alternate_function",
+            "word_bits",
+            "parity",
+            "stop_bits",
+            "dma_controller",
+            "dma_stream",
+            "dma_channel",
+            "dma_memory",
+            "max_input_hz"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "coverage": {
+      "type": "string"
+    },
+    "provenance": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          },
+          "license": {
+            "type": "string"
+          },
+          "section": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "required": [
+          "title",
+          "url",
+          "license"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "schema_version",
+    "id",
+    "version",
+    "device",
+    "package",
+    "cpu",
+    "clocks",
+    "uart_dma",
+    "coverage",
+    "provenance"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RTOSTwin narrow device profile schema 1"
+}

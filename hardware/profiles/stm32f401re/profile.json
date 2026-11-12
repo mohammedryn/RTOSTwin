@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "id": "stm32f401re",
+  "version": 1,
+  "device": "STM32F401RE",
+  "package": "LQFP64",
+  "cpu": "cortex-m4",
+  "clocks": {"dwt": {"max_input_hz": 84000000}},
+  "uart_dma": {"instance": "USART2", "tx_pin": "PA2", "tx_function": "USART2_TX", "alternate_function": 7,
+    "word_bits": 8, "parity": "none", "stop_bits": 1, "dma_controller": "DMA1", "dma_stream": 6,
+    "dma_channel": 4, "dma_memory": "SRAM", "max_input_hz": 42000000},
+  "coverage": "One backend route only. Static consistency does not validate the initialized peripheral, wiring, clocks or board operation.",
+  "provenance": [
+    {"title": "DS10086 Rev 5, February 2026", "section": "Figure 12 (LQFP64 pinout), Table 9 (PA2/USART2_TX AF7), device clock limits", "url": "https://www.st.com/resource/en/datasheet/stm32f401re.pdf", "license": "ST document terms; factual constraints independently transcribed"},
+    {"title": "RM0368 Rev 6, January 2025", "section": "Table 28 DMA1 request mapping, USART asynchronous oversampling-16", "url": "https://www.st.com/resource/en/reference_manual/rm0368-stm32f401xb-c-d-e-mb-reference-manual-stmicroelectronics.pdf", "license": "ST document terms; factual constraints independently transcribed"},
+    {"title": "ST CMSIS device F4 v2.6.10", "commit": "5f41fb29d22773896c780052bf61e47fc924d524", "path": "Include/stm32f401xe.h", "sha256": "b0208bf76d0da2fc70ee9fdd9abb93e861696e6095fc448ba0ee06cf64a96a8e", "license": "Apache-2.0", "url": "https://github.com/STMicroelectronics/cmsis-device-f4"}
+  ]
+}

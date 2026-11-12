@@ -1,0 +1,663 @@
+{
+  "type": "object",
+  "properties": {
+    "schema_version": {
+      "const": 1,
+      "type": "integer"
+    },
+    "project": {
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[ -~]+$"
+        },
+        "source": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[ -~]+$"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false
+    },
+    "build": {
+      "type": "object",
+      "properties": {
+        "cpu": {
+          "type": "string"
+        },
+        "float_abi": {
+          "type": "string"
+        },
+        "fpu": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        },
+        "toolchain_bin": {
+          "type": "string"
+        },
+        "cmake": {
+          "type": "string"
+        },
+        "ninja": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "cpu"
+      ],
+      "additionalProperties": false
+    },
+    "sdk": {
+      "type": "object",
+      "properties": {
+        "abi_version": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "record_capacity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "frame_bytes": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "compiled_categories": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "object_capacity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "static_worker": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "panic_capture": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "retain_history": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "retain_history_capacity": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "rtos": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "type": "string"
+        },
+        "version": {
+          "type": "string"
+        },
+        "kernel_path": {
+          "type": "string"
+        },
+        "port_dir": {
+          "type": "string"
+        },
+        "config_dir": {
+          "type": "string"
+        }
+      },
+      "required": [],
+      "additionalProperties": false
+    },
+    "target": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "profile": {
+          "enum": [
+            "stm32f401re",
+            "ti_mspm0g3507",
+            "custom"
+          ]
+        },
+        "profile_version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "device": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[ -~]+$"
+        },
+        "package": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[ -~]+$"
+        },
+        "board": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[ -~]+$"
+        }
+      },
+      "required": [
+        "version",
+        "profile",
+        "profile_version",
+        "device",
+        "package"
+      ],
+      "additionalProperties": false
+    },
+    "recorder": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "frequency_hz": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "resolution_ticks": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "runs_in_sleep": {
+          "type": "boolean"
+        },
+        "guard_frequency_hz": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        },
+        "max_guard_gap": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4294967295
+        }
+      },
+      "required": [
+        "version",
+        "frequency_hz",
+        "resolution_ticks",
+        "runs_in_sleep"
+      ],
+      "additionalProperties": false
+    },
+    "hardware": {
+      "type": "object",
+      "properties": {
+        "version": {
+          "const": 1,
+          "type": "integer"
+        },
+        "mode": {
+          "enum": [
+            "application",
+            "owned"
+          ],
+          "default": "application"
+        },
+        "callbacks": {
+          "type": "object",
+          "properties": {
+            "lock": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+            },
+            "unlock": {
+              "type": "string",
+              "maxLength": 96,
+              "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+            }
+          },
+          "required": [
+            "lock",
+            "unlock"
+          ],
+          "additionalProperties": false
+        },
+        "clock": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "application"
+                },
+                "backend_version": {
+                  "const": 1,
+                  "type": "integer"
+                },
+                "application": {
+                  "type": "object",
+                  "properties": {
+                    "time_callback": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+                    }
+                  },
+                  "required": [
+                    "time_callback"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "kind",
+                "backend_version",
+                "application"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "dwt"
+                },
+                "backend_version": {
+                  "const": 1,
+                  "type": "integer"
+                },
+                "dwt": {
+                  "type": "object",
+                  "properties": {
+                    "input_hz": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4294967295
+                    },
+                    "guard_callback": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+                    }
+                  },
+                  "required": [
+                    "input_hz",
+                    "guard_callback"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "kind",
+                "backend_version",
+                "dwt"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "timer32"
+                },
+                "backend_version": {
+                  "const": 1,
+                  "type": "integer"
+                },
+                "timer32": {
+                  "type": "object",
+                  "properties": {
+                    "instance": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[ -~]+$"
+                    },
+                    "input_hz": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4294967295
+                    },
+                    "divider": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4294967295
+                    },
+                    "prescaler": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 4294967295
+                    },
+                    "width": {
+                      "const": 32
+                    },
+                    "counter_callback": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+                    },
+                    "guard_callback": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+                    }
+                  },
+                  "required": [
+                    "instance",
+                    "input_hz",
+                    "divider",
+                    "prescaler",
+                    "width",
+                    "counter_callback",
+                    "guard_callback"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "kind",
+                "backend_version",
+                "timer32"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "transport": {
+          "oneOf": [
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "application"
+                },
+                "backend_version": {
+                  "const": 1,
+                  "type": "integer"
+                },
+                "application": {
+                  "type": "object",
+                  "properties": {
+                    "tx_callback": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+                    }
+                  },
+                  "required": [
+                    "tx_callback"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "kind",
+                "backend_version",
+                "application"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "application_uplink"
+                },
+                "backend_version": {
+                  "const": 1,
+                  "type": "integer"
+                },
+                "application_uplink": {
+                  "type": "object",
+                  "properties": {
+                    "submit_callback": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+                    },
+                    "completion_mode": {
+                      "enum": [
+                        "copy",
+                        "deferred"
+                      ]
+                    },
+                    "context": {
+                      "type": "string",
+                      "maxLength": 96,
+                      "pattern": "^[A-Za-z][A-Za-z0-9_]*$"
+                    }
+                  },
+                  "required": [
+                    "submit_callback",
+                    "completion_mode",
+                    "context"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "kind",
+                "backend_version",
+                "application_uplink"
+              ],
+              "additionalProperties": false
+            },
+            {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "const": "stm32f4_uart_dma"
+                },
+                "backend_version": {
+                  "const": 1,
+                  "type": "integer"
+                },
+                "stm32f4_uart_dma": {
+                  "type": "object",
+                  "properties": {
+                    "instance": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[ -~]+$"
+                    },
+                    "tx_pin": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[ -~]+$"
+                    },
+                    "tx_function": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[ -~]+$"
+                    },
+                    "alternate_function": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 15
+                    },
+                    "input_hz": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4294967295
+                    },
+                    "baud": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 4294967295
+                    },
+                    "word_bits": {
+                      "const": 8
+                    },
+                    "parity": {
+                      "const": "none"
+                    },
+                    "stop_bits": {
+                      "const": 1
+                    },
+                    "dma_controller": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 128,
+                      "pattern": "^[ -~]+$"
+                    },
+                    "dma_stream": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 7
+                    },
+                    "dma_channel": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 7
+                    },
+                    "dma_memory": {
+                      "const": "SRAM"
+                    },
+                    "irq_priority": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 15
+                    }
+                  },
+                  "required": [
+                    "instance",
+                    "tx_pin",
+                    "tx_function",
+                    "alternate_function",
+                    "input_hz",
+                    "baud",
+                    "word_bits",
+                    "parity",
+                    "stop_bits",
+                    "dma_controller",
+                    "dma_stream",
+                    "dma_channel",
+                    "dma_memory",
+                    "irq_priority"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "required": [
+                "kind",
+                "backend_version",
+                "stm32f4_uart_dma"
+              ],
+              "additionalProperties": false
+            }
+          ]
+        },
+        "reservations": {
+          "type": "array",
+          "maxItems": 128,
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[ -~]+$"
+              },
+              "owner": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[ -~]+$"
+              },
+              "access": {
+                "enum": [
+                  "exclusive",
+                  "shared"
+                ]
+              },
+              "arbiter": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128,
+                "pattern": "^[ -~]+$"
+              }
+            },
+            "required": [
+              "id",
+              "owner",
+              "access"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "grants": {
+          "type": "array",
+          "maxItems": 128,
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128,
+            "pattern": "^[ -~]+$"
+          }
+        }
+      },
+      "required": [
+        "version",
+        "callbacks",
+        "clock",
+        "transport"
+      ],
+      "additionalProperties": false
+    }
+  },
+  "required": [
+    "schema_version",
+    "project",
+    "build"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "RTOSTwin project configuration schema 1",
+  "description": "Structural editor schema for TOML converted to JSON. Runtime validation additionally checks cited device routes, typed callbacks, clock arithmetic and declared resource conflicts.",
+  "dependentRequired": {
+    "target": [
+      "recorder",
+      "hardware"
+    ],
+    "recorder": [
+      "target",
+      "hardware"
+    ],
+    "hardware": [
+      "target",
+      "recorder"
+    ]
+  }
+}
