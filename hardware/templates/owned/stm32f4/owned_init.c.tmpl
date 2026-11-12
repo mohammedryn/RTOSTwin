@@ -1,0 +1,75 @@
+#include "rtostwin_owned_init.h"
+#include <rtostwin/cortex_m_clock.h>
+#include <rtostwin/stm32f4_uart_dma.h>
+#include <rtostwin/port.h>
+#include <stm32f4xx.h>
+
+#define RTOSTWIN_OWNED_UART_HZ ${uart_hz}u
+#define RTOSTWIN_OWNED_DWT_HZ ${dwt_hz}u
+#define RTOSTWIN_OWNED_BAUD ${baud}u
+#define RTOSTWIN_OWNED_IRQ_PRIORITY ${irq_priority}u
+#define RTOSTWIN_OWNED_GUARD_GAP ${guard_gap}u
+
+static bool apb1_matches(uint32_t expected_hz)
+{
+    uint32_t encoded = (RCC->CFGR & RCC_CFGR_PPRE1) >> 10u;
+    uint32_t divisor;
+    switch (encoded) {
+    case 0u: case 1u: case 2u: case 3u: divisor = 1u; break;
+    case 4u: divisor = 2u; break;
+    case 5u: divisor = 4u; break;
+    case 6u: divisor = 8u; break;
+    default: divisor = 16u; break;
+    }
+    return SystemCoreClock == RTOSTWIN_OWNED_DWT_HZ &&
+           SystemCoreClock / divisor == expected_hz && SystemCoreClock % divisor == 0u;
+}
+
+rtostwin_status_t rtostwin_generated_owned_init(void)
+{
+    uint32_t saved;
+    uint32_t divisor;
+    uint32_t brr;
+    if (!apb1_matches(RTOSTWIN_OWNED_UART_HZ) || RTOSTWIN_OWNED_BAUD == 0u ||
+        RTOSTWIN_OWNED_BAUD > RTOSTWIN_OWNED_UART_HZ / 16u ||
+        (DWT->CTRL & DWT_CTRL_NOCYCCNT_Msk) != 0u ||
+        (USART2->CR1 & USART_CR1_UE) != 0u ||
+        (DMA1_Stream6->CR & DMA_SxCR_EN) != 0u)
+        return RTOSTWIN_STATUS_NOT_READY;
+
+    /* The caller configures the system clock and SystemCoreClock first.
+     * Only explicitly granted GPIOA/DMA1/USART2, DWT and NVIC IRQs are touched. */
+    if (rtostwin_dwt_clock_init(RTOSTWIN_OWNED_GUARD_GAP) != RTOSTWIN_STATUS_OK)
+        return RTOSTWIN_STATUS_UNSUPPORTED;
+
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_DMA1EN;
+    RCC->APB1ENR |= RCC_APB1ENR_USART2EN;
+    (void)RCC->APB1ENR;
+    GPIOA->MODER = (GPIOA->MODER & ~(3u << 4u)) | (2u << 4u);
+    GPIOA->OTYPER &= ~(1u << 2u);
+    GPIOA->OSPEEDR = (GPIOA->OSPEEDR & ~(3u << 4u)) | (2u << 4u);
+    GPIOA->PUPDR &= ~(3u << 4u);
+    GPIOA->AFR[0] = (GPIOA->AFR[0] & ~(15u << 8u)) | (7u << 8u);
+
+    divisor = (RTOSTWIN_OWNED_UART_HZ + RTOSTWIN_OWNED_BAUD / 2u) / RTOSTWIN_OWNED_BAUD;
+    brr = divisor;
+    USART2->CR1 = 0u;
+    USART2->CR2 = 0u;
+    USART2->CR3 = 0u;
+    USART2->BRR = brr;
+    USART2->CR1 = USART_CR1_TE | USART_CR1_UE;
+    if ((RCC->AHB1ENR & (RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_DMA1EN)) !=
+            (RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_DMA1EN) ||
+        (RCC->APB1ENR & RCC_APB1ENR_USART2EN) == 0u ||
+        (USART2->CR1 & (USART_CR1_TE | USART_CR1_UE)) != (USART_CR1_TE | USART_CR1_UE) ||
+        USART2->BRR != brr)
+        return RTOSTWIN_STATUS_NOT_READY;
+
+    saved = rtostwin_port_lock();
+    NVIC_SetPriority(USART2_IRQn, RTOSTWIN_OWNED_IRQ_PRIORITY);
+    NVIC_SetPriority(DMA1_Stream6_IRQn, RTOSTWIN_OWNED_IRQ_PRIORITY);
+    NVIC_EnableIRQ(USART2_IRQn);
+    NVIC_EnableIRQ(DMA1_Stream6_IRQn);
+    rtostwin_port_unlock(saved);
+    return rtostwin_stm32f4_uart_dma_init();
+}

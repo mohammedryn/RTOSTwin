@@ -73,7 +73,10 @@ def render(config, model):
               'STATIC_WORKER':config.static_worker,'PANIC_CAPTURE':config.panic_capture,
               'RETAIN_HISTORY':config.retain_history,'RETAIN_HISTORY_CAPACITY':config.history_capacity}
     files['rtostwin_project_config.h'] = ('#ifndef RTOSTWIN_PROJECT_CONFIG_H\n#define RTOSTWIN_PROJECT_CONFIG_H\n' + ''.join(f'#define RTOSTWIN_{k} {v}u\n' for k,v in values.items()) + '#endif\n').encode()
-    report = ['# Generated integration', '', 'Application owns initialization, clocks, interrupts and transport service.',
+    ownership_note = ('Application owns peripheral initialization, clocks, interrupts and transport service.'
+                      if hw['mode'] == 'application' else
+                      'Explicit generated initialization owns only the granted reviewed peripherals; application owns startup, system clock, vectors and remaining callbacks.')
+    report = ['# Generated integration', '', ownership_note,
               'Include rtostwin_hardware.h in callback definitions so incompatible prototypes fail compilation.',
               'Compile rtostwin_hardware.c and only these copied backend sources: ' + (', '.join(Path(p).name for p in selected) or 'none') + '.',
               'Force-include rtostwin_project_config.h for every SDK and application translation unit; match the installed SDK package build configuration. Supply vendor include paths and defines.',
@@ -88,4 +91,40 @@ def render(config, model):
               '', 'Selected resources: ' + (', '.join(model.required_resources) or 'application-defined'),
               'Static checks do not establish physical operation.', '']
     files['INTEGRATION.md'] = '\n'.join(report).encode()
+    if hw['mode'] == 'owned':
+        target = model.definition.target['profile']
+        if target not in ('stm32f401re', 'ti_mspm0g3507'):
+            raise ValueError('owned initialization requires an exact reviewed reference profile')
+        owned_root = root.parent/'owned'/('stm32f4' if target == 'stm32f401re' else 'ti_mspm0')
+        reject_links(owned_root)
+        for name in ('owned_init.h.tmpl', 'owned_init.c.tmpl'):
+            path = owned_root/name
+            reject_links(path)
+            templates[name] = path.read_bytes()
+        clock_data = hw['clock'][clock]
+        if target == 'stm32f401re':
+            if clock != 'dwt' or transport != 'stm32f4_uart_dma':
+                raise ValueError('F401 owned initialization requires DWT and the reviewed USART2 DMA backend')
+            transport_data = hw['transport'][transport]
+            owned_values = {'guard_gap': clock_data.get('max_guard_gap', model.definition.recorder['max_guard_gap']),
+                            'uart_hz': transport_data['input_hz'], 'dwt_hz': clock_data['input_hz'],
+                            'baud': transport_data['baud'],
+                            'irq_priority': transport_data['irq_priority']}
+        else:
+            if clock != 'timer32' or transport not in ('application', 'application_uplink'):
+                raise ValueError('MSPM0 owned initialization supports TIMG12 with application-owned transport')
+            if clock_data['input_hz'] != 32_000_000 or model.definition.recorder['frequency_hz'] != 4_000_000:
+                raise ValueError('MSPM0 owned initialization requires the reviewed 32 MHz BUSCLK / 8 TIMG12 configuration')
+            owned_values = {'guard_gap': model.definition.recorder['max_guard_gap']}
+        files['rtostwin_owned_init.h'] = fill('owned_init.h.tmpl')
+        files['rtostwin_owned_init.c'] = Template(templates['owned_init.c.tmpl'].decode('utf-8')).substitute(
+            **owned_values).replace('\r\n', '\n').encode('utf-8')
+        files['INTEGRATION.md'] += (
+            b'\n\nThis project selected explicit owned initialization. Include and compile '
+            b'rtostwin_owned_init.c. Call rtostwin_generated_owned_init() after the '
+            b'application establishes its reviewed clock and before SDK recording starts. '
+            b'The function does not install vectors, change the system clock or take over '
+            b'SysTick. Application code must forward the documented backend IRQs and '
+            b'provide any application-owned transport callbacks. Static checks do not '
+            b'prove live hardware state or board operation.\n')
     return files, {name:sha(data) for name,data in templates.items()}, sources

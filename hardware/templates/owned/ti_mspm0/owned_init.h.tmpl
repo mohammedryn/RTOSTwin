@@ -1,0 +1,14 @@
+#ifndef RTOSTWIN_GENERATED_OWNED_INIT_H
+#define RTOSTWIN_GENERATED_OWNED_INIT_H
+#include <rtostwin/types.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+/* Requires the application to have established and verified a 32 MHz BUSCLK.
+ * This function owns only TIMG12; it does not alter SYSOSC, MCLK, SysTick or
+ * interrupt vectors. */
+rtostwin_status_t rtostwin_generated_owned_init(void);
+#ifdef __cplusplus
+}
+#endif
+#endif

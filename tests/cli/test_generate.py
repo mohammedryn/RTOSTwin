@@ -83,11 +83,12 @@ def test_interrupted_replacement_restores_prior_generation(tmp_path, monkeypatch
 def test_refuses_owned_mode_and_callback_collisions_before_writes(tmp_path):
     from rtostwin_cli.generate import generate_bindings, GenerationError
     cfg=config(tmp_path); h=cfg.hardware.copy(); h['mode']='owned'
-    # Reviewed profiles may select owned mode but generation is deliberately unavailable.
+    # DWT with an application transport has no reviewed owned-init template.
     sections=reference_sections(); sections['hardware']['mode']='owned'
-    sections['hardware']['grants']=['clock:DWT','pin:PA2','uart:USART2','dma:DMA1:stream6','irq:USART2','irq:DMA1_Stream6']
+    sections['hardware']['transport']={'kind':'application','backend_version':1,'application':{'tx_callback':'app_tx'}}
+    sections['hardware']['grants']=['clock:DWT']
     owned=replace(cfg, **sections)
-    with pytest.raises(GenerationError, match='not yet available'):
+    with pytest.raises(GenerationError, match='reviewed F401'):
         generate_bindings(owned,tmp_path/'owned')
     h=cfg.hardware.copy(); h['callbacks']={'lock':'rtostwin_port_lock','unlock':'app_unlock'}
     with pytest.raises(GenerationError, match='collide'):

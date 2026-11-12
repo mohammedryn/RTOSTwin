@@ -67,8 +67,12 @@ def _previous(output):
         owned = data['outputs']
         if type(owned) is not dict: raise ValueError('invalid output inventory')
         required = {'rtostwin_hardware.c', 'rtostwin_hardware.h', 'rtostwin_project_config.h', 'INTEGRATION.md'}
-        optional = {'clock_dwt.c', 'clock_timer.c', 'uplink.c', 'uart_dma.c'}
-        if not required <= set(owned) or set(owned) - required - optional or {'clock_dwt.c', 'clock_timer.c'} <= set(owned):
+        optional = {'clock_dwt.c', 'clock_timer.c', 'uplink.c', 'uart_dma.c',
+                    'rtostwin_owned_init.c', 'rtostwin_owned_init.h'}
+        owned_init = {'rtostwin_owned_init.c', 'rtostwin_owned_init.h'}
+        if (not required <= set(owned) or set(owned) - required - optional or
+                {'clock_dwt.c', 'clock_timer.c'} <= set(owned) or
+                bool(owned_init & set(owned)) != (owned_init <= set(owned))):
             raise ValueError('incomplete or unknown output inventory')
         for name, digest in owned.items():
             if (type(name) is not str or not re.fullmatch(r'[A-Za-z0-9_.-]+', name) or name == 'generation-manifest.json' or
@@ -82,13 +86,16 @@ def _previous(output):
             if type(data[key]) is not str or not re.fullmatch(r'[0-9a-f]{64}',data[key]): raise ValueError('invalid digest')
         for key in ('template_hashes','source_hashes'):
             if type(data[key]) is not dict or not all(type(k) is str and type(v) is str and re.fullmatch(r'[0-9a-f]{64}',v) for k,v in data[key].items()): raise ValueError('invalid input hashes')
-        if set(data['template_hashes']) != {'hardware.h.tmpl', 'hardware.c.tmpl'}:
+        template_set = set(data['template_hashes'])
+        if template_set not in ({'hardware.h.tmpl', 'hardware.c.tmpl'},
+                                {'hardware.h.tmpl', 'hardware.c.tmpl', 'owned_init.h.tmpl', 'owned_init.c.tmpl'}):
             raise ValueError('unknown template inventory')
         source_names = {'sdk/ports/cortex_m/clock_dwt.c': 'clock_dwt.c',
                         'sdk/ports/cortex_m/clock_timer.c': 'clock_timer.c',
                         'sdk/ports/application/uplink.c': 'uplink.c',
                         'sdk/ports/stm32f4/uart_dma.c': 'uart_dma.c'}
-        if set(data['source_hashes']) - set(source_names) or {source_names[k] for k in data['source_hashes']} != set(owned) - required:
+        if (set(data['source_hashes']) - set(source_names) or
+                {source_names[k] for k in data['source_hashes']} != set(owned) - required - owned_init):
             raise ValueError('source and output inventories disagree')
         if data['source_notice'] != 'Selected project sources copied with LF line endings; retain applicable project notices.':
             raise ValueError('unknown source notice')
@@ -101,7 +108,16 @@ def generate_bindings(config, output: Path, *, build_roots=()) -> GenerationMani
     report = validate_config(config)
     if not report.ok: raise GenerationError('; '.join(report.errors))
     model = resolve_hardware(config)
-    if model.definition.hardware['mode'] != 'application': raise GenerationError('owned generation is not yet available')
+    hardware = model.definition.hardware
+    if hardware['mode'] == 'owned':
+        selected = model.definition.target['profile']
+        clock = hardware['clock']['kind']
+        transport = hardware['transport']['kind']
+        supported = ((selected == 'stm32f401re' and clock == 'dwt' and transport == 'stm32f4_uart_dma') or
+                     (selected == 'ti_mspm0g3507' and clock == 'timer32' and
+                      transport in ('application', 'application_uplink')))
+        if not supported:
+            raise GenerationError('owned initialization is available only for the reviewed F401 DWT/UART and MSPM0 TIMG12 profiles')
     output = Path(output).absolute()
     _no_links(output)
     resolved = output.resolve()

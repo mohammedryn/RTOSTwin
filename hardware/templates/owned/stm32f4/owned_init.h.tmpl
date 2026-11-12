@@ -1,0 +1,14 @@
+#ifndef RTOSTWIN_GENERATED_OWNED_INIT_H
+#define RTOSTWIN_GENERATED_OWNED_INIT_H
+#include <rtostwin/types.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
+/* Call after the application has configured its reviewed PLL/APB clocks and
+ * updated SystemCoreClock. The application still owns the vector table and
+ * must forward USART2_IRQHandler and DMA1_Stream6_IRQHandler. */
+rtostwin_status_t rtostwin_generated_owned_init(void);
+#ifdef __cplusplus
+}
+#endif
+#endif
