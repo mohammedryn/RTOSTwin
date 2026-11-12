@@ -135,7 +135,9 @@ class SerialSource:
         self._device.open()
 
     def read(self, size, timeout):
-        self._device.timeout = timeout
+        # Reconfiguring an unchanged timeout can discard serial bytes on Windows.
+        if self._device.timeout != timeout:
+            self._device.timeout = timeout
         return self._device.read(size)
 
     def close(self):

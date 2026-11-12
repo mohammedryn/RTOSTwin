@@ -89,6 +89,31 @@ def test_existing_output_does_not_open_serial_device(tmp_path):
     assert device.opened == device.closed == 0
 
 
+def test_serial_read_does_not_reconfigure_an_unchanged_timeout():
+    class CountingSerial(Serial):
+        def __init__(self):
+            self.updates = []
+            super().__init__()
+
+        @property
+        def timeout(self):
+            return self._timeout
+
+        @timeout.setter
+        def timeout(self, value):
+            self.updates.append(value)
+            self._timeout = value
+
+    device = CountingSerial()
+    source = SerialSource('COM7', _factory=lambda *a, **k: device)
+    source.open()
+    source.read(1, .05)
+    source.read(1, .05)
+    source.read(1, .02)
+    source.close()
+    assert device.updates == [None, .05, .02]
+
+
 @pytest.mark.parametrize('port,baud', [('', 9600), ('rfc2217://example:1', 9600), ('COM1', 0), ('COM1', True)])
 def test_invalid_serial_selection_fails_before_factory(port, baud):
     def forbidden(*args, **kwargs):
