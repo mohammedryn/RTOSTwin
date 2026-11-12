@@ -18,13 +18,14 @@ rtostwin_status_t rtostwin_dwt_clock_init(uint64_t max_guard_gap)
     rtostwin_status_t result;
     if (max_guard_gap == 0u) return RTOSTWIN_STATUS_INVALID;
     saved = rtostwin_port_lock();
+    /* DWT registers are not reliably readable until trace access is enabled. */
+    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
     if ((DWT->CTRL & DWT_CTRL_NOCYCCNT_Msk) != 0u) {
         rtostwin_port_unlock(saved);
         return RTOSTWIN_STATUS_UNSUPPORTED;
     }
     /* Explicit opt-in initialization; preserve an application's existing count.
      * Any device-specific debug unlock belongs to the reviewed board binding. */
-    CoreDebug->DEMCR |= CoreDebug_DEMCR_TRCENA_Msk;
     DWT->CTRL |= DWT_CTRL_CYCCNTENA_Msk;
     result = (DWT->CTRL & DWT_CTRL_CYCCNTENA_Msk) == 0u ?
         RTOSTWIN_STATUS_UNSUPPORTED : rtostwin_clock32_reset(&s_dwt, max_guard_gap);

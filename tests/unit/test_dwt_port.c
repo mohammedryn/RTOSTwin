@@ -15,8 +15,10 @@ int main(void)
 {
     assert(rtostwin_port_time_now()==RTOSTWIN_TIME_UNKNOWN);
     assert(rtostwin_dwt_clock_init(0u)==RTOSTWIN_STATUS_INVALID);
+    mock_debug.DEMCR=0u;
     mock_dwt.CTRL=DWT_CTRL_NOCYCCNT_Msk;
     assert(rtostwin_dwt_clock_init(10u)==RTOSTWIN_STATUS_UNSUPPORTED);
+    assert((mock_debug.DEMCR&CoreDebug_DEMCR_TRCENA_Msk)!=0u);
     mock_dwt.CTRL=0u; mock_dwt.CYCCNT=0xfffffff0u;
     assert(rtostwin_dwt_clock_init(10u)==RTOSTWIN_STATUS_OK);
     assert(mock_dwt.CYCCNT==0xfffffff0u);
