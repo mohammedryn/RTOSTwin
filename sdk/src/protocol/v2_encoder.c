@@ -7,13 +7,14 @@ void rtostwin_v2_put16(uint8_t *out, uint16_t value)
 }
 void rtostwin_v2_put32(uint8_t *out, uint32_t value)
 {
-    unsigned i;
-    for(i=0u;i<4u;i++) out[i]=(uint8_t)(value>>(8u*i));
+    out[0]=(uint8_t)value; out[1]=(uint8_t)(value>>8u);
+    out[2]=(uint8_t)(value>>16u); out[3]=(uint8_t)(value>>24u);
 }
 void rtostwin_v2_put64(uint8_t *out, uint64_t value)
 {
-    unsigned i;
-    for(i=0u;i<8u;i++) out[i]=(uint8_t)(value>>(8u*i));
+    /* Two fixed halves avoid variable 64-bit shifts on 32-bit Cortex-M. */
+    rtostwin_v2_put32(out,(uint32_t)value);
+    rtostwin_v2_put32(out+4u,(uint32_t)(value>>32u));
 }
 
 static bool event_id_valid(uint16_t id, uint16_t schema)
