@@ -6,6 +6,7 @@ MEMORY {
 __StackTop = ORIGIN(RAM) + LENGTH(RAM);
 SECTIONS {
   .intvecs : { KEEP(*(.intvecs)) } > FLASH
+  .note.gnu.build-id : { *(.note.gnu.build-id) } > FLASH
   .text : { *(.text*) *(.rodata*) KEEP(*(.init)) KEEP(*(.fini)) . = ALIGN(4); } > FLASH
   .ARM.extab : { *(.ARM.extab*) } > FLASH
   .ARM.exidx : { __exidx_start = .; *(.ARM.exidx*) __exidx_end = .; } > FLASH
