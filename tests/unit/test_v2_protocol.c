@@ -6,6 +6,30 @@
 
 static const uint64_t timestamp = UINT64_C(0x0102030405060708);
 
+static uint16_t reference_crc(const uint8_t *data, size_t length)
+{
+    uint16_t crc = 0xffffu;
+    for (size_t i = 0; i < length; ++i) {
+        crc ^= (uint16_t)((uint16_t)data[i] << 8);
+        for (unsigned bit = 0; bit < 8; ++bit)
+            crc = (uint16_t)((crc & 0x8000u) ? ((uint32_t)crc << 1) ^ 0x1021u : (uint32_t)crc << 1);
+    }
+    return crc;
+}
+
+static void check_crc_inputs(void)
+{
+    uint8_t data[257];
+    /* Every two-byte input, then all lengths across frame/chunk boundaries. */
+    for (unsigned value = 0; value < 65536u; ++value) {
+        data[0] = (uint8_t)value; data[1] = (uint8_t)(value >> 8);
+        assert(rtostwin_v2_crc16(data, 2) == reference_crc(data, 2));
+    }
+    for (unsigned i = 0; i < sizeof(data); ++i) data[i] = (uint8_t)(i * 73u + 19u);
+    for (size_t length = 0; length <= sizeof(data); ++length)
+        assert(rtostwin_v2_crc16(data, length) == reference_crc(data, length));
+}
+
 static unsigned nibble(char c)
 {
     if (c >= '0' && c <= '9') return (unsigned)(c - '0');
@@ -52,6 +76,7 @@ int main(int argc, char **argv)
     rtostwin_event_t event = {1u,0u,0x8000u,0u,2u,3u};
     uint16_t length;
     unsigned i;
+    check_crc_inputs();
     assert(rtostwin_v2_crc16((const uint8_t *)"123456789",9u)==0x29b1u);
     {
         const rtostwin_event_t transitions[2] = {{10u,0u,0x1003u,0u,7u,2u},{20u,1u,0x1004u,0u,7u,2u}};

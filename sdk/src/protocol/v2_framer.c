@@ -5,11 +5,12 @@ uint16_t rtostwin_v2_crc16(const uint8_t *data, size_t length)
 {
     uint16_t crc=0xffffu;
     size_t i;
-    unsigned bit;
     for (i=0u;i<length;i++) {
-        crc^=(uint16_t)((uint16_t)data[i]<<8u);
-        for (bit=0u;bit<8u;bit++)
-            crc=(uint16_t)((crc&0x8000u) ? ((uint32_t)crc<<1u)^0x1021u : (uint32_t)crc<<1u);
+        /* Fold eight CCITT polynomial steps algebraically, without a table. */
+        uint32_t byte = (uint32_t)(crc >> 8u) ^ data[i];
+        byte ^= byte >> 4u;
+        crc = (uint16_t)(((uint32_t)crc << 8u) ^ (byte << 12u) ^
+                         (byte << 5u) ^ byte);
     }
     return crc;
 }
