@@ -1,0 +1,328 @@
+{
+  "protocol": "RTOSTwin",
+  "version": 2,
+  "payload_revision": 1,
+  "byte_order": "little",
+  "envelope": {
+    "sync_hex": "aa56",
+    "header_bytes": 24,
+    "trailer_bytes": 2,
+    "flags": 0,
+    "fields": [
+      [
+        "sync",
+        "bytes",
+        2
+      ],
+      [
+        "version",
+        "u8",
+        2
+      ],
+      [
+        "type",
+        "u8",
+        null
+      ],
+      [
+        "flags",
+        "u8",
+        0
+      ],
+      [
+        "header_length",
+        "u8",
+        24
+      ],
+      [
+        "payload_length",
+        "u16",
+        null
+      ],
+      [
+        "session_id",
+        "u32",
+        null
+      ],
+      [
+        "frame_sequence",
+        "u32",
+        null
+      ],
+      [
+        "timestamp",
+        "u64",
+        null
+      ]
+    ],
+    "crc": {
+      "name": "CRC16-CCITT-FALSE",
+      "polynomial": 4129,
+      "initial": 65535,
+      "reflected": false,
+      "xor_out": 0,
+      "coverage_start": 2,
+      "check_123456789": 10673
+    }
+  },
+  "frame_capacity": {
+    "minimum": 54,
+    "maximum": 65535
+  },
+  "types": {
+    "SESSION": 1,
+    "METADATA": 2,
+    "EVENTS": 3,
+    "HEALTH": 4,
+    "LOSS": 5,
+    "TRIGGER": 6,
+    "PANIC": 7
+  },
+  "payloads": {
+    "SESSION": {
+      "bytes": 28,
+      "format": "HHIIIIHHI",
+      "fields": [
+        "schema",
+        "capabilities",
+        "clock_epoch",
+        "frequency_hz",
+        "resolution_ticks",
+        "enabled_categories",
+        "record_capacity",
+        "frame_capacity",
+        "clock_reason"
+      ]
+    },
+    "METADATA": {
+      "prefix_bytes": 16,
+      "prefix_format": "HBBIHHI",
+      "fields": [
+        "schema",
+        "kind",
+        "reserved",
+        "transaction",
+        "chunk_index",
+        "chunk_count",
+        "total_length"
+      ],
+      "kinds": {
+        "BUILD": 1,
+        "OBJECT_MAP": 2
+      }
+    },
+    "EVENTS": {
+      "prefix_bytes": 4,
+      "prefix_format": "HH",
+      "fields": [
+        "event_count",
+        "record_schema"
+      ],
+      "record_bytes": 24,
+      "record_format": "QIHHII",
+      "record_fields": [
+        "timestamp",
+        "record_sequence",
+        "event_id",
+        "flags",
+        "arg0",
+        "arg1"
+      ],
+      "supported_flags": 1
+    },
+    "HEALTH": {
+      "prefix_bytes": 16,
+      "prefix_format": "HHIHHI",
+      "body_prefix_format": "IIIIIHH",
+      "task_format": "IIII",
+      "validity_mask": 15
+    },
+    "LOSS": {
+      "bytes": 24,
+      "format": "HHIIIII",
+      "fields": [
+        "schema",
+        "flags",
+        "recorder_dropped",
+        "history_overwritten",
+        "transport_failed_frames",
+        "transport_failed_records",
+        "last_record_sequence"
+      ],
+      "supported_flags": 1
+    },
+    "TRIGGER": {
+      "bytes": 20,
+      "format": "HHIIHHHH",
+      "fields": [
+        "schema",
+        "state",
+        "reason",
+        "trigger_record_sequence",
+        "pre_count",
+        "post_target",
+        "post_captured",
+        "reserved"
+      ]
+    },
+    "PANIC": {
+      "prefix_bytes": 16,
+      "prefix_format": "HHIHHI",
+      "body_bytes": 256,
+      "begin_magic_hex": "52545043",
+      "end_magic_hex": "434f4d54",
+      "crc_offset": 248,
+      "crc_coverage": [
+        4,
+        248
+      ],
+      "crc_name": "CRC32-IEEE",
+      "validity_mask": 262143
+    }
+  },
+  "build": {
+    "bytes": 60,
+    "format": "20s32sIBBH",
+    "fields": [
+      "firmware_build_id",
+      "sdk_artifact_id",
+      "configuration_fingerprint",
+      "target_word_bytes",
+      "target_endian",
+      "record_schema"
+    ]
+  },
+  "object_map": {
+    "prefix_format": "H",
+    "entry_prefix_format": "IIBBH",
+    "name_max_bytes": 31,
+    "kinds": {
+      "task": 1,
+      "queue": 2,
+      "mutex": 3,
+      "ISR": 4,
+      "application": 5
+    },
+    "nonzero_identity": true,
+    "reuse_within_session": false
+  },
+  "session_capabilities": {
+    "streaming": 1,
+    "flight": 2,
+    "health": 4,
+    "panic": 8,
+    "dictionary": 16,
+    "firmware_id_known": 256,
+    "sdk_id_known": 512,
+    "clock_valid": 1024
+  },
+  "category_bits": {
+    "application": 1,
+    "scheduler": 2,
+    "ISR": 4,
+    "synchronization": 8,
+    "health": 16
+  },
+  "events": {
+    "4096": {
+      "name": "task_switch",
+      "arg0": "task_id",
+      "arg1": "generation"
+    },
+    "4097": {
+      "name": "task_create",
+      "arg0": "task_id",
+      "arg1": "generation"
+    },
+    "4098": {
+      "name": "task_delete",
+      "arg0": "task_id",
+      "arg1": "generation"
+    },
+    "8192": {
+      "name": "isr_enter",
+      "arg0": "irq",
+      "arg1": "depth_after"
+    },
+    "8193": {
+      "name": "isr_exit",
+      "arg0": "irq",
+      "arg1": "depth_before"
+    },
+    "12288": {
+      "name": "mutex_request",
+      "arg0": "mutex_id",
+      "arg1": "task_id"
+    },
+    "12289": {
+      "name": "mutex_acquire",
+      "arg0": "mutex_id",
+      "arg1": "task_id"
+    },
+    "12290": {
+      "name": "mutex_release",
+      "arg0": "mutex_id",
+      "arg1": "task_id"
+    },
+    "12304": {
+      "name": "queue_send",
+      "arg0": "queue_id",
+      "arg1": "task_id"
+    },
+    "12305": {
+      "name": "queue_receive",
+      "arg0": "queue_id",
+      "arg1": "task_id"
+    },
+    "16384": {
+      "name": "clock_break",
+      "arg0": "epoch",
+      "arg1": "reason"
+    },
+    "16385": {
+      "name": "trigger",
+      "arg0": "reason",
+      "arg1": "sequence"
+    },
+    "16386": {
+      "name": "registry_full",
+      "arg0": "object_kind",
+      "arg1": "failures"
+    }
+  },
+  "application_ids": [
+    32768,
+    65535
+  ],
+  "host_default_limits": {
+    "max_frame_bytes": 512,
+    "max_body_bytes": 65536,
+    "max_chunks": 256,
+    "max_transactions": 4,
+    "max_objects": 256,
+    "transaction_timeout_seconds": 2
+  },
+  "replay": {
+    "period_seconds": 1,
+    "conditional_recovery_seconds": 2,
+    "baseline": [
+      "SESSION",
+      "BUILD",
+      "OBJECT_MAP"
+    ]
+  },
+  "clock_context": {
+    "slot_epoch_bytes": 4,
+    "cached_epochs": 2,
+    "evicted_frequency": "unknown"
+  },
+  "transactions": {
+    "scope": [
+      "type",
+      "kind"
+    ],
+    "changed_content": "strictly_increasing_no_wrap",
+    "completed_history": "one_high_water_id_and_digest_per_lane",
+    "lower_ids": "reject_stale"
+  }
+}

@@ -1,0 +1,15 @@
+@PACKAGE_INIT@
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL @CMAKE_SIZEOF_VOID_P@)
+  message(FATAL_ERROR "RTOSTwin archive pointer-width mismatch")
+endif()
+if(@RTOSTWIN_BUILD_IS_ARM@)
+  if(NOT RTOSTWIN_CPU STREQUAL "@RTOSTWIN_PACKAGE_CPU@" OR
+     NOT RTOSTWIN_FLOAT_ABI STREQUAL "@RTOSTWIN_PACKAGE_FLOAT_ABI@" OR
+     NOT RTOSTWIN_FPU STREQUAL "@RTOSTWIN_PACKAGE_FPU@")
+    message(FATAL_ERROR "RTOSTwin archive CPU/FPU/float ABI mismatch; use its manifest selection")
+  endif()
+elseif(CMAKE_CROSSCOMPILING)
+  message(FATAL_ERROR "Native RTOSTwin archive cannot be used for a cross target")
+endif()
+include("${CMAKE_CURRENT_LIST_DIR}/RTOSTwinTargets.cmake")
+check_required_components(RTOSTwin)
