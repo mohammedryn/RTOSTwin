@@ -3073,7 +3073,7 @@ Commit: `04e231f3aff7`
 
 ## 220. docs(evidence): retain fault model bytes and combined software checkpoint
 
-Commit: `pending: docs(evidence): retain fault model bytes and combined software checkpoint`
+Commit: `e660a70`
 
 **Intent and problem:** Preserve actual native C recovery/export bytes and distinguish the completed software checks from missing physical evidence.
 
@@ -3084,4 +3084,74 @@ Commit: `pending: docs(evidence): retain fault model bytes and combined software
 **Validation:** Combined root suite521passed/1Windows symlink-privilege skip in261.79s with actual SEGGER dependency. Separate legacy11/11 and bridge79/79 passed; host-debug58/58 and preservation checks passed. Receipt verified stream hash and one complete panic withPC0x08001235; dropping its final chunk is rejected by the focused integration test. Graph1798nodes3399edges301files. Independent fault example review specPASS/qualityPASS.
 
 **References:** evidence/portable-sdk/2026-11-10-native-fault/receipt.json; examples/diagnostic_cases/README.md; docs/reports/portable-sdk-progress.md; private fault-diagnostic-review.md; frozen docs/protocol/v2.md.
+
+## 221. feat(cli): add guided project configuration
+
+Commit: `8e55ddd`
+
+**Intent and problem:** Give users a guided route to a valid project configuration without requiring them to hand-edit every backend field or guess which profile capabilities apply.
+
+**What changed:** Add interactive and JSON-answer configuration, strict answer validation, fresh transport-specific backend sections, TOML output, explicit replace behavior and a `configure` CLI command. Update the CLI guide and add focused configuration tests.
+
+**Design rationale and trade-offs:** Configuration reuses the existing parser and hardware/resource validators, so interactive and scripted answers share one contract. New output is protected by default and existing input is preserved. The command selects configuration; it does not scan application source, locate instrumentation points or insert `record`/`poll` calls. The application remains responsible for placing those calls.
+
+**Validation:** `tests/cli/test_configure.py` is included in the integrated Python suite (563 passed, 9 skipped on 2026-11-12). Tests cover transport changes without stale fields, invalid answers before writes, duplicate JSON keys, interactive configuration and explicit replacement.
+
+**References:** `host/cli/src/rtostwin_cli/configure.py`; `tests/cli/test_configure.py`; `docs/guides/cli.md`; A8-3 in `docs/superpowers/plans/2026-11-08-portable-sdk-implementation.md`.
+
+## 222. feat(sdk): generate reviewed owned initializers
+
+Commit: `2dad4ee`
+
+**Intent and problem:** Generate optional device initialization only when the selected device/backend is reviewed and the project explicitly grants every claimed peripheral resource.
+
+**What changed:** Add reviewed STM32F4 and TI MSPM0 owned-init templates and integrate them with deterministic generation. Emit only the selected reviewed initializer, validate exact resource grants and compile the generated source against the pinned vendor device headers.
+
+**Design rationale and trade-offs:** Application bindings remain the default. Generated initializers do not silently take over clocks, vectors or unrelated callbacks. Narrow templates are easier to review against device headers than a generic generator that guesses register setup from a Cortex-M core name. A successful compile does not show that the board has those resources free or that the initialization works electrically.
+
+**Validation:** The integrated Python suite passed 563 tests with 9 skips on 2026-11-12. Owned-generation tests cover exact templates, insufficient/extra grants, unsupported custom targets and compilation against the pinned STM32/TI headers. Hardware execution of generated initialization remains open.
+
+**References:** `hardware/templates/owned/`; `tests/cli/test_owned_generation.py`; `docs/guides/generated-bindings.md`; reviewed profile provenance under `hardware/profiles/`.
+
+## 223. feat(sdk): add F401 SPI2 interrupt controller
+
+Commit: `16c498f`
+
+**Intent and problem:** Supply one concrete SPI controller binding for the existing bounded SPI controller while keeping the STM32F401 UART/DMA path as the example default.
+
+**What changed:** Add an STM32F401xE-only SPI2 IRQ driver and public binding header, a host register fake and driver tests. Add opt-in `RTOSTWIN_REFERENCE_TRANSPORT=SPI` example wiring. The binding uses PB12 CS, PB13 SCK, PB15 MOSI, PB14 MISO, mode 0/MSB-first, the `/256` divider, and PC0/PC1/PC2 READY/DONE/ACCEPT inputs. It uses bounded byte interrupts and the existing application service loop; it does not use DMA or create another RTOS task.
+
+**Design rationale and trade-offs:** Keeping the UART default avoids changing existing example behavior. The controller owns its segment pointers until SPI is no longer busy, TX is empty and RX is drained; cancellation and peripheral errors complete only after that quiescence check. Pull-downs give disconnected handshake inputs a safe low state. This driver owns the listed SPI/GPIO resources and is specific to the reviewed F401 register map.
+
+**Validation:** The native register-fake test covers initialization and pull configuration, byte segment progression, success, cancellation and overrun failure. `ctest --preset host-debug -R spi --no-tests=error` passed 5/5; the complete host CTest passed 59/59. Fresh UART and SPI F401 images linked at text/data/BSS 15,600/16/5,048 and 18,364/16/5,176 bytes. No board capture or measured SCK was produced.
+
+**References:** `sdk/ports/stm32f4/spi_irq.c`; `tests/unit/test_transport_stm32f4_spi.c`; `docs/protocol/spi-link.md`; ST [RM0368 Rev 6](https://www.st.com/resource/en/reference_manual/dm00096844-stm32f401xb-c-and-stm32f401xd-e-advanced-arm-based-32-bit-mcus-stmicroelectronics.pdf), [STM32F401RE datasheet](https://www.st.com/resource/en/datasheet/stm32f401re.pdf), and pinned `cmsis-device-f4` 2.6.10 header.
+
+## 224. feat(examples): add MSPM0G3507 SPI capture peer
+
+Commit: `0f19073`
+
+**Intent and problem:** Provide the other half of the SPI reference link: firmware that receives, checks and exports actual SDK frames while demonstrating a bounded peer that can run without an RTOS.
+
+**What changed:** Add a bare-metal MSPM0G3507 LaunchPad build using pinned TI driverlib/startup sources, SPI1 mode-0 receive, separate GPIO CS-edge monitoring, READY/DONE/ACCEPT, bounded FIFO IRQ quotas and binary UART0 export through the XDS virtual COM port. The peer has two static frame slots; a separate test build holds both slots to exercise READY backpressure. Add a receiver invalidation call for peripheral receive errors and a regression test.
+
+**Design rationale and trade-offs:** The peer loop services pending close/export work and then uses `WFI`; it does not start a task, allocate memory or take over SysTick. A separate GPIO observes CS edges; the SPI idle interrupt is only a wake hint, and the implementation leaves CSCLR disabled. Slot ownership ends when bytes have been copied into the UART FIFO, which does not prove the host received or persisted them. The code is one MSPM0 board example, not a portable SDK target-mode API.
+
+**Validation:** The normal peer cross-build linked at text/data/BSS 6,776/0/2,376 bytes; the full-peer test image linked at 6,460/0/2,376. The full Python, bridge, legacy C, host CTest and repository checks passed on 2026-11-12. No two-board capture, logic trace or physical recovery test has run.
+
+**References:** `examples/spi_receiver/receiver.c`; `examples/spi_receiver/ti_mspm0g3507/`; `tests/hardware/spi_capture/README.md`; TI [MSPM0G350x Errata Rev H](https://www.ti.com/lit/er/slaz742h/slaz742h.pdf) and [LP-MSPM0G3507 User's Guide Rev E](https://www.ti.com/lit/ug/slau873e/slau873e.pdf); pinned MSPM0 SDK 2.05.00.05 and CMSIS 5.9.0.
+
+## 225. docs(spi): record board reference and hardware gate
+
+Commit: `8ddacd5`
+
+**Intent and problem:** Make the implementation status reviewable without turning successful cross-builds into an unsupported hardware claim.
+
+**What changed:** Document F401 SPI selection and MSPM0 wiring/build steps, the calculated (unmeasured) SCK rate, the two-image full-peer procedure, the physical test checklist and the explicitly open board gate. Update the implementation checklist and progress table for A6-3/A8-2/A8-3, and record the current integrated software verification results.
+
+**Design rationale and trade-offs:** The protocol contract and reference pin map are separated from physical acceptance. The checklist calls for raw byte captures, peer/controller counters and analyzer traces before the hardware gate can pass. Software configuration/generation does not replace manual instrumentation placement in user source. The report also states that a reviewed M0+/M4 profile does not prove support for every MCU in those core families.
+
+**Validation:** After the documentation changes, `tools/check_repository.py` passed and `git diff --check` was clean. At the checkpoint, Python passed 563 tests with 9 skips, bridge pytest 79/79, legacy C 11/11, host CTest 59/59, focused SPI CTest 5/5, and all four F401/MSPM0 cross-builds linked. No hardware run is claimed.
+
+**References:** `docs/protocol/spi-link.md`; `docs/guides/spi-controller.md`; `examples/spi_receiver/ti_mspm0g3507/README.md`; `tests/hardware/spi_capture/README.md`; official ST/TI documents listed above.
 
