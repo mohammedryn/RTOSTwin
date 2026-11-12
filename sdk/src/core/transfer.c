@@ -11,9 +11,10 @@ typedef struct {
 static tx_slot_t s_slots[2];
 /* Payload storage is separate from slot ownership metadata for footprint audits. */
 static uint8_t rtostwin_frame_storage[2][RTOSTWIN_FRAME_BYTES];
-static int s_owned = -1;
-static int s_building = -1;
-static unsigned s_next;
+/* Two slots plus the -1 sentinel fit in a byte on every supported target. */
+static int8_t s_owned = -1;
+static int8_t s_building = -1;
+static uint8_t s_next;
 static bool s_failed;
 
 void rtostwin_transfer_reset(void)
