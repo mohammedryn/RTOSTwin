@@ -38,7 +38,11 @@ static uint8_t s_build_body[60];
 #if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
 void rtostwin_protocol_replay(void) { s_initial=true; s_stage=IDLE; s_chunk=0u; }
 #endif
-static rtostwin_v2_loss_t s_loss_previous;
+/* Replay change detection needs the four counters, not the wire snapshot's
+ * sequence/flags. Keep those fields only in the current frame workspace. */
+static struct {
+    uint32_t dropped, overwritten, failed_frames, failed_records;
+} s_loss_previous;
 #if (RTOSTWIN_COMPILED_CATEGORIES & 26u) != 0u
 static rtostwin_object_map_provider_t s_map_provider;
 static void *s_map_context;
@@ -393,7 +397,13 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
             s_map_announced_transaction=s_map_transaction;
 #endif
         }
-    } else if(type==RTOSTWIN_V2_LOSS) { s_loss_previous=workspace.loss; s_loss_reported=true; }
+    } else if(type==RTOSTWIN_V2_LOSS) {
+        s_loss_previous.dropped=workspace.loss.dropped;
+        s_loss_previous.overwritten=workspace.loss.overwritten;
+        s_loss_previous.failed_frames=workspace.loss.failed_frames;
+        s_loss_previous.failed_records=workspace.loss.failed_records;
+        s_loss_reported=true;
+    }
 #if (RTOSTWIN_COMPILED_CATEGORIES & 16u) != 0u
     if(type==RTOSTWIN_V2_HEALTH) {
         s_health_turn=false;
