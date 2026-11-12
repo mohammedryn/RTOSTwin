@@ -23,13 +23,43 @@ rtostwin build --config rtostwin.toml --output "build/my SDK"
 rtostwin inspect --artifact "build/my SDK/manifest.json"
 ```
 
+`configure` creates a new TOML file without altering an existing project. Use
+interactive prompts or a bounded JSON answer file:
+
+```text
+rtostwin configure --interactive --output rtostwin.toml
+rtostwin configure --answers answers.json --output rtostwin.toml
+```
+
+A minimal offline answer file for the reviewed F401 can use:
+
+```json
+{
+  "project_name": "my firmware",
+  "source": "../RTOSTwin",
+  "target_profile": "stm32f401re",
+  "clock": "dwt",
+  "frequency_hz": 84000000,
+  "transport": "stm32f4_uart_dma",
+  "sdk_profile": "minimal",
+  "mode": "application"
+}
+```
+
+The default ownership mode leaves clock, pins, vectors and callbacks with the
+application. A scripted answer file can request the narrowly reviewed owned
+initializers; it must grant every selected peripheral resource explicitly.
+Existing output files require `--replace`, which publishes a complete validated
+file by atomic replacement. Configuration is offline and does not edit firmware
+sources.
+
 `validate` checks the strict versioned TOML schema and semantic choices. Unknown
 fields, invalid ranges, boolean integer values and incompatible CPU/FPU/ABI
-selections fail. Available profiles are disabled, minimal and trace; see the
-[profile limits](profiles.md). An optional static worker requires trace, FreeRTOS
-and explicit `sdk.static_worker = 1`; application code starts it with caller-owned
-task storage. Hardware selection, interactive configuration, generated bindings
-and full diagnostic reports remain planned.
+selections fail. Available profiles are disabled, minimal, health, trace and
+flight; see the [profile limits](profiles.md). An optional static worker requires
+FreeRTOS and explicit `sdk.static_worker = 1`; application code starts it with
+caller-owned task storage. Hardware choices are checked against the selected
+narrow device catalog and explicit resource grants.
 
 `capture` saves serial/file/stdin bytes and framing diagnostics to a new directory
 without a metrics bridge. See [capture commands and output fields](capture.md).

@@ -11,11 +11,12 @@ from .doctor import doctor
 from .decode import CaptureDecodeError, CaptureDecodeLimits, decode_capture
 from .manifest import ManifestError, inspect_artifact
 from .generate import GenerationError, generate_bindings
+from .configure import (ConfigureError, ConfigureAnswers, collect_interactive_answers,
+                        configure_project, read_answers_json, write_configuration)
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog='rtostwin', description='Build SDK packages, capture and analyze binary telemetry.',
-        epilog='Owned-resource initialization is not yet available.')
+    parser = argparse.ArgumentParser(prog='rtostwin', description='Configure, build, capture and analyze RTOSTwin projects.')
     commands = parser.add_subparsers(dest='command', required=True)
     for name in ('validate', 'doctor', 'build', 'generate'):
         command = commands.add_parser(name)
@@ -27,6 +28,12 @@ def main(argv=None):
                                      help='Build output directory to keep separate; may be repeated')
         else:
             command.add_argument('--json', action='store_true')
+    configure = commands.add_parser('configure', help='Create a new project configuration')
+    configure_mode = configure.add_mutually_exclusive_group(required=True)
+    configure_mode.add_argument('--interactive', action='store_true', help='ask the configuration questions')
+    configure_mode.add_argument('--answers', type=Path, help='read bounded JSON answers without prompting')
+    configure.add_argument('--output', type=Path, required=True, help='new TOML file')
+    configure.add_argument('--replace', action='store_true', help='atomically replace an existing regular TOML file')
     commands.add_parser('inspect').add_argument('--artifact', type=Path, required=True)
     capture = commands.add_parser('capture', help='Retain raw bytes and diagnostics in a new directory')
     source = capture.add_mutually_exclusive_group(required=True)
@@ -53,6 +60,14 @@ def main(argv=None):
         analysis.add_argument('--max-frame-bytes', type=int, default=512)
     args = parser.parse_args(argv)
     try:
+        if args.command == 'configure':
+            answers = (collect_interactive_answers(args.output) if args.interactive else
+                       ConfigureAnswers(args.output, read_answers_json(args.answers)))
+            config = configure_project(answers)
+            write_configuration(config, args.output, replace=args.replace)
+            print(json.dumps({'configured': str(args.output.absolute()),
+                              'config_digest': config.config_digest}, sort_keys=True))
+            return 0
         if args.command in ('decode', 'report', 'perfetto'):
             from .report import render_report, write_new_output
             limits = CaptureDecodeLimits(args.max_bytes, args.max_events, args.max_sessions,
@@ -115,7 +130,7 @@ def main(argv=None):
             for name, info in report.tools.items():
                 print(f'{name}: {info["path"]} ({info["version"]})')
         return 0 if report.ok else 1
-    except (ConfigError, BuildError, ManifestError, GenerationError, CaptureError, CaptureDecodeError, OSError) as exc:
+    except (ConfigError, ConfigureError, BuildError, ManifestError, GenerationError, CaptureError, CaptureDecodeError, OSError, ValueError) as exc:
         print(f'rtostwin: {exc}', file=sys.stderr)
         return 1
     except KeyboardInterrupt:

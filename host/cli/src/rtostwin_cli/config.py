@@ -128,6 +128,19 @@ def load_config(path: Path) -> ProjectConfig:
             raw = tomllib.load(stream)
     except (OSError, tomllib.TOMLDecodeError) as exc:
         raise ConfigError(f'Cannot read configuration {path}: {exc}') from exc
+    return project_from_mapping(raw, path)
+
+
+def project_from_mapping(raw: dict, path: Path) -> ProjectConfig:
+    """Validate an in-memory TOML-shaped mapping using the canonical parser."""
+    from .paths import reject_links
+    try:
+        reject_links(path)
+    except (ValueError, OSError) as exc:
+        raise ConfigError(str(exc)) from exc
+    path = Path(path).resolve()
+    if type(raw) is not dict or any(type(key) is not str for key in raw):
+        raise ConfigError('configuration must be a table with string keys')
 
     def table(name, allowed, required=()):
         data = raw if name == 'root' else raw.get(name, {})
