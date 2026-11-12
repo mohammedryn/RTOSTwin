@@ -20,6 +20,22 @@ int main(void)
     /* Raw count is indistinguishable after multiple wraps; independent guard is not. */
     assert(rtostwin_clock32_sample(&clock,0x20u,112u,&value) == RTOSTWIN_STATUS_NOT_READY);
     assert(value == RTOSTWIN_TIME_UNKNOWN);
+    /* Repeated samples in one guard interval must still advance the counter. */
+    assert(rtostwin_clock32_reset(&clock,10u) == RTOSTWIN_STATUS_OK);
+    assert(rtostwin_clock32_sample(&clock,100u,5u,&value) == RTOSTWIN_STATUS_OK);
+    assert(rtostwin_clock32_sample(&clock,200u,5u,&value) == RTOSTWIN_STATUS_OK);
+    assert(value == 200u);
+    /* Exhaustion must reject both the unknown sentinel and arithmetic wrap. */
+    clock.value=UINT64_MAX-2u; clock.last_raw=10u;
+    assert(rtostwin_clock32_sample(&clock,11u,5u,&value) == RTOSTWIN_STATUS_OK);
+    assert(value == UINT64_MAX-1u);
+    assert(rtostwin_clock32_sample(&clock,12u,5u,&value) == RTOSTWIN_STATUS_NOT_READY);
+    assert(value == RTOSTWIN_TIME_UNKNOWN);
+    assert(rtostwin_clock32_reset(&clock,10u) == RTOSTWIN_STATUS_OK);
+    assert(rtostwin_clock32_sample(&clock,10u,5u,&value) == RTOSTWIN_STATUS_OK);
+    clock.value=UINT64_MAX-2u;
+    assert(rtostwin_clock32_sample(&clock,14u,5u,&value) == RTOSTWIN_STATUS_NOT_READY);
+    assert(value == RTOSTWIN_TIME_UNKNOWN);
     assert(rtostwin_clock32_reset(&clock,10u) == RTOSTWIN_STATUS_OK);
     assert(rtostwin_clock32_sample(&clock,0u,RTOSTWIN_TIME_UNKNOWN,&value) == RTOSTWIN_STATUS_NOT_READY);
     assert(rtostwin_clock32_sample(&clock,0x21u,113u,&value) == RTOSTWIN_STATUS_NOT_READY);
