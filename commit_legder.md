@@ -3255,3 +3255,33 @@ Commit: `25f1eaf`
 
 **References:** `tests/integration/test_capture_sources.py`; `docs/reports/f401-hardware-session-2026-11-13.md`; preserved raw captures.
 
+## 236. docs: record F401 hardware results and fixes
+
+Commit: `017fcab`
+
+**Intent and changes:** Record the F401 debug findings, first captures, paired bare-metal and FreeRTOS measurements, local evidence archive and limits, and add the first hardware fixes to this ledger.
+
+**Rationale and validation:** Hardware boot and clean short captures are distinct from whole-product certification. The report includes actual failing captures as well as the corrected results, complete linked-image sizes and the measurement boundaries; it leaves independent timing, stack, SPI and other hardware gates open.
+
+**References:** `docs/reports/f401-hardware-session-2026-11-13.md`; locally preserved hardware session files.
+
+## 237. docs: update F401 capture and optimized measurements
+
+Commit: `9ee6dcd`
+
+**Intent and changes:** Extend the local report and progress record with optimized paired image measurements, the deadline serial fix and repeated byte-counter and 60-second captures.
+
+**Rationale and validation:** The optimized and unoptimized numbers must not be mixed. The measured record/poll section is not total SDK CPU; a repeated capture with no observed loss does not replace an independent event counter. The supplementary evidence ZIP is CRC-checked and locally retained.
+
+**References:** hardware session report; `25f1eaf`; local evidence archives.
+
+## 238. docs(stm32): update reference board capture status
+
+Commit: `b5ad1f6`
+
+**Intent and changes:** Update the F401 example guide to point to actual UART board execution and its hardware report.
+
+**Rationale and validation:** The old statement that all physical UART capture was pending became stale after this session. It still explicitly leaves DMA error/cancel, timing and broader hardware validation open.
+
+**References:** `examples/stm32f401re/README.md`; hardware session report.
+
