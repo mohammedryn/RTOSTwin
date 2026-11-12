@@ -29,7 +29,6 @@ bool board_init(void)
     RCC->APB1ENR |= RCC_APB1ENR_PWREN;
     (void)RCC->APB1ENR;
     PWR->CR = (PWR->CR & ~PWR_CR_VOS) | PWR_CR_VOS_1;
-    if (!wait_bits(&PWR->CSR,PWR_CSR_VOSRDY,PWR_CSR_VOSRDY)) return false;
     RCC->CR &= ~RCC_CR_PLLON;
     if (!wait_bits(&RCC->CR,RCC_CR_PLLRDY,0u)) return false;
     FLASH->ACR = FLASH_ACR_LATENCY_2WS | FLASH_ACR_ICEN | FLASH_ACR_DCEN | FLASH_ACR_PRFTEN;
@@ -38,6 +37,8 @@ bool board_init(void)
     RCC->CFGR = (RCC->CFGR & ~(RCC_CFGR_HPRE|RCC_CFGR_PPRE1|RCC_CFGR_PPRE2)) | RCC_CFGR_PPRE1_DIV2;
     RCC->CR |= RCC_CR_PLLON;
     if (!wait_bits(&RCC->CR,RCC_CR_PLLRDY,RCC_CR_PLLRDY)) return false;
+    /* F401 applies the selected voltage scale only while the PLL is on. */
+    if (!wait_bits(&PWR->CSR,PWR_CSR_VOSRDY,PWR_CSR_VOSRDY)) return false;
     RCC->CFGR = (RCC->CFGR & ~RCC_CFGR_SW) | RCC_CFGR_SW_PLL;
     if (!wait_bits(&RCC->CFGR,RCC_CFGR_SWS,RCC_CFGR_SWS_PLL)) return false;
     SystemCoreClock = 84000000u;
