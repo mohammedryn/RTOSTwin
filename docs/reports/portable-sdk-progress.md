@@ -2,7 +2,18 @@
 
 > SDK execution was authorized after P0 approval on 2026-11-09. Work proceeds on `feat/portable-sdk` in focused local commits; see [commit_legder.md](../../commit_legder.md). The P0 sections below record the gate state before that authorization.
 
-Updated 2026-11-12. P0 cleanup passed before SDK work began. Focused local implementation commits continue on `feat/portable-sdk`; nothing has been pushed or published.
+Updated 2026-11-13. P0 cleanup passed before SDK work began. Focused local implementation commits continue on `feat/portable-sdk`; nothing has been pushed or published.
+
+SDK optimization update: [the measurement report](f401-sdk-optimization-2026-11-13.md)
+records CRC/encoding/no-copy changes, 20 bytes of linked bookkeeping RAM savings,
+and the corrected direct-mode UART DMA underrun handling. Final nominal 1 ms
+section sums are 3.016% FreeRTOS and 2.767% bare metal; the under-1% target is
+unmet. A matched task-stack pair touched 92/296 bytes; full stack and mask bounds
+remain open. Final normal-reference capture decoded 60,718 events with no CRC,
+sequence gaps or device LOSS, plus one final partial-frame diagnostic. Failed
+captures, overload recovery and all remaining hardware gates are retained in
+the report. Final software checks: Python570passed/9skipped, CTest60/60,
+legacy11/11, bridge79/79 and preservation checks passed.
 
 Hardware update 2026-11-13: F401 UART FreeRTOS and a bare-metal measurement
 example were flashed and captured via the CLI after correcting three startup

@@ -3285,3 +3285,91 @@ Commit: `b5ad1f6`
 
 **References:** `examples/stm32f401re/README.md`; hardware session report.
 
+## 239. perf(protocol): fold CRC bytes without a lookup table
+
+Commit: `c8d035f`
+
+**Intent and changes:** Replace eight per-bit CCITT steps with an algebraic byte update in the shared SDK frame CRC, using no static lookup table.
+
+**Rationale and validation:** Polling/frame preparation dominated the measured workload. All 65,536 two-byte messages and every length from zero to 257 were compared against an independent bitwise reference, alongside existing golden frames. At the same 460800-baud 5 ms workload, the measured section sum dropped substantially. Faster results at a lower event rate are not acceptance of the 1 kHz CPU goal. No compiler optimization settings were changed between paired measurements.
+
+**References:** `tests/unit/test_v2_protocol.c`; `docs/reports/f401-sdk-optimization-2026-11-13.md`; saved raw counter JSON.
+
+## 240. perf(protocol): encode integers with fixed-width shifts
+
+Commit: `9e91670`
+
+**Intent and changes:** Use four fixed byte stores for 32-bit fields and two fixed halves for 64-bit fields instead of variable shifts in loops.
+
+**Rationale and validation:** The Cortex-M4 disassembly showed a loop with variable 64-bit shifts for each timestamp. The portable stores preserve byte order without alignment or native structure-layout assumptions. Existing frozen protocol and full software regressions passed. Together with CRC folding, the paired images saved 24 flash bytes without additional static RAM; the 1 kHz CPU goal remains unmet.
+
+**References:** `sdk/src/protocol/v2_encoder.c`; protocol golden fixtures; optimization report.
+
+## 241. perf(core): shrink private transmit slot indices
+
+Commit: `5c44a2c`
+
+**Intent and changes:** Store the two-slot transmit queue's owned/building indices as signed bytes and its next index as a byte. The -1 sentinel and all payload capacities remain unchanged.
+
+**Rationale and validation:** There are only two slots, so full-width indices waste storage. The new actual-Arm storage test failed with the old indices and passes with the change. Native 59/59 suites exercise ownership, lifecycle, failure/retry and immutable buffers. Linked paired images save 12 static RAM bytes at a small flash cost. Hardware 1 kHz runs still show zero rejected record calls but roughly 3% measured section accounting; this is not claimed as a CPU improvement.
+
+**References:** `tests/integration/test_transfer_storage.py`; optimization report; `profile-results-smallindices.json` in the local hardware session.
+
+## 242. test(clock): cover repeated guards and counter exhaustion
+
+Commit: `a27eaba`
+
+**Intent and changes:** Add clock tests for multiple raw-counter samples in the same guard interval, rejection of the unknown-time sentinel and arithmetic overflow.
+
+**Rationale and validation:** A shared-clock arithmetic experiment was evaluated against these edge cases and measured on the board. Its small cycle difference and eight-byte flash growth did not justify keeping it; production clock code was restored. The edge-case tests pass on the retained implementation.
+
+**References:** `tests/unit/test_clock.c`; optimization report; saved `clockfast` measurements describing the rejected experiment.
+
+## 243. fix(uart): retain DMA transfers through direct-mode underruns
+
+Commit: `ee6426b`
+
+**Intent and changes:** Prevent the F401 UART backend from aborting a valid direct-mode DMA transmission when memory prefetch temporarily lags a peripheral request. Keep FIFO-underrun interrupt delivery disabled and acknowledge sampled FEIF without failing the frame. Genuine TEIF/DMEIF and explicit cancellation keep their failure/quiescence behavior.
+
+**Engineering rationale and trade-offs:** The normal optimized reference exposed repeated partial `aa56` prefixes, envelope errors and device LOSS reports. Reverting the small indices did not remove them. Instrumentation hid the timing-sensitive failure, so a hardware breakpoint on the uninstrumented failure branch captured FEIF6 with 76 bytes remaining. ST explicitly documents retained requests without data loss for this case. The driver fixes direct mode, byte widths and single transfers, excluding FIFO/burst mismatch. This is a specific TX rule, not permission to ignore FIFO errors in arbitrary backends. No RAM, DMA buffer or workload reduction was used to hide it.
+
+**Validation:** The transient-FEIF ownership regression failed before the change and passed afterward, including FEIF concurrent with completion and existing real-error/cancel tests. A 30-second repeat decoded 30,338 events with zero diagnostics, gaps or device LOSS. Other captures retained early CRC/boundary diagnostics; those are explicitly reported rather than discarded. Full raw evidence and the debugger log remain local.
+
+**References:** [ST RM0368 rev 6, section 9.3.18](https://www.st.com/resource/en/reference_manual/DM00096844-.pdf); `tests/unit/test_transport_uart_dma.c`; `docs/reports/f401-sdk-optimization-2026-11-13.md`; local `dma-failure-gdb.txt` and preserved captures. No external source code was copied.
+
+## 244. perf(protocol): retain only loss change counters
+
+Commit: `67b6e4e`
+
+**Intent and changes:** Replace the cached full LOSS wire snapshot with the four cumulative counters actually compared for replay change detection. Current sequence and flags remain in the frame workspace and wire output.
+
+**Engineering rationale and trade-offs:** The cached sequence/flags were written but never read. Removing those fields saves eight linked static RAM bytes while preserving recording capacity, source-buffer lifetime and LOSS semantics. The linked flash cost is four bytes in the measured pair. This keeps the working buffers intact; it does not promise a large footprint reduction.
+
+**Validation:** The actual Arm symbol-size test failed at 24 bytes before the change, then passed at 16. All 59 native suites passed at that checkpoint. Subsequent matched linked-image measurements show a total 20-byte RAM reduction with the preceding queue-index change. The overload fixture's 94 rejected calls matched the cumulative 94-drop LOSS snapshot, and recording recovered.
+
+**References:** `sdk/src/protocol/metadata.c` reads/writes of `s_loss_previous`; `tests/integration/test_transfer_storage.py`; existing metadata/loss regressions; optimization report and local matched image maps.
+
+## 245. perf(protocol): skip copies for in-place frame payloads
+
+Commit: `38a0322`
+
+**Intent and changes:** Skip payload movement when framing the already-built payload at `out+24`. Preserve `memmove` for every other input location, including overlaps in either direction.
+
+**Engineering rationale and trade-offs:** Disassembly of the pinned nano C library showed that equal source/destination pointers still caused a byte-copy loop. The SDK already builds payloads in their final DMA slot, so that loop had no useful effect. A pointer equality check removes this work without an additional buffer, architecture dependency or compiler optimization attribute. The measured profiling images grow four flash bytes and consume unchanged static RAM.
+
+**Validation:** A measured-copy fixture failed on the old implementation, then passed for all lengths 1–64, unaligned output, byte-identical frames, canaries and both overlap directions. All 60 native tests passed. At the same nominal 1 ms / 921600-baud workload, section accounting fell from 3.249% to 3.016% on FreeRTOS and 3.000% to 2.767% on bare metal; the under-1% target remains unmet. The final normal reference decoded 60,718 events in 60 seconds with no CRC/envelope errors, sequence gaps or device LOSS, plus a final partial-frame diagnostic from the timed capture.
+
+**References:** actual `memmove` disassembly from Arm GNU 13.3.1; `tests/unit/test_v2_in_place.c`; frozen wire fixtures; local `profile-results-final-dma-cache.json`, `profile-results-inplace.json` and `inplace-reference-60s` evidence; optimization report. This optimization follows the existing payload placement in current SDK source.
+
+## 246. docs: record SDK optimization measurements and open gates
+
+Commit lookup: `git log --oneline --grep="docs: record SDK optimization measurements and open gates"`.
+
+**Intent and changes:** Record the source-level optimizations, paired memory/stack measurements, masked-interval probe, actual DMA failure investigation, successful and failed captures, overload recovery and remaining acceptance gates. Bring this ledger up to date with each focused implementation commit.
+
+**Engineering rationale:** Preserve what actually happened, including the rejected clock experiment, failed long capture, instrumentation masking the DMA symptom, initial report event-limit refusal and unresolved early capture diagnostics. Distinguish nominal loop rate and section timing from independently measured whole-SDK CPU/WCET. The under-1% 1 kHz goal and 2-microsecond masking goal are not marked complete.
+
+**Validation and preservation:** Final Python570passed/9skipped, native60/60, legacy11/11, bridge79/79 and repository/whitespace checks passed. The graph was refreshed. A local ignored archive contains605entries, exact firmware/maps, per-member hashes and both passing/failing evidence; its ZIP CRC check passed. Archive SHA-256: `116d23ceb0f83c9f24c6aef8de4d059182af41deac9227c92583f0d337db8355`. Personal untracked material was not staged and no remote action was taken.
+
+**References:** `docs/reports/f401-sdk-optimization-2026-11-13.md`; `.cleanup-preservation-2026-11-13/sdk-optimization-final-evidence-20261113.zip`; local final verification logs. The hardware report remains the authority for the measurement limitations.
+
