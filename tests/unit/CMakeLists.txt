@@ -329,6 +329,15 @@ target_compile_definitions(rtostwin_transport_uart_dma PRIVATE
 target_compile_options(rtostwin_transport_uart_dma PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_transport_uart_dma COMMAND rtostwin_transport_uart_dma)
 
+add_executable(rtostwin_transport_stm32f4_spi test_transport_stm32f4_spi.c
+  ${PROJECT_SOURCE_DIR}/sdk/ports/stm32f4/spi_irq.c)
+target_include_directories(rtostwin_transport_stm32f4_spi PRIVATE
+  ${PROJECT_SOURCE_DIR}/sdk/include ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_definitions(rtostwin_transport_stm32f4_spi PRIVATE
+  STM32F401xE RTOSTWIN_F401_SPI_DEVICE_HEADER="fakes/stm32f4_spi.h")
+target_compile_options(rtostwin_transport_stm32f4_spi PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_transport_stm32f4_spi COMMAND rtostwin_transport_stm32f4_spi)
+
 add_executable(rtostwin_uart_dma_ram test_uart_dma_ram.c ${PROJECT_SOURCE_DIR}/sdk/ports/stm32f4/uart_dma.c)
 target_include_directories(rtostwin_uart_dma_ram PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_definitions(rtostwin_uart_dma_ram PRIVATE RTOSTWIN_F401_DMA_DEVICE_HEADER="fakes/stm32f4_dma.h")

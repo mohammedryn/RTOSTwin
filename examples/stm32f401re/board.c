@@ -3,7 +3,16 @@
 #include <rtostwin/cortex_m_clock.h>
 #include <rtostwin/rtostwin.h>
 #include <rtostwin/port.h>
+#if defined(RTOSTWIN_REFERENCE_TRANSPORT_SPI)
+#include <rtostwin/spi.h>
+#include <rtostwin/stm32f4_spi_irq.h>
+#else
 #include <rtostwin/stm32f4_uart_dma.h>
+#endif
+
+#if defined(RTOSTWIN_REFERENCE_TRANSPORT_SPI)
+static bool spi_clock(void *context, uint64_t *ticks);
+#endif
 
 static bool wait_bits(volatile uint32_t *reg,uint32_t mask,uint32_t expected)
 {
@@ -33,7 +42,11 @@ bool board_init(void)
     if (!wait_bits(&RCC->CFGR,RCC_CFGR_SWS,RCC_CFGR_SWS_PLL)) return false;
     SystemCoreClock = 84000000u;
 
-    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN | RCC_AHB1ENR_DMA1EN;
+    RCC->AHB1ENR |= RCC_AHB1ENR_GPIOAEN;
+#if defined(RTOSTWIN_REFERENCE_TRANSPORT_SPI)
+    if (rtostwin_stm32f4_spi_irq_init() != RTOSTWIN_STATUS_OK) return false;
+#else
+    RCC->AHB1ENR |= RCC_AHB1ENR_DMA1EN;
     RCC->APB1ENR |= RCC_APB1ENR_USART2EN;
     (void)RCC->AHB1ENR;
     GPIOA->MODER = (GPIOA->MODER & ~((3u<<4)|(3u<<10))) | (2u<<4) | (1u<<10);
@@ -48,21 +61,58 @@ bool board_init(void)
     NVIC_SetPriority(DMA1_Stream6_IRQn,6u);
     NVIC_EnableIRQ(DMA1_Stream6_IRQn);
     if (rtostwin_stm32f4_uart_dma_init() != RTOSTWIN_STATUS_OK) return false;
-    return rtostwin_dwt_clock_init(1000u) == RTOSTWIN_STATUS_OK;
+#endif
+    if (rtostwin_dwt_clock_init(1000u) != RTOSTWIN_STATUS_OK) return false;
+#if defined(RTOSTWIN_REFERENCE_TRANSPORT_SPI)
+    {
+        rtostwin_spi_config_t config = RTOSTWIN_SPI_CONFIG_INIT;
+        config.signals = rtostwin_stm32f4_spi_irq_signals;
+        config.chip_select = rtostwin_stm32f4_spi_irq_chip_select;
+        config.start = rtostwin_stm32f4_spi_irq_start;
+        config.cancel = rtostwin_stm32f4_spi_irq_cancel;
+        config.clock = spi_clock;
+        config.timeout_ticks = 8400000u;
+        return rtostwin_spi_configure(&config) == RTOSTWIN_STATUS_OK;
+    }
+#else
+    return true;
+#endif
 }
 
 void board_toggle_led(void) { GPIOA->ODR ^= (1u<<5); }
-void board_service_transport(void) { (void)rtostwin_stm32f4_uart_dma_service(); }
+void board_service_transport(void)
+{
+#if defined(RTOSTWIN_REFERENCE_TRANSPORT_SPI)
+    (void)rtostwin_stm32f4_spi_irq_service();
+    (void)rtostwin_spi_service();
+#else
+    (void)rtostwin_stm32f4_uart_dma_service();
+#endif
+}
 uint32_t board_timestamp_frequency(void) { return 84000000u; }
 uint64_t rtostwin_application_service_guard(void) { return rtostwin_example_milliseconds; }
 
 rtostwin_status_t rtostwin_port_tx_start(const uint8_t *data,size_t length)
 {
+#if defined(RTOSTWIN_REFERENCE_TRANSPORT_SPI)
+    return rtostwin_spi_tx_start(data,length);
+#else
     return rtostwin_stm32f4_uart_dma_tx_start(data,length);
+#endif
 }
 
+#if defined(RTOSTWIN_REFERENCE_TRANSPORT_SPI)
+static bool spi_clock(void *context, uint64_t *ticks)
+{
+    (void)context;
+    *ticks = rtostwin_port_time_now();
+    return *ticks != RTOSTWIN_TIME_UNKNOWN;
+}
+void SPI2_IRQHandler(void) { rtostwin_stm32f4_spi_irq_handler(); }
+#else
 void USART2_IRQHandler(void)
 {
     rtostwin_stm32f4_uart_dma_uart_irq();
 }
 void DMA1_Stream6_IRQHandler(void) { rtostwin_stm32f4_uart_dma_irq(); }
+#endif
