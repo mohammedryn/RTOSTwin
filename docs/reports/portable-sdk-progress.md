@@ -4,6 +4,14 @@
 
 Updated 2026-11-12. P0 cleanup passed before SDK work began. Focused local implementation commits continue on `feat/portable-sdk`; nothing has been pushed or published.
 
+Hardware update 2026-11-13: F401 UART FreeRTOS and a bare-metal measurement
+example were flashed and captured via the CLI after correcting three startup
+issues and a serial timeout regression. Short captures decoded events without
+diagnostics; a 60-second run had one envelope diagnostic near capture start and
+one frame-sequence discontinuity. Optimized paired on-board section measurements
+and image sizes are recorded in [the F401 hardware report](f401-hardware-session-2026-11-13.md).
+They do not yet satisfy the full hardware, CPU, stack or performance release gates.
+
 | Task | Current status | Verification |
 |---|---|---|
 | P0-1/P0-2/P0-3 | Complete | Inventory, physical migration, preservation and baseline automation passed; historical details below |

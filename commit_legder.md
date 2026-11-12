@@ -3205,3 +3205,43 @@ Commit: `2076a35` on `feat/portable-sdk`.
 
 **References:** `docs/reports/repository-publication-cleanup-2026-11-13.md`; `.cleanup-preservation-2026-11-13/`; `build/cleanup-audit-2026-11-13/`.
 
+## 231. fix(examples): place boot vectors before build identifiers
+
+Commit: `072ec70`
+
+**Intent and changes:** Place the GNU build-ID note after the boot vector in both reference linker scripts. Physical F401 debugging found a reset PC of `0x14` because the note occupied the flash origin.
+
+**Rationale and validation:** A successful ELF link cannot prove the processor will find its reset vector. The regression links real Arm fixtures with `--build-id=sha1` and verifies each board's vector address and retained build ID; both failed before the fix and pass after. The F401 booted after reflashing. The MSPM0 fix is link-verified only.
+
+**References:** `tests/integration/test_reference_vectors.py`; `docs/reports/f401-hardware-session-2026-11-13.md`.
+
+## 232. fix(stm32): wait for voltage scaling after PLL enable
+
+Commit: `835d8e6`
+
+**Intent and changes:** Move the F401 voltage-ready wait after enabling and locking PLL, before switching the system clock. On the board, the prior order stopped `board_init` while PLL was off and VOSRDY was low.
+
+**Rationale and validation:** ST's RM0368 says the selected scale is applied when PLL is active. A source-order regression failed before the correction and passes after; the corrected board proceeds into the application. The clock is still not independently measured.
+
+**References:** `tests/integration/test_f401_clock_sequence.py`; ST RM0368; hardware session report.
+
+## 233. fix(clock): enable trace before reading DWT capability
+
+Commit: `857070e`
+
+**Intent and changes:** Enable trace access before testing the DWT cycle-counter capability, rather than relying on debugger state to make DWT registers readable.
+
+**Rationale and validation:** An unsupported-capability regression now checks trace access was enabled before returning; it failed before the change and passes afterward. A subsequent board startup ran without requiring the previous debugger session. Device-specific unlock and unsupported counters remain separate port responsibilities.
+
+**References:** `sdk/ports/cortex_m/clock_dwt.c`; `tests/unit/test_dwt_port.c`; hardware session report.
+
+## 234. fix(cli): avoid redundant serial timeout resets
+
+Commit: `0edb037`
+
+**Intent and changes:** Only change the pySerial timeout when the requested value changes. Repeatedly writing the same timeout caused missing bytes on the tested Windows/ST-Link serial path.
+
+**Rationale and validation:** Direct pySerial captured 468,673 consecutive bytes with no counter discontinuity; repeating a timeout assignment produced 220 discontinuities in 462,414 bytes. A regression failed before the fix and passes after. The fixed CLI captured both FreeRTOS and bare-metal SDK events with no observed diagnostics in 15-second runs. Two raw counter discontinuities near the end of another capture leave timeout changes at the deadline open for follow-up.
+
+**References:** `host/cli/src/rtostwin_cli/capture_sources.py`; `tests/integration/test_capture_sources.py`; hardware session report.
+
