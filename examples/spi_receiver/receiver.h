@@ -32,6 +32,9 @@ rtostwin_status_t rtostwin_spi_receiver_init(rtostwin_spi_receiver_t *peer);
 bool rtostwin_spi_receiver_ready(const rtostwin_spi_receiver_t *peer);
 rtostwin_status_t rtostwin_spi_receiver_begin(rtostwin_spi_receiver_t *peer);
 void rtostwin_spi_receiver_byte(rtostwin_spi_receiver_t *peer, uint8_t byte);
+/* Mark the selected transaction invalid after a peripheral overrun or other
+ * receive error. The caller still ends it at the observed CS rising edge. */
+void rtostwin_spi_receiver_invalidate(rtostwin_spi_receiver_t *peer);
 rtostwin_status_t rtostwin_spi_receiver_end(rtostwin_spi_receiver_t *peer);
 /* Peek owns the whole immutable raw frame. Complete only when every exporter
  * has stopped reading. Failure retains it for retry and increments a counter. */

@@ -54,6 +54,11 @@ int main(void)
     assert(rtostwin_spi_receiver_begin(&peer) == RTOSTWIN_STATUS_OK);
     rtostwin_spi_receiver_byte(&peer, 0xffu); rtostwin_spi_receiver_byte(&peer, 0xffu);
     assert(rtostwin_spi_receiver_end(&peer) == RTOSTWIN_STATUS_INVALID);
+    assert(rtostwin_spi_receiver_begin(&peer) == RTOSTWIN_STATUS_OK);
+    rtostwin_spi_receiver_invalidate(&peer);
+    feed(sizeof(wire));
+    assert(rtostwin_spi_receiver_end(&peer) == RTOSTWIN_STATUS_INVALID);
+    assert(!peer.accept && peer.rejected > 0u);
     accept(); accept();
     assert(!rtostwin_spi_receiver_ready(&peer) && peer.accepted == 2u && peer.count == 2u);
     assert(rtostwin_spi_receiver_begin(&peer) == RTOSTWIN_STATUS_BUSY);

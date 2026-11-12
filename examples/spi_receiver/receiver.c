@@ -50,6 +50,11 @@ void rtostwin_spi_receiver_byte(rtostwin_spi_receiver_t *peer, uint8_t byte)
     } else peer->invalid = true;
 }
 
+void rtostwin_spi_receiver_invalidate(rtostwin_spi_receiver_t *peer)
+{
+    if (peer != NULL && peer->selected) peer->invalid = true;
+}
+
 rtostwin_status_t rtostwin_spi_receiver_end(rtostwin_spi_receiver_t *peer)
 {
     bool valid;
