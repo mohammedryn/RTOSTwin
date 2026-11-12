@@ -26,7 +26,11 @@ SHA-256 `e2f3763a6efa917c6a5efb2adcbcbd53f6bd718fffe8b6a329d56f9b7bb`.
    independent direct pySerial experiment setting the same timeout on every read
    recorded 220 discontinuities in 462,414 bytes. Avoiding redundant settings
    reduced a CLI raw capture to two discontinuities in 466,750 bytes, both near
-   its end. A timeout adjustment near the deadline remains an open issue.
+   its end. A further change polls already-buffered bytes near a shorter deadline
+   without reconfiguring the port. A repeated hardware byte-counter run captured
+   466,530 consecutive bytes with zero discontinuities. An earlier run immediately
+   after changing firmware/baud began with 17 nonconsecutive stale bytes before a
+   continuous sequence; open/baud-change boundaries remain worth further study.
 
 ## Captures
 
@@ -36,17 +40,24 @@ The selected evidence is also retained in the local ignored archive
 `.cleanup-preservation-2026-11-13/f401-hardware-evidence-20261113.zip`, SHA-256
 `8c32bfcdee7f4ef4a23db592bd165994bc6340d899ca837a97544311cb2e7334`;
 its ZIP CRC check passed for 254 files. The build directory may be cleaned by
-normal build cleanup. A fresh debugger session can
+normal build cleanup. A supplementary local archive,
+`.cleanup-preservation-2026-11-13/f401-hardware-supplement-20261113.zip`, contains
+the deadline captures, optimized firmware and measurements; SHA-256
+`3ce81b359323db17af4cf229dd5bb1dd80010d9fd32b5218041d6bedf4d3b3bd`, ZIP CRC
+check passed for 22 files. A fresh debugger session can
 perturb the device; the reported capture data was collected without one attached.
 
 | Case | Configuration | Duration | Observed result |
 |---|---|---:|---|
 | FreeRTOS reference after fixes | 921600 baud, nominal 1 ms application delay | 15 s | 15,156 decoded events; no CRC/envelope diagnostics, sequence discontinuities or device LOSS reports |
 | FreeRTOS reference after fixes | Same | 60 s | 60,752 decoded events; one envelope diagnostic near capture start and one frame-sequence discontinuity; no record-sequence discontinuities or device LOSS reports |
+| FreeRTOS reference after deadline fix | Same | 60 s | 60,734 decoded events; no observed CRC/envelope diagnostics, sequence discontinuities or device LOSS reports |
 | Bare-metal measurement example | 460800 baud, nominal 5 ms loop | 15 s | 3,038 decoded events; no CRC/envelope diagnostics, sequence discontinuities or device LOSS reports |
 
 The 60-second raw SHA-256 is
 `925798d663edafb991d761d4fdc8047ffd5744e85051280a055f65f85335e29e`.
+The repeat after the deadline fix is
+`91787583d7883c64fe9e7fafce53ebb5005d4d5aff12e1d1c552dc21a9245771`.
 An incomplete first frame can occur when joining an already-running stream; the
 observed initial envelope diagnostic must not be silently removed or counted as a
 clean release gate. There was no independent event generator or independent

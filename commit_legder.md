@@ -3245,3 +3245,13 @@ Commit: `0edb037`
 
 **References:** `host/cli/src/rtostwin_cli/capture_sources.py`; `tests/integration/test_capture_sources.py`; hardware session report.
 
+## 235. fix(cli): preserve serial bytes near capture deadlines
+
+Commit: `25f1eaf`
+
+**Intent and changes:** Avoid changing an open serial port's timeout at the end of a capture. For a shorter remaining deadline, poll the already-buffered byte count and read no more than that count, sleeping briefly while idle.
+
+**Rationale and validation:** The earlier fix stopped redundant timeout changes, but a raw counter run still showed two jumps near the deadline. A new regression demonstrated the port reconfiguration and passes after the fix. The repeated F401/ST-Link byte-counter capture delivered 466,530 consecutive bytes with zero discontinuities. A subsequent 60-second FreeRTOS capture decoded 60,734 events with no observed diagnostics or sequence gaps. One earlier run immediately after a firmware/baud change began with stale bytes; this is not claimed solved.
+
+**References:** `tests/integration/test_capture_sources.py`; `docs/reports/f401-hardware-session-2026-11-13.md`; preserved raw captures.
+

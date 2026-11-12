@@ -7,8 +7,9 @@ Updated 2026-11-12. P0 cleanup passed before SDK work began. Focused local imple
 Hardware update 2026-11-13: F401 UART FreeRTOS and a bare-metal measurement
 example were flashed and captured via the CLI after correcting three startup
 issues and a serial timeout regression. Short captures decoded events without
-diagnostics; a 60-second run had one envelope diagnostic near capture start and
-one frame-sequence discontinuity. Optimized paired on-board section measurements
+diagnostics; an initial 60-second run had one envelope diagnostic near capture
+start and one frame-sequence discontinuity; a repeat after the deadline fix had
+no observed diagnostics or sequence discontinuities. Optimized paired section measurements
 and image sizes are recorded in [the F401 hardware report](f401-hardware-session-2026-11-13.md).
 They do not yet satisfy the full hardware, CPU, stack or performance release gates.
 
