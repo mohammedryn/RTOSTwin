@@ -185,6 +185,16 @@ target_include_directories(rtostwin_v2_protocol PRIVATE ${PROJECT_SOURCE_DIR}/sd
 target_compile_options(rtostwin_v2_protocol PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_v2_protocol COMMAND rtostwin_v2_protocol)
 
+add_library(rtostwin_measured_framer OBJECT ${PROJECT_SOURCE_DIR}/sdk/src/protocol/v2_framer.c)
+target_include_directories(rtostwin_measured_framer PRIVATE ${PROJECT_SOURCE_DIR}/sdk/include ${PROJECT_SOURCE_DIR}/sdk/src)
+target_compile_definitions(rtostwin_measured_framer PRIVATE memmove=rtostwin_test_memmove)
+target_compile_options(rtostwin_measured_framer PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_executable(rtostwin_v2_in_place test_v2_in_place.c $<TARGET_OBJECTS:rtostwin_measured_framer>)
+target_link_libraries(rtostwin_v2_in_place PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_v2_in_place PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
+target_compile_options(rtostwin_v2_in_place PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_v2_in_place COMMAND rtostwin_v2_in_place)
+
 add_executable(rtostwin_record_epochs test_record_epochs.c fakes/fake_port.c)
 target_link_libraries(rtostwin_record_epochs PRIVATE RTOSTwin::rtostwin)
 target_include_directories(rtostwin_record_epochs PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)

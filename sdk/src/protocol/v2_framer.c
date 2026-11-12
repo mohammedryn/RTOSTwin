@@ -24,8 +24,9 @@ uint16_t rtostwin_v2_frame(uint8_t *out, size_t capacity, uint8_t type,
         payload_bytes>65535u-26u || payload_bytes>capacity-26u ||
         (payload_bytes!=0u && payload==NULL)) return 0u;
     total=payload_bytes+26u;
-    /* memmove permits an already-built payload at out+24; no second buffer. */
-    if (payload_bytes!=0u) memmove(out+24u,payload,payload_bytes);
+    /* The SDK builds payloads in their final DMA slot. Avoid copying those
+     * bytes onto themselves; retain memmove for every other overlap. */
+    if (payload_bytes!=0u && payload!=out+24u) memmove(out+24u,payload,payload_bytes);
     out[0]=0xaau; out[1]=0x56u; out[2]=2u; out[3]=type; out[4]=0u; out[5]=24u;
     rtostwin_v2_put16(out+6u,(uint16_t)payload_bytes);
     rtostwin_v2_put32(out+8u,session); rtostwin_v2_put32(out+12u,sequence);
