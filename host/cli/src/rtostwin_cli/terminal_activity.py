@@ -3,6 +3,7 @@ import os
 import shutil
 import threading
 import time
+from .terminal_mascot import ACCENT_RGB
 
 
 class Activity:
@@ -52,7 +53,7 @@ class Activity:
                     text = f'{self.frames[frame % len(self.frames)]} {self.label}… ({int(elapsed)}s)'
                     text = text[:width]
                     if self.color:
-                        text = '\x1b[38;2;215;119;87m' + text + '\x1b[0m'
+                        text = '\x1b[38;2;' + ACCENT_RGB + 'm' + text + '\x1b[0m'
                     try:
                         self.output.write('\r\x1b[2K\x1b[?25l' + text)
                         self.output.flush()

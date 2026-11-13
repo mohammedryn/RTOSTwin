@@ -13,11 +13,17 @@ python -m pip install -e ".[terminal,capture]"
 rtostwin
 ```
 
-The optional terminal extra provides a compact orange header, thin prompt rules,
-completion and session history. A rotating asterisk and elapsed time accompany
+The optional terminal extra provides a light-green segmented-ring logo, thin
+prompt rules, completion and session history. Hovering over the live logo turns
+its rings and nudges its centre toward the pointer; each reaction settles again.
+This needs a terminal that reports mouse movement, such as Windows Terminal.
+Use Shift while selecting terminal text, or set `RTOSTWIN_NO_MOUSE=1` to retain
+native selection and disable logo mouse capture. A rotating asterisk and elapsed time accompany
 active scans, integration, builds, captures and reports. Motion pauses for input
 and stops on completion or cancellation; use `RTOSTWIN_NO_ANIMATION=1` to disable
-it. Plain, redirected and NO_COLOR output stays static. The workspace preserves
+it. Plain, redirected and NO_COLOR output stays static. The live header redraws
+inside the prompt and is removed on acceptance, keeping banners out of command
+history. The workspace preserves
 the terminal background and scrollback. The CLI also works without the extra.
 With redirected input, bare `rtostwin`
 prints help. `rtostwin shell --project PATH` explicitly opens the workspace.

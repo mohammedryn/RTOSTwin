@@ -62,22 +62,23 @@ def _fit(text, width, *, ascii_only=False):
     return result + suffix + ' ' * max(0, width - _cells(result + suffix))
 
 
-def render_welcome(project: Path | None = None, width=88, plain=False, *, color=False) -> str:
+def render_welcome(project: Path | None = None, width=88, plain=False, *, color=False, mascot=None) -> str:
     """Compact reference-style header; preserve the user's terminal background."""
     from .config import SDK_VERSION
+    from .terminal_mascot import OrbitMascot, ACCENT
     width = max(4, int(width))
     directory = str(project if project is not None else Path.cwd())
-    mascot = ('  [###]  ', ' [#####] ', '  /   \\  ') if plain else (' ▐▛███▜▌ ', '▝▜█████▛▘', '  ▘▘ ▝▝  ')
-    details = (f'RTOSTwin  v{SDK_VERSION}', 'Embedded runtime diagnostics', directory)
+    mascot = mascot or OrbitMascot(motion=False).frame(plain=plain)
+    labels = (f'RTOSTwin  v{SDK_VERSION}', 'Embedded runtime diagnostics', directory)
+    details = ('',) + labels + ('', '')
+    if width < 40:
+        return '\n'.join(_fit(detail, width, ascii_only=plain).rstrip() for detail in labels)
     rows = []
     for icon, detail in zip(mascot, details):
-        if width < 32:
-            rows.append(_fit(detail, width, ascii_only=plain).rstrip())
-            continue
-        left = _fit(icon, 11, ascii_only=plain)
-        right = _fit(detail, width - 13, ascii_only=plain).rstrip()
+        left = _fit(icon, 14, ascii_only=plain)
+        right = _fit(detail, width - 16, ascii_only=plain).rstrip()
         if color and not plain and 'NO_COLOR' not in os.environ:
-            shade = 'bold #d6d6d0' if detail == details[0] else '#808080'
+            shade = 'bold #d6d6d0' if detail == labels[0] else '#808080'
             try:
                 from rich.console import Console
                 from rich.text import Text
@@ -86,8 +87,8 @@ def render_welcome(project: Path | None = None, width=88, plain=False, *, color=
             else:
                 out = io.StringIO()
                 line = Text('  ')
-                line.append(left, '#d77757')
-                if detail == details[0]:
+                line.append(left, ACCENT)
+                if detail == labels[0]:
                     name, version = right.split('  ', 1)
                     line.append(name + ' ', shade)
                     line.append(version, '#808080')
@@ -380,7 +381,7 @@ def make_completer():
     return CommandCompleter()
 
 
-def _enhanced_prompt(workspace):
+def _enhanced_prompt(workspace, *, welcome=False):
     """Return an optional editing prompt; history lives only in this session."""
     try:
         from prompt_toolkit import PromptSession
@@ -389,6 +390,12 @@ def _enhanced_prompt(workspace):
         from prompt_toolkit.output import ColorDepth
         from prompt_toolkit.output.defaults import create_output
         from prompt_toolkit.styles import Style
+        from prompt_toolkit.formatted_text import ANSI, to_formatted_text
+        from prompt_toolkit.mouse_events import MouseEventType
+        from prompt_toolkit.application import get_app
+        from prompt_toolkit.layout import HSplit, Window, ConditionalContainer
+        from prompt_toolkit.layout.controls import FormattedTextControl
+        from prompt_toolkit.filters import Condition
     except ImportError:
         return None
 
@@ -400,24 +407,97 @@ def _enhanced_prompt(workspace):
               'completion-menu.completion.current': 'bg:#444444 #ffffff'}
     if not workspace.color:
         styles = {'bottom-toolbar':'noreverse', 'bottom-toolbar.text':'noreverse'}
+    from .terminal_mascot import OrbitMascot
+    motion = bool(welcome and not workspace.plain and 'NO_COLOR' not in os.environ
+                  and os.environ.get('RTOSTWIN_NO_ANIMATION') != '1'
+                  and os.environ.get('RTOSTWIN_NO_MOUSE') != '1'
+                  and os.environ.get('TERM') != 'dumb')
+    mascot = OrbitMascot(motion=motion)
     session = PromptSession(history=InMemoryHistory(), completer=make_completer(),
                             complete_while_typing=False, style=Style.from_dict(styles),
                             show_frame=False, reserve_space_for_menu=3,
+                            mouse_support=motion,
                             color_depth=ColorDepth.TRUE_COLOR if workspace.color else ColorDepth.DEPTH_1_BIT,
                             output=create_output(stdout=workspace.output))
     # Keep the edit row tight even when the renderer has spare viewport space.
     # The existing height callback can still grow it while completion is open.
     session.app.layout.current_window.dont_extend_height = Always()
-    def read(_prompt):
+    first = True
+    animation = None
+
+    async def animate(app):
+        import asyncio
+        while mascot.moving:
+            app.invalidate()
+            await asyncio.sleep(.1)
+        app.invalidate()
+
+    def react(x, y):
+        nonlocal animation
+        changed = mascot.point(x, y)
+        if changed:
+            app = get_app()
+            app.invalidate()
+            if mascot.moving and (animation is None or animation.done()):
+                animation = app.create_background_task(animate(app))
+
+    def mouse(event):
+        if event.event_type != MouseEventType.MOUSE_MOVE:
+            return NotImplemented
+        width = shutil.get_terminal_size((88, 24)).columns - 1
+        react(event.position.x - 2 if width >= 40 else -1, event.position.y - 1)
+        return None
+
+    def header():
         width = max(4, shutil.get_terminal_size((88, 24)).columns - 1)
+        text = render_welcome(workspace.project, width=width,
+                              plain=workspace.plain, color=workspace.color,
+                              mascot=mascot.frame())
+        fragments = [('', '\n', mouse)]
+        fragments.extend((style, value, mouse) for style, value, *_ in to_formatted_text(ANSI(text)))
+        fragments.append(('', '\n', mouse))
+        if first:
+            rows = min(shutil.get_terminal_size((88, 24)).lines, 200)
+            padding = max(0, rows - len(text.splitlines()) - 6)
+            fragments.append(('', (' ' * width + '\n') * padding, mouse))
+        return fragments
+
+    # PromptSession's multiline prompt splitter discards fragment mouse
+    # callbacks. A real control retains them and gives correct local positions.
+    control = FormattedTextControl(header)
+    session.app.layout.container = HSplit([
+        ConditionalContainer(Window(control, dont_extend_height=True),
+                             filter=Condition(lambda: welcome and not session.app.is_done)),
+        session.app.layout.container])
+
+    for other in session.app.layout.find_all_controls():
+        if other is control:
+            continue
+        original = other.mouse_handler
+        def leave(event, original=original):
+            if event.event_type == MouseEventType.MOUSE_MOVE:
+                react(-1, -1)
+            return original(event)
+        other.mouse_handler = leave
+
+    def read(_prompt):
+        nonlocal first
         rule = '-' if workspace.plain else '─'
         prefix = '> ' if workspace.plain else '❯ '
-        message = [('class:rule', rule * width + '\n'), ('class:prompt', prefix)]
-        toolbar = lambda: [('class:rule', rule * width + '\n'),
-                           ('class:bottom-toolbar.text', _fit('  ' + workspace.footer(), width,
-                                                              ascii_only=workspace.plain))]
-        return session.prompt(message, bottom_toolbar=toolbar,
-                              placeholder=[('class:placeholder', 'Try /scan or /integrate' if workspace.project else 'Select a project with /project PATH')])
+        def message():
+            width = max(4, shutil.get_terminal_size((88, 24)).columns - 1)
+            return [('class:rule', rule * width + '\n'), ('class:prompt', prefix)]
+        def toolbar():
+            width = max(4, shutil.get_terminal_size((88, 24)).columns - 1)
+            return [('class:rule', rule * width + '\n'),
+                    ('class:bottom-toolbar.text', _fit('  ' + workspace.footer(), width,
+                                                     ascii_only=workspace.plain))]
+        try:
+            return session.prompt(message, bottom_toolbar=toolbar,
+                                  placeholder=[('class:placeholder', 'Try /scan or /integrate' if workspace.project else 'Select a project with /project PATH')])
+        finally:
+            first = False
+            mascot.reset()
     return read
 
 
@@ -431,7 +511,7 @@ def run_workspace(project: Path | None = None, *, input_fn=None, output=None) ->
         return 2
     encoding = getattr(output, 'encoding', None) or 'ascii'
     try:
-        '▐▛█✳❯'.encode(encoding)
+        '⠿✳❯'.encode(encoding)
         unicode_ok = True
     except (LookupError, UnicodeError):
         unicode_ok = False
@@ -440,13 +520,10 @@ def run_workspace(project: Path | None = None, *, input_fn=None, output=None) ->
     workspace = Workspace(project, output=output, color=color, plain=plain)
     size = shutil.get_terminal_size((88, 24))
     width = max(4, size.columns - 1) if tty else 88
-    # This is already safe, trusted, rendered text; preserve its optional color.
-    print('\n' + render_welcome(workspace.project, width=width, plain=plain, color=color), file=output)
-    if tty and not injected:
-        # Fill the initial open canvas once; subsequent commands use ordinary
-        # terminal scrollback. Never clear or switch the user's screen buffer.
-        print('\n' * max(0, min(size.lines, 200) - 10), end='', file=output)
-    reader = input_fn or (None if plain else _enhanced_prompt(workspace))
+    reader = input_fn or (None if plain else _enhanced_prompt(workspace, welcome=True))
+    if input_fn is not None or reader is None:
+        # No mouse-capable renderer: retain a static, printable header.
+        print('\n' + render_welcome(workspace.project, width=width, plain=plain, color=color), file=output)
     if reader is None:
         def reader(prompt):
             print(prompt, file=output, end='', flush=True)
