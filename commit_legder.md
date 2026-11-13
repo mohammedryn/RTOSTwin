@@ -3482,3 +3482,15 @@ Commit lookup: `git log --oneline --grep="feat(cli): integrate existing CMake fi
 **Validation:** Independent review fixes cover conditional edits, CMake comments, exact build HOME, malformed saved plans, startup order and ordinary Arm toolchains missing SDK metadata. Local planner/source/command/scheduler checks passed; actual external native app compiled, emitted/decoded 30 events with no diagnostics/gaps/LOSS and undid byte-exactly. Actual pinned FreeRTOS F401 built under both existing SDK and independent Arm toolchains. Final generated F401 1 kHz workload at explicit 2 Mbaud/64/512/16 decoded 48,460 events in 12 seconds with no diagnostics/gaps/LOSS and current metadata. Earlier overloaded captures remain; no denominator/workload changes. Rebuilt ELF matches the captured image. The normal reference was restored. Existing 491 Python +79 bridge, 61 CTest and 11 legacy checks passed; new tests remain ignored.
 
 **References:** `integration.py`, `source_edits.py`, `project_commands.py`, CLI/configuration wiring; local plans, source checks, ordinary-toolchain log and generated-freertos-scheduler-2m-budget16 capture; guided integration report. No push/publication.
+
+## 256. feat(cli): add an interactive terminal workspace
+
+Commit lookup: `git log --oneline --grep="feat(cli): add an interactive terminal workspace"`.
+
+**Intent and changes:** Open a framed local workspace on no-argument terminal launch or explicit shell command. Add slash commands, selected project context, optional command/path completion, in-memory history and coral/cyan styling. Route guided/manual integration through the same CLI services; preserve standalone configuration, plain/ASCII fallback and piped JSON commands. Pin optional terminal packages without mandatory dependencies.
+
+**Reference and limits:** Used the explicitly requested reverse-engineer-anything skill through its documented REA fallback on installed Claude Code 2.1.224. Shipped Bun inventory/extraction and bounded static cues supported reference choices; whole-module JS parsing exhausted its heap and returned partial evidence. No interactive Claude/plugin initialization or exact runtime-copy claim. Product code/branding are original; extracted reference bytes remain ignored/local. No model/login/network/shell escape or launch-time files.
+
+**Validation:** Eleven ignored terminal regressions, enhanced framed-prompt virtual input/history smoke, stdlib-only fallback and compilation passed. Existing CLI suite passed as part of the 491-test Python gate. Independent final review found the missing Arm metadata issue fixed in the preceding integration change; ordinary toolchain link and matching captured ELF verified. All tests remain local/untracked as requested.
+
+**References:** `terminal.py`, no-argument/shell routing in `cli.py`, `pyproject.toml` terminal extra; local REA evidence records and terminal checks; implementation report. No push/publication.

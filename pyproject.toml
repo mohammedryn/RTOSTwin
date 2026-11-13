@@ -11,6 +11,7 @@ dependencies = []
 
 [project.optional-dependencies]
 capture = ["pyserial==3.5"]
+terminal = ["prompt-toolkit==3.0.52", "rich==14.0.0"]
 
 [project.scripts]
 rtostwin = "rtostwin_cli.cli:main"

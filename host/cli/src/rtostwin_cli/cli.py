@@ -16,8 +16,14 @@ from .configure import (ConfigureError, ConfigureAnswers, collect_interactive_an
 
 
 def main(argv=None):
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv and sys.stdin.isatty() and sys.stdout.isatty():
+        from .terminal import run_workspace
+        return run_workspace()
     parser = argparse.ArgumentParser(prog='rtostwin', description='Configure, build, capture and analyze RTOSTwin projects.')
     commands = parser.add_subparsers(dest='command', required=True)
+    workspace = commands.add_parser('shell', help='Open the interactive terminal workspace')
+    workspace.add_argument('--project', type=Path, help='Application directory for this session')
     from .project_commands import add_project_commands
     add_project_commands(commands)
     for name in ('validate', 'doctor', 'build', 'generate'):
@@ -61,7 +67,13 @@ def main(argv=None):
         analysis.add_argument('--max-sessions', type=int, default=32)
         analysis.add_argument('--max-panics', type=int, default=64)
         analysis.add_argument('--max-frame-bytes', type=int, default=512)
+    if not argv:
+        parser.print_help()
+        return 0
     args = parser.parse_args(argv)
+    if args.command == 'shell':
+        from .terminal import run_workspace
+        return run_workspace(args.project)
     if args.command in ('scan','integrate'):
         from .project_commands import run_project_command
         return run_project_command(args)
