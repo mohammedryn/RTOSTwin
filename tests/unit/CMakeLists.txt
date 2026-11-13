@@ -179,11 +179,16 @@ target_include_directories(rtostwin_preemption PRIVATE ${PROJECT_SOURCE_DIR}/sdk
 target_compile_options(rtostwin_preemption PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_preemption COMMAND rtostwin_preemption)
 
+math(EXPR RTOSTWIN_TEST_APPLICATION_CATEGORY "${RTOSTWIN_COMPILED_CATEGORIES} & 1")
+# This fixture requires two records per frame, one BUILD chunk and queued old
+# records after consuming two; other configurations keep the general tests.
+if(RTOSTWIN_TEST_APPLICATION_CATEGORY AND RTOSTWIN_FRAME_BYTES EQUAL 128 AND RTOSTWIN_RECORD_CAPACITY GREATER 2)
 add_executable(rtostwin_metadata_steady test_metadata_steady.c fakes/fake_port.c)
 target_link_libraries(rtostwin_metadata_steady PRIVATE RTOSTwin::rtostwin)
 target_include_directories(rtostwin_metadata_steady PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
 target_compile_options(rtostwin_metadata_steady PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_metadata_steady COMMAND rtostwin_metadata_steady)
+endif()
 
 add_executable(rtostwin_v2_protocol test_v2_protocol.c)
 target_link_libraries(rtostwin_v2_protocol PRIVATE RTOSTwin::rtostwin)

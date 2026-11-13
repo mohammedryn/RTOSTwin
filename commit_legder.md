@@ -3399,7 +3399,7 @@ Commit: `8d7339f`.
 
 ## 249. perf(protocol): fold four CRC bytes per loop
 
-Commit lookup: `git log --oneline --grep="perf(protocol): fold four CRC bytes per loop"`.
+Commit: `85e88d7`.
 
 **Intent and changes:** Amortize loop branches over four algebraic CCITT byte updates, retaining a zero-to-three-byte tail, byte-only source access and no lookup table or static RAM.
 
@@ -3408,4 +3408,16 @@ Commit lookup: `git log --oneline --grep="perf(protocol): fold four CRC bytes pe
 **Validation:** Independent bitwise reference checks retain all 65,536 two-byte inputs and lengths 0–257 and add 327,680 unaligned block/tail cases over all two-byte state prefixes, input immutability and NULL/zero length. Frozen wire, in-place/overlap, all 61 native and eight protocol/health/flight checks pass. Same nominal 1 ms section sums changed 2.92218%→2.82706% FreeRTOS and 2.67336%→2.57944% bare metal, with no record-call errors. Actual Arm disassembly confirms the loop and stack trade-off; Graphify refreshed. Final physical resource/capture checks remain separate.
 
 **References:** `sdk/src/protocol/v2_framer.c`; `tests/unit/test_v2_protocol.c`; local CRC microbenchmark source, exact ELFs/maps, `profile-results-crc-isolated.json`, `profile-results-crc-unroll.json`, `profile-results-crc-production-four.json` and `profile-results-crc-four.json`; continuation report. The experimental runner's CRC percentage field is meaningless and excluded from all utilization claims.
+
+## 250. test(protocol): respect steady-state fixture configuration
+
+Commit lookup: `git log --oneline --grep="test(protocol): respect steady-state fixture configuration"`.
+
+**Intent and changes:** Derive the expected LOSS sequence from the configured record capacity. Register the two-event steady-state fixture only when application records, 128-byte frames and more than two ring slots satisfy its scenario; other configurations retain the general tests.
+
+**Review finding and decision:** Independent review found no production correctness defect, but identified the hard-coded 16-slot sequence expectation. Treat the false failure on valid trace configurations as an important test regression and fix it in this verification pass. This changes test applicability, not SDK feature availability or a resource/CPU gate. Physical timing/accounting/capture acceptance was outside the review and remains independently reported.
+
+**Validation:** Actual trace capacity32/frame128 failed at expected sequence18 (actual34) before the correction, then passed. Minimal host-debug passes61/61. Trace frame54 compiles/runs the real protocol regression and explicitly excludes the two-event fixture. Full Python passed570/9skipped at the final production-source checkpoint; all legacy11 and bridge79 checks passed. No empty CTest execution is counted as a pass.
+
+**References:** independent review of a8667bf..85e88d7; `tests/unit/test_metadata_steady.c`; `tests/unit/CMakeLists.txt`; local trace32 red/green and trace54 build/test logs under `build/hardware-session-20261113-next/`.
 

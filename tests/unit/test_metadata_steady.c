@@ -68,7 +68,7 @@ int main(void)
         assert(rtostwin_record(0x8001u,i,0u)==RTOSTWIN_STATUS_OK);
     assert(rtostwin_record(0x8001u,0u,0u)==RTOSTWIN_STATUS_FULL);
     send_frame(2u,5u,0u);
-    assert(get32(fake_tx_data+28u)==1u && get32(fake_tx_data+44u)==18u);
+    assert(get32(fake_tx_data+28u)==1u && get32(fake_tx_data+44u)==RTOSTWIN_RECORD_CAPACITY+2u);
     /* More loss is sampled but must not starve events or corrupt their head. */
     assert(rtostwin_record(0x8001u,0u,0u)==RTOSTWIN_STATUS_FULL);
     send_frame(2u,3u,2u);
