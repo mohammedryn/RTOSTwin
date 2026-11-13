@@ -3458,3 +3458,15 @@ Commit lookup: `git log --oneline --grep="feat(cli): discover selected embedded 
 **Validation:** Fifteen ignored local discovery cases passed, including real Windows junction rejection, source/env selection, conflicts, limits, inactive RTOS headers and external build metadata. Existing full Python 491/9 skipped, bridge 79, native CTest 61 and legacy 11 passed at the integrated source checkpoint. New regression scripts remain under ignored `build/guided-integration-20261114/`, per user instruction; existing tracked tests unchanged.
 
 **References:** `host/cli/src/rtostwin_cli/discovery.py`; local `discovery_checks.py` and final-scan JSON; guided integration design/plan. No push/publication.
+
+## 254. feat(cli): apply reversible application integration transactions
+
+Commit lookup: `git log --oneline --grep="feat(cli): apply reversible application integration transactions"`.
+
+**Intent and changes:** Add exact plan previews, SHA-256-bound originals/outputs, verified backups, exclusive cooperating lock and journal stages, idempotent apply, status and byte-exact undo. Refuse stale plans, aliases, junctions/hardlinks, malformed/tampered state, modified-file undo and interrupted replay. Snapshot caller plans before parsing; publish new files with atomic create-if-absent.
+
+**Rationale and trade-offs:** A bounded transaction can undo its own changes without deleting personal work. Ordinary errors roll back only still-owned bytes. Existing-file replacements cannot compare-and-swap against arbitrary editors: writers must stay idle during apply/undo. Unsupported no-replace filesystems fail safely; no overwrite fallback is used.
+
+**Validation:** Twenty-four ignored transaction checks ran: 23 passed, one Windows symlink-privilege skip. Actual junction, hardlink and NTFS short-name alias tests passed, with injected I/O/rollback, caller-mutation, new-file collision and lock-race regressions. Existing native application apply/build/decode/undo restored exact source/CMake bytes. No new tests tracked.
+
+**References:** `host/cli/src/rtostwin_cli/integration_transaction.py`; local `transaction_checks.py` and final-transaction log. No push/publication.
