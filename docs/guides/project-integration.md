@@ -13,8 +13,13 @@ python -m pip install -e ".[terminal,capture]"
 rtostwin
 ```
 
-The optional terminal extra provides a framed workspace, completion and session
-history. The CLI also works without it. With redirected input, bare `rtostwin`
+The optional terminal extra provides a compact orange header, thin prompt rules,
+completion and session history. A rotating asterisk and elapsed time accompany
+active scans, integration, builds, captures and reports. Motion pauses for input
+and stops on completion or cancellation; use `RTOSTWIN_NO_ANIMATION=1` to disable
+it. Plain, redirected and NO_COLOR output stays static. The workspace preserves
+the terminal background and scrollback. The CLI also works without the extra.
+With redirected input, bare `rtostwin`
 prints help. `rtostwin shell --project PATH` explicitly opens the workspace.
 
 ```text

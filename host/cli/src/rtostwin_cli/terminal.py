@@ -3,7 +3,7 @@
 The presentation extras are optional. Importing this module performs no terminal
 initialization, project inspection, network access, or filesystem writes.
 """
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 import io
 import json
 import os
@@ -63,54 +63,41 @@ def _fit(text, width, *, ascii_only=False):
 
 
 def render_welcome(project: Path | None = None, width=88, plain=False, *, color=False) -> str:
-    """Return a bounded welcome panel; plain mode is ASCII without escapes."""
+    """Compact reference-style header; preserve the user's terminal background."""
+    from .config import SDK_VERSION
     width = max(4, int(width))
-    inner = width - 4
-    edge, horizontal = ('|', '-') if plain else ('│', '─')
-    top_left, top_right, bottom_left, bottom_right = ('+', '+', '+', '+') if plain else ('╭', '╮', '╰', '╯')
-    lines = [top_left + horizontal * (width - 2) + top_right]
-    roles = ['border']
-    def row(text='', role='body'):
-        lines.append(edge + ' ' + _fit(text, inner, ascii_only=plain) + ' ' + edge)
-        roles.append(role)
-    if width < 30:
-        row('RTOSTwin', 'brand')
-        if width >= 18:
-            row('/help to begin', 'muted')
-    else:
-        row('RTOSTwin  /  Embedded observability', 'brand')
-        row()
-        if width >= 66:
-            row('  ▰▰  ▰▰     Your firmware. Your evidence.' if not plain else
-                '  >>  >>     Your firmware. Your evidence.', 'accent')
-            row('  ▰▰  ▰▰     A local workspace for integration and telemetry' if not plain else
-                '  >>  >>     A local workspace for integration and telemetry', 'muted')
-            row()
-        row('Guided   /integrate   Discover settings; review exact changes', 'accent')
-        row('Manual   /manual      Choose hardware settings explicitly', 'accent')
-        row()
-        row('Start with /project PATH, then /scan.  /help for commands.', 'body')
-        row('Project  ' + (str(project) if project is not None else 'not selected'), 'muted')
-        row('Local tools  /  preview first  /  runtime unverified', 'muted')
-    lines.append(bottom_left + horizontal * (width - 2) + bottom_right)
-    roles.append('border')
-    if color and not plain and 'NO_COLOR' not in os.environ:
-        try:
-            from rich.console import Console
-            from rich.text import Text
-        except ImportError:
-            pass
-        else:
-            target = io.StringIO()
-            console = Console(file=target, width=width, force_terminal=True,
-                              color_system='truecolor', highlight=False)
-            styles = {'border': '#4b596b on #11151c', 'brand': 'bold #ff897a on #11151c',
-                      'accent': '#77d5df on #11151c', 'muted': '#9daaba on #11151c',
-                      'body': '#dce4ee on #11151c'}
-            for line, role in zip(lines, roles):
-                console.print(Text(line, style=styles[role]), soft_wrap=True)
-            return target.getvalue().rstrip('\n')
-    return '\n'.join(lines)
+    directory = str(project if project is not None else Path.cwd())
+    mascot = ('  [###]  ', ' [#####] ', '  /   \\  ') if plain else (' ▐▛███▜▌ ', '▝▜█████▛▘', '  ▘▘ ▝▝  ')
+    details = (f'RTOSTwin  v{SDK_VERSION}', 'Embedded runtime diagnostics', directory)
+    rows = []
+    for icon, detail in zip(mascot, details):
+        if width < 32:
+            rows.append(_fit(detail, width, ascii_only=plain).rstrip())
+            continue
+        left = _fit(icon, 11, ascii_only=plain)
+        right = _fit(detail, width - 13, ascii_only=plain).rstrip()
+        if color and not plain and 'NO_COLOR' not in os.environ:
+            shade = 'bold #d6d6d0' if detail == details[0] else '#808080'
+            try:
+                from rich.console import Console
+                from rich.text import Text
+            except ImportError:
+                pass
+            else:
+                out = io.StringIO()
+                line = Text('  ')
+                line.append(left, '#d77757')
+                if detail == details[0]:
+                    name, version = right.split('  ', 1)
+                    line.append(name + ' ', shade)
+                    line.append(version, '#808080')
+                else:
+                    line.append(right, shade)
+                Console(file=out, width=width, force_terminal=True, color_system='truecolor', highlight=False).print(line, soft_wrap=True)
+                rows.append(out.getvalue().rstrip('\n'))
+                continue
+        rows.append(('  ' + left + right).rstrip())
+    return '\n'.join(rows)
 
 
 def split_command(line):
@@ -192,11 +179,16 @@ def _printable(text, output):
 
 class _SafeOutput:
     """Backend prints never interpret terminal controls or Rich markup."""
-    def __init__(self, output):
+    def __init__(self, output, activity=None):
         self.output = output
+        self.activity = activity
 
     def write(self, text):
-        self.output.write(_printable(text, self.output))
+        value = _printable(text, self.output)
+        if self.activity:
+            self.activity.write(value)
+        else:
+            self.output.write(value)
         return len(text)
 
     def flush(self):
@@ -204,6 +196,26 @@ class _SafeOutput:
 
     def isatty(self):
         return False
+
+
+@contextmanager
+def _reading_with_activity(activity):
+    """Resume motion after builtin input without changing backend prompts."""
+    original = sys.stdin
+    class Input:
+        def __getattr__(self, name):
+            return getattr(original, name)
+
+        def readline(self, *args):
+            value = original.readline(*args)
+            if activity:
+                activity.resume()
+            return value
+    sys.stdin = Input()
+    try:
+        yield
+    finally:
+        sys.stdin = original
 
 
 class Workspace:
@@ -215,29 +227,28 @@ class Workspace:
         self.plain = plain
         self.last_status = 'ready'
         self.exiting = False
+        self._activity = None
 
     def say(self, text=''):
-        print(_printable(text, self.output), file=self.output)
+        value = _printable(text, self.output) + '\n'
+        if self._activity:
+            self._activity.write(value)
+        else:
+            self.output.write(value)
 
     def action(self, title):
-        self.say('\n' + ('> ' if self.plain else '◆ ') + title)
+        self.say('\n' + ('> ' if self.plain else '● ') + title)
 
     def footer(self):
         project = str(self.project) if self.project is not None else 'no project'
-        return safe_text(project, single_line=True) + '  |  ' + self.last_status + '  |  /help'
+        return safe_text(project, single_line=True) + ' · ' + self.last_status + ' · /help'
 
     def help(self):
         self.action('Commands')
         for name, summary in COMMANDS.items():
             self.say('  ' + name.ljust(13) + summary)
-        self.say('\n  /project "C:\\My Firmware"   /scan --environment release')
-        self.say('  /integrate previews. Add --apply to review and confirm changes.')
-        self.say('  /manual previews application integration with every setting chosen explicitly.')
-        self.say('  /configure --output PATH creates a standalone hardware configuration.')
-        self.say('  /build PATH [--target NAME] verifies an existing CMake build.')
-        self.say('  /capture --port PORT --output NEW_DIR   /report --input CAPTURE')
-        self.say('  Tab completes commands/paths; arrows recall session history.')
-        self.say('  Ctrl+C cancels a prompt; Ctrl+D exits. Build success is not runtime proof.')
+        self.say('\n  /integrate previews; --apply reviews and confirms the changes.')
+        self.say('  Tab completes · ↑↓ history · Ctrl+C cancel · Ctrl+D exit')
 
     def _build(self, args):
         if self.project is None:
@@ -257,6 +268,27 @@ class Workspace:
         return 0 if report['build_verified'] else 1
 
     def dispatch(self, line):
+        from .terminal_activity import Activity
+        labels = {'/scan':'Scanning project', '/integrate':'Preparing integration',
+                  '/manual':'Preparing integration', '/configure':'Configuring',
+                  '/status':'Checking integration', '/undo':'Restoring project',
+                  '/build':'Building firmware', '/capture':'Capturing stream',
+                  '/report':'Analyzing capture'}
+        try:
+            parts = split_command(line)
+        except ValueError:
+            return self._dispatch(line)
+        if not parts or parts[0] not in labels:
+            return self._dispatch(line)
+        with Activity(self.output, labels[parts[0]], enabled=not self.plain,
+                      color=self.color) as activity:
+            self._activity = activity
+            try:
+                return self._dispatch(line)
+            finally:
+                self._activity = None
+
+    def _dispatch(self, line):
         """Run one command. Invalid input is recoverable and never a traceback."""
         try:
             parts = split_command(line)
@@ -289,11 +321,12 @@ class Workspace:
                 argv = command_arguments(line, self.project)
                 self.action(COMMANDS[command])
                 from .cli import main
-                with redirect_stdout(_SafeOutput(self.output)), redirect_stderr(_SafeOutput(self.output)):
+                with redirect_stdout(_SafeOutput(self.output, self._activity)), redirect_stderr(_SafeOutput(self.output, self._activity)), _reading_with_activity(self._activity):
                     code = main(argv)
             code = int(code or 0)
             self.last_status = 'complete' if code == 0 else 'cancelled' if code == 130 else 'needs attention'
-            self.say('  ' + ('Done.' if code == 0 else 'Cancelled.' if code == 130 else 'Command needs attention.'))
+            if code:
+                self.say('  ' + ('Cancelled.' if code == 130 else 'Command needs attention.'))
             return code
         except SystemExit as error:
             code = error.code if isinstance(error.code, int) else 2
@@ -352,33 +385,39 @@ def _enhanced_prompt(workspace):
     try:
         from prompt_toolkit import PromptSession
         from prompt_toolkit.history import InMemoryHistory
+        from prompt_toolkit.filters import Always
         from prompt_toolkit.output import ColorDepth
         from prompt_toolkit.output.defaults import create_output
         from prompt_toolkit.styles import Style
     except ImportError:
         return None
 
-    styles = {'prompt': '#77d5df', 'frame': '#4b596b', 'frame.border': '#4b596b',
-              'bottom-toolbar': 'bg:#11151c #9daaba',
-              'completion-menu.completion': 'bg:#202a36 #dce4ee',
-              'completion-menu.completion.current': 'bg:#77d5df #11151c'}
+    styles = {'prompt': '#d6d6d0', 'rule': '#777777',
+              'bottom-toolbar': 'noreverse bg:default #808080',
+              'bottom-toolbar.text': 'noreverse bg:default #808080',
+              'placeholder': '#808080',
+              'completion-menu.completion': 'bg:#262626 #d6d6d0',
+              'completion-menu.completion.current': 'bg:#444444 #ffffff'}
     if not workspace.color:
-        styles = {}
+        styles = {'bottom-toolbar':'noreverse', 'bottom-toolbar.text':'noreverse'}
     session = PromptSession(history=InMemoryHistory(), completer=make_completer(),
                             complete_while_typing=False, style=Style.from_dict(styles),
-                            show_frame=not workspace.plain,
+                            show_frame=False, reserve_space_for_menu=3,
                             color_depth=ColorDepth.TRUE_COLOR if workspace.color else ColorDepth.DEPTH_1_BIT,
                             output=create_output(stdout=workspace.output))
+    # Keep the edit row tight even when the renderer has spare viewport space.
+    # The existing height callback can still grow it while completion is open.
+    session.app.layout.current_window.dont_extend_height = Always()
     def read(_prompt):
-        width = max(4, min(shutil.get_terminal_size((88, 24)).columns, 120))
+        width = max(4, shutil.get_terminal_size((88, 24)).columns - 1)
         rule = '-' if workspace.plain else '─'
         prefix = '> ' if workspace.plain else '❯ '
-        message = [('class:prompt', prefix)]
-        if workspace.plain:
-            message.insert(0, ('class:frame', rule * (width - 1) + '\n'))
-        return session.prompt(message,
-                              bottom_toolbar=lambda: _fit(workspace.footer(), width - 1,
-                                                          ascii_only=workspace.plain))
+        message = [('class:rule', rule * width + '\n'), ('class:prompt', prefix)]
+        toolbar = lambda: [('class:rule', rule * width + '\n'),
+                           ('class:bottom-toolbar.text', _fit('  ' + workspace.footer(), width,
+                                                              ascii_only=workspace.plain))]
+        return session.prompt(message, bottom_toolbar=toolbar,
+                              placeholder=[('class:placeholder', 'Try /scan or /integrate' if workspace.project else 'Select a project with /project PATH')])
     return read
 
 
@@ -392,16 +431,21 @@ def run_workspace(project: Path | None = None, *, input_fn=None, output=None) ->
         return 2
     encoding = getattr(output, 'encoding', None) or 'ascii'
     try:
-        '╭─❯'.encode(encoding)
+        '▐▛█✳❯'.encode(encoding)
         unicode_ok = True
     except (LookupError, UnicodeError):
         unicode_ok = False
     plain = injected or not unicode_ok or os.environ.get('TERM') == 'dumb'
     color = tty and not injected and not plain and 'NO_COLOR' not in os.environ
     workspace = Workspace(project, output=output, color=color, plain=plain)
-    width = max(4, min(shutil.get_terminal_size((88, 24)).columns, 120)) if tty else 88
+    size = shutil.get_terminal_size((88, 24))
+    width = max(4, size.columns - 1) if tty else 88
     # This is already safe, trusted, rendered text; preserve its optional color.
-    print(render_welcome(workspace.project, width=width, plain=plain, color=color), file=output)
+    print('\n' + render_welcome(workspace.project, width=width, plain=plain, color=color), file=output)
+    if tty and not injected:
+        # Fill the initial open canvas once; subsequent commands use ordinary
+        # terminal scrollback. Never clear or switch the user's screen buffer.
+        print('\n' * max(0, min(size.lines, 200) - 10), end='', file=output)
     reader = input_fn or (None if plain else _enhanced_prompt(workspace))
     if reader is None:
         def reader(prompt):
