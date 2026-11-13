@@ -1,19 +1,25 @@
 #include "v2.h"
 #include <string.h>
 
+/* One algebraic CCITT byte update. Unrolling four updates amortizes loop
+ * branches without a flash table, extra RAM or unaligned word accesses. */
+#define CRC16_BYTE() do { \
+    uint32_t byte = (uint32_t)(crc >> 8u) ^ *data++; \
+    byte ^= byte >> 4u; \
+    crc = (uint16_t)(((uint32_t)crc << 8u) ^ (byte << 12u) ^ \
+                     (byte << 5u) ^ byte); \
+} while (0)
+
 uint16_t rtostwin_v2_crc16(const uint8_t *data, size_t length)
 {
     uint16_t crc=0xffffu;
-    size_t i;
-    for (i=0u;i<length;i++) {
-        /* Fold eight CCITT polynomial steps algebraically, without a table. */
-        uint32_t byte = (uint32_t)(crc >> 8u) ^ data[i];
-        byte ^= byte >> 4u;
-        crc = (uint16_t)(((uint32_t)crc << 8u) ^ (byte << 12u) ^
-                         (byte << 5u) ^ byte);
+    for (;length>=4u;length-=4u) {
+        CRC16_BYTE(); CRC16_BYTE(); CRC16_BYTE(); CRC16_BYTE();
     }
+    for (;length!=0u;length--) { CRC16_BYTE(); }
     return crc;
 }
+#undef CRC16_BYTE
 
 uint16_t rtostwin_v2_frame(uint8_t *out, size_t capacity, uint8_t type,
                          uint32_t session, uint32_t sequence, uint64_t timestamp,

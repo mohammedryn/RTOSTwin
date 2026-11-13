@@ -3387,7 +3387,7 @@ Commit: `754df2d`.
 
 ## 248. perf(protocol): reuse the current epoch clock snapshot
 
-Commit lookup: `git log --oneline --grep="perf(protocol): reuse the current epoch clock snapshot"`.
+Commit: `8d7339f`.
 
 **Intent and changes:** Use the coherent clock snapshot already acquired by preparation when the selected event has that same epoch. Retain the locked historical lookup and announced-context eviction fallback for older queued epochs.
 
@@ -3396,4 +3396,16 @@ Commit lookup: `git log --oneline --grep="perf(protocol): reuse the current epoc
 **Validation:** The extended regression failed on the previous implementation at the redundant context-call assertion, then passed while also verifying an old queued epoch still advertises its historical frequency. All 61 native tests and eight focused protocol/health/flight integration tests passed; Graphify refreshed. Same-workload 1 ms section sums changed 2.95690%→2.92218% FreeRTOS and 2.70553%→2.67336% bare metal, with zero record-call errors. Total CPU, final stack/mask and broader hardware acceptance remain open.
 
 **References:** `sdk/src/core/clock.c` epoch/history rules; `sdk/src/protocol/metadata.c`; `tests/unit/test_metadata_steady.c`; local `profile-results-steady-head.json`, `profile-results-current-context.json` and corresponding exact ELFs/maps; continuation measurement report.
+
+## 249. perf(protocol): fold four CRC bytes per loop
+
+Commit lookup: `git log --oneline --grep="perf(protocol): fold four CRC bytes per loop"`.
+
+**Intent and changes:** Amortize loop branches over four algebraic CCITT byte updates, retaining a zero-to-three-byte tail, byte-only source access and no lookup table or static RAM.
+
+**Engineering rationale and trade-offs:** Physical microbenchmarks rejected both read-only nibble/byte tables as slower on this F401. Two-byte unrolling helped less than four-byte unrolling. The 74-byte retained CRC failed a 900-cycle experimental budget at approximately 993 cycles; the new production function passes at approximately 828 cycles. Actual profiling images add 132 flash bytes, no data/BSS and an additional eight saved-register stack bytes in the CRC function. This explicit flash/stack trade-off buys a modest CPU reduction; it is not a universal MCU recommendation or a certified total-CPU result.
+
+**Validation:** Independent bitwise reference checks retain all 65,536 two-byte inputs and lengths 0–257 and add 327,680 unaligned block/tail cases over all two-byte state prefixes, input immutability and NULL/zero length. Frozen wire, in-place/overlap, all 61 native and eight protocol/health/flight checks pass. Same nominal 1 ms section sums changed 2.92218%→2.82706% FreeRTOS and 2.67336%→2.57944% bare metal, with no record-call errors. Actual Arm disassembly confirms the loop and stack trade-off; Graphify refreshed. Final physical resource/capture checks remain separate.
+
+**References:** `sdk/src/protocol/v2_framer.c`; `tests/unit/test_v2_protocol.c`; local CRC microbenchmark source, exact ELFs/maps, `profile-results-crc-isolated.json`, `profile-results-crc-unroll.json`, `profile-results-crc-production-four.json` and `profile-results-crc-four.json`; continuation report. The experimental runner's CRC percentage field is meaningless and excluded from all utilization claims.
 

@@ -28,6 +28,21 @@ static void check_crc_inputs(void)
     for (unsigned i = 0; i < sizeof(data); ++i) data[i] = (uint8_t)(i * 73u + 19u);
     for (size_t length = 0; length <= sizeof(data); ++length)
         assert(rtostwin_v2_crc16(data, length) == reference_crc(data, length));
+    /* Exercise every two-byte state prefix through a full block and each tail,
+     * at an unaligned address. No input byte may be modified. */
+    {
+        uint8_t guarded[10]={0x5au,0u,0u,0x91u,0xe7u,0x32u,0x6du,0xc4u,0x18u,0xa5u};
+        uint8_t original[10];
+        for(unsigned value=0u;value<65536u;value++) {
+            guarded[1]=(uint8_t)value; guarded[2]=(uint8_t)(value>>8u);
+            memcpy(original,guarded,sizeof(original));
+            for(size_t length=4u;length<=8u;length++)
+                assert(rtostwin_v2_crc16(guarded+1u,length)==reference_crc(guarded+1u,length));
+            assert(memcmp(original,guarded,sizeof(original))==0);
+        }
+        assert(guarded[0]==0x5au && guarded[3]==0x91u && guarded[8]==0x18u && guarded[9]==0xa5u);
+    }
+    assert(rtostwin_v2_crc16(NULL,0u)==0xffffu);
 }
 
 static unsigned nibble(char c)
