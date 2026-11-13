@@ -7,12 +7,13 @@ ACCENT_RGB = '166;227;161'
 _ARCS = (((0, 90), (125, 210), (235, 335)),
          ((25, 110), (170, 285), (325, 360)),
          ((10, 105), (155, 320)))
-_DOTS = ((0, 3), (1, 4), (2, 5), (6, 7))
+_BLOCKS = (' ', '▀', '▄', '█')
 
 
 class OrbitMascot:
     """Fixed-size ring raster with pointer lean and eased rotation on hover."""
-    width, height = 12, 6
+    width, height = 32, 16
+    min_columns = 56
 
     def __init__(self, *, motion=True):
         self.motion = motion
@@ -62,26 +63,35 @@ class OrbitMascot:
         now = time.monotonic() if now is None else now
         angle, lx, ly = self._pose(now) if self.motion else (0.0, 0.0, 0.0)
         lean = (lx, ly)
+        rings = []
+        for index, radius in enumerate((14.1, 9.8, 5.5)):
+            phase = angle * (1.0, -.8, 1.2)[index]
+            caps = [(radius * math.cos(math.radians(end + phase)),
+                     radius * math.sin(math.radians(end + phase)))
+                    for arc in _ARCS[index] for end in arc]
+            rings.append((radius, phase, _ARCS[index], caps))
         pixels = []
-        for y in range(24):
+        # A full-width half-block is a square pixel in a typical 1:2 terminal
+        # cell. Use a square raster rather than stretched quadrant samples.
+        for y in range(32):
             row = []
-            for x in range(24):
-                dx, dy = x - 11.5, y - 11.5
+            for x in range(32):
+                dx, dy = x - 15.5, y - 15.5
                 radius = math.hypot(dx, dy)
                 theta = math.degrees(math.atan2(dy, dx)) % 360
-                on = math.hypot(dx - lean[0], dy - lean[1]) <= 1.65
-                for index, ring in enumerate((10.8, 7.5, 4.3)):
-                    phase = angle * (1.0, -.8, 1.2)[index]
+                on = math.hypot(dx - lean[0], dy - lean[1]) <= 2.1
+                for ring, phase, arcs, caps in rings:
                     at = (theta - phase) % 360
-                    if abs(radius - ring) <= .72 and any(start <= at <= stop for start, stop in _ARCS[index]):
+                    if (abs(radius - ring) <= 1.15 and any(start <= at <= stop for start, stop in arcs)
+                            or any(math.hypot(dx - cx, dy - cy) <= 1.15 for cx, cy in caps)):
                         on = True
                 row.append(on)
             pixels.append(row)
         rows = []
-        for y in range(0, 24, 4):
+        for y in range(0, 32, 2):
             line = []
-            for x in range(0, 24, 2):
-                mask = sum(1 << _DOTS[dy][dx] for dy in range(4) for dx in range(2) if pixels[y + dy][x + dx])
-                line.append(chr(0x2800 + mask) if mask else ' ')
+            for x in range(32):
+                mask = int(pixels[y][x]) | (int(pixels[y + 1][x]) << 1)
+                line.append(_BLOCKS[mask])
             rows.append(''.join(line))
         return tuple(rows)

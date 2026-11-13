@@ -62,7 +62,7 @@ def _fit(text, width, *, ascii_only=False):
     return result + suffix + ' ' * max(0, width - _cells(result + suffix))
 
 
-def render_welcome(project: Path | None = None, width=88, plain=False, *, color=False, mascot=None) -> str:
+def render_welcome(project: Path | None = None, width=88, plain=False, *, color=False, mascot=None, max_logo_rows=None) -> str:
     """Compact reference-style header; preserve the user's terminal background."""
     from .config import SDK_VERSION
     from .terminal_mascot import OrbitMascot, ACCENT
@@ -70,13 +70,18 @@ def render_welcome(project: Path | None = None, width=88, plain=False, *, color=
     directory = str(project if project is not None else Path.cwd())
     mascot = mascot or OrbitMascot(motion=False).frame(plain=plain)
     labels = (f'RTOSTwin  v{SDK_VERSION}', 'Embedded runtime diagnostics', directory)
-    details = ('',) + labels + ('', '')
-    if width < 40:
+    icon_width = max(_cells(row) for row in mascot)
+    gap = icon_width + 2
+    details = [''] * len(mascot)
+    start = max(0, (len(mascot) - len(labels)) // 2)
+    details[start:start + len(labels)] = labels
+    if (width < (40 if plain else OrbitMascot.min_columns) or
+            max_logo_rows is not None and len(mascot) > max_logo_rows):
         return '\n'.join(_fit(detail, width, ascii_only=plain).rstrip() for detail in labels)
     rows = []
     for icon, detail in zip(mascot, details):
-        left = _fit(icon, 14, ascii_only=plain)
-        right = _fit(detail, width - 16, ascii_only=plain).rstrip()
+        left = _fit(icon, gap, ascii_only=plain)
+        right = _fit(detail, width - gap - 2, ascii_only=plain).rstrip()
         if color and not plain and 'NO_COLOR' not in os.environ:
             shade = 'bold #d6d6d0' if detail == labels[0] else '#808080'
             try:
@@ -445,14 +450,16 @@ def _enhanced_prompt(workspace, *, welcome=False):
         if event.event_type != MouseEventType.MOUSE_MOVE:
             return NotImplemented
         width = shutil.get_terminal_size((88, 24)).columns - 1
-        react(event.position.x - 2 if width >= 40 else -1, event.position.y - 1)
+        tall = shutil.get_terminal_size((88, 24)).lines >= mascot.height + 6
+        react(event.position.x - 2 if width >= OrbitMascot.min_columns and tall else -1, event.position.y - 1)
         return None
 
     def header():
         width = max(4, shutil.get_terminal_size((88, 24)).columns - 1)
         text = render_welcome(workspace.project, width=width,
                               plain=workspace.plain, color=workspace.color,
-                              mascot=mascot.frame())
+                              mascot=mascot.frame(),
+                              max_logo_rows=max(0, shutil.get_terminal_size((88, 24)).lines - 6))
         fragments = [('', '\n', mouse)]
         fragments.extend((style, value, mouse) for style, value, *_ in to_formatted_text(ANSI(text)))
         fragments.append(('', '\n', mouse))
@@ -511,7 +518,7 @@ def run_workspace(project: Path | None = None, *, input_fn=None, output=None) ->
         return 2
     encoding = getattr(output, 'encoding', None) or 'ascii'
     try:
-        '⠿✳❯'.encode(encoding)
+        '▀▄█✳❯'.encode(encoding)
         unicode_ok = True
     except (LookupError, UnicodeError):
         unicode_ok = False
