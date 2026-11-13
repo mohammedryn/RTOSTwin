@@ -277,7 +277,10 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
 #if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
     head_sequence = have_event ? workspace.event.sequence : 0u;
 #endif
-    if(have_event) rtostwin_clock_context(epoch,&context); else context=current;
+    /* The coherent current snapshot already describes this epoch. Older
+     * queued records still need the historical context (and eviction fallback). */
+    if(have_event && epoch!=current.epoch) rtostwin_clock_context(epoch,&context);
+    else context=current;
     /* An announced context remains usable even after the small clock cache
      * evicts it; its frequency does not change inside an epoch. */
     if(s_announced_valid && context.epoch==s_announced.epoch && context.frequency_hz==0u)

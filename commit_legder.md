@@ -3375,7 +3375,7 @@ Commit lookup: `git log --oneline --grep="docs: record SDK optimization measurem
 
 ## 247. perf(protocol): preserve the event workspace when loss is unchanged
 
-Commit lookup: `git log --oneline --grep="perf(protocol): preserve the event workspace when loss is unchanged"`.
+Commit: `754df2d`.
 
 **Intent and changes:** Avoid constructing an unchanged LOSS snapshot over the selected ring-head event, then rereading the same head. Compare the four cumulative loss counters under the existing lock and leave the workspace intact when unchanged. Keep the reread for changed-loss event delivery and every flight export frame.
 
@@ -3384,4 +3384,16 @@ Commit lookup: `git log --oneline --grep="perf(protocol): preserve the event wor
 **Validation:** The new performance regression failed before the change and passed after, covering ISR append after head selection, exact sequence/arguments and growing drops after LOSS without starving events. Host-debug CTest passed 61/61; ten focused protocol/storage/health/flight Python checks passed; repository and whitespace checks passed; Graphify refreshed. Fresh same-workload nominal 1 ms section sums changed 3.01675%→2.95690% FreeRTOS and 2.76669%→2.70553% bare metal with zero record-call errors. These are inclusive sections, not certified total CPU. Further physical capture/resource checks remain part of the final checkpoint.
 
 **References:** `sdk/src/protocol/metadata.c`, `sdk/src/recording/ring.c`, `sdk/src/core/lifecycle.c`; `tests/unit/test_metadata_steady.c`; `docs/reports/f401-sdk-performance-continuation-2026-11-13.md`; exact baseline/steady-head ELFs/maps and raw counters under local `build/hardware-session-20261113-next/`.
+
+## 248. perf(protocol): reuse the current epoch clock snapshot
+
+Commit lookup: `git log --oneline --grep="perf(protocol): reuse the current epoch clock snapshot"`.
+
+**Intent and changes:** Use the coherent clock snapshot already acquired by preparation when the selected event has that same epoch. Retain the locked historical lookup and announced-context eviction fallback for older queued epochs.
+
+**Engineering rationale and trade-offs:** Frequency/reason do not change within an epoch, so a second historical lookup copies the same context and repeats locking. This uses a local snapshot rather than a new mutable-state cache. No invalidation contract, public API, buffer, replay interval or masked batch is added. Measured profiling images grow another eight flash bytes with unchanged static RAM. Code placement affects unrelated measured sections too; section differences are not attributed entirely to the removed call.
+
+**Validation:** The extended regression failed on the previous implementation at the redundant context-call assertion, then passed while also verifying an old queued epoch still advertises its historical frequency. All 61 native tests and eight focused protocol/health/flight integration tests passed; Graphify refreshed. Same-workload 1 ms section sums changed 2.95690%→2.92218% FreeRTOS and 2.70553%→2.67336% bare metal, with zero record-call errors. Total CPU, final stack/mask and broader hardware acceptance remain open.
+
+**References:** `sdk/src/core/clock.c` epoch/history rules; `sdk/src/protocol/metadata.c`; `tests/unit/test_metadata_steady.c`; local `profile-results-steady-head.json`, `profile-results-current-context.json` and corresponding exact ELFs/maps; continuation measurement report.
 

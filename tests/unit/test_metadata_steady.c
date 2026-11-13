@@ -6,7 +6,7 @@
 #include "recording/ring.h"
 #include "fakes/fake_port.h"
 
-static unsigned peeks, sequences;
+static unsigned peeks, sequences, contexts;
 static bool append_after_peek;
 static rtostwin_status_t counted_peek(uint16_t offset, rtostwin_event_t *out, uint32_t *epoch)
 {
@@ -19,15 +19,21 @@ static rtostwin_status_t counted_peek(uint16_t offset, rtostwin_event_t *out, ui
     return result;
 }
 static bool counted_sequence(uint32_t *out);
+static void counted_context(uint32_t epoch, rtostwin_clock_info_t *out);
 /* Observe real ring reads without adding instrumentation to the SDK. */
 #define rtostwin_ring_peek_epoch counted_peek
 #define rtostwin_recorder_last_sequence counted_sequence
+#define rtostwin_clock_context counted_context
 #include "protocol/metadata.c"
 #undef rtostwin_ring_peek_epoch
 #undef rtostwin_recorder_last_sequence
+#undef rtostwin_clock_context
 extern bool rtostwin_recorder_last_sequence(uint32_t *out);
 static bool counted_sequence(uint32_t *out)
 { ++sequences; return rtostwin_recorder_last_sequence(out); }
+extern void rtostwin_clock_context(uint32_t epoch, rtostwin_clock_info_t *out);
+static void counted_context(uint32_t epoch, rtostwin_clock_info_t *out)
+{ ++contexts; rtostwin_clock_context(epoch,out); }
 
 static uint32_t get32(const uint8_t *p)
 { return p[0]|((uint32_t)p[1]<<8u)|((uint32_t)p[2]<<16u)|((uint32_t)p[3]<<24u); }
@@ -50,10 +56,11 @@ int main(void)
     send_frame(2u,1u,0u); send_frame(2u,2u,0u); send_frame(2u,2u,0u);
 
     assert(rtostwin_record(0x8001u,11u,44u)==RTOSTWIN_STATUS_OK);
-    peeks=sequences=0u; append_after_peek=true;
+    peeks=sequences=contexts=0u; append_after_peek=true;
     send_frame(2u,3u,2u);
     /* One copy for each record, including an ISR append after head selection. */
     assert(peeks==2u && sequences==0u);
+    assert(contexts==0u); /* Current epoch already has a coherent clock snapshot. */
     assert(get32(fake_tx_data+36u)==0u && get32(fake_tx_data+44u)==11u);
     assert(get32(fake_tx_data+60u)==1u && get32(fake_tx_data+68u)==22u);
 
@@ -68,5 +75,10 @@ int main(void)
     assert(get32(fake_tx_data+36u)==2u && get32(fake_tx_data+44u)==0u);
     assert(get32(fake_tx_data+60u)==3u && get32(fake_tx_data+68u)==1u);
     assert(rtostwin_ring_count()==RTOSTWIN_RECORD_CAPACITY-2u);
+    /* A queued old epoch still needs its historical frequency after a change. */
+    contexts=0u;
+    assert(rtostwin_clock_discontinuity(2000000u,2u)==RTOSTWIN_STATUS_OK);
+    send_frame(2u,1u,0u);
+    assert(contexts==1u && get32(fake_tx_data+32u)==1000000u);
     return 0;
 }
