@@ -1,5 +1,11 @@
 # SDK command-line tools
 
+For an existing firmware application, start with the
+[project integration guide](project-integration.md). `rtostwin` opens a local
+terminal workspace when attached to a terminal; `scan` and `integrate` provide
+guided or manual project integration. The standalone package workflow below
+remains available.
+
 Python 3.11+ is required. Package, file and stdin commands use the standard library.
 Serial capture uses the optional pinned [capture extra](capture.md). Provision
 the versions in `host/cli/tooling.lock.json` explicitly. An isolated installation

@@ -6,7 +6,16 @@ Runtime diagnostics for FreeRTOS firmware, with a C telemetry agent and an optio
 
 ## Current status
 
-The existing STM32F401RE implementation now lives in `sdk/compat/v1/`. The repository cleanup preserves its runtime behavior and frozen protocol v1. The portable SDK, recorder, hardware generator and new transports described in the [PRD](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md) are subsequent work, not features of this compatibility implementation.
+The portable SDK and host CLI are implemented on `feat/portable-sdk`; see the
+[current progress and hardware limits](docs/reports/portable-sdk-progress.md).
+The new [project integration workflow](docs/guides/project-integration.md)
+offers local scanning, reversible CMake integration and an interactive terminal
+workspace. PlatformIO scanning is available; automatic Teensy integration is
+still an open adapter/build-system task.
+
+The existing STM32F401RE compatibility implementation lives in `sdk/compat/v1/`.
+Its frozen protocol v1 and runtime behavior remain separate from the modern SDK
+described in the [PRD](docs/superpowers/specs/2026-11-08-portable-sdk-prd-design.md).
 
 Historical NUCLEO-F401RE captures and reports remain under [evidence](evidence/) and [reports](docs/reports/). They describe the builds and conditions recorded at the time; they do not establish the resource costs or correctness of a future portable SDK. See the [compatibility boundary and known issues](docs/architecture/compatibility-baseline.md).
 

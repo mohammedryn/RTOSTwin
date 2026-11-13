@@ -2,7 +2,16 @@
 
 > SDK execution was authorized after P0 approval on 2026-11-09. Work proceeds on `feat/portable-sdk` in focused local commits; see [commit_legder.md](../../commit_legder.md). The P0 sections below record the gate state before that authorization.
 
-Updated 2026-11-13. P0 cleanup passed before SDK work began. Focused local implementation commits continue on `feat/portable-sdk`; nothing has been pushed or published.
+Updated 2026-11-14. P0 cleanup passed before SDK work began. Focused local implementation commits continue on `feat/portable-sdk`; nothing has been pushed or published.
+
+New [guided project integration and terminal workspace](guided-integration-2026-11-14.md)
+adds bounded CMake/PlatformIO discovery, reversible CMake application/F401 and
+reviewed FreeRTOS scheduler integration, and guided/manual terminal workflows.
+A generated F401 scheduler application decoded 48,460 events over 12 seconds
+without diagnostics/gaps/device LOSS using explicitly disclosed 2 Mbaud and
+64-record/512-byte/16-record-budget settings. Earlier overloaded runs are retained.
+Automatic Teensy/PlatformIO integration remains unsupported. This host workflow
+does not complete the CPU/resource or broader-device release gates below.
 
 Latest continuation: [new F401 performance evidence](f401-sdk-performance-continuation-2026-11-13.md)
 records three further SDK optimizations and a reproduced baseline. Nominal 1 ms

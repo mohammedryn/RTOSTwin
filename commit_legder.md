@@ -3494,3 +3494,17 @@ Commit lookup: `git log --oneline --grep="feat(cli): add an interactive terminal
 **Validation:** Eleven ignored terminal regressions, enhanced framed-prompt virtual input/history smoke, stdlib-only fallback and compilation passed. Existing CLI suite passed as part of the 491-test Python gate. Independent final review found the missing Arm metadata issue fixed in the preceding integration change; ordinary toolchain link and matching captured ELF verified. All tests remain local/untracked as requested.
 
 **References:** `terminal.py`, no-argument/shell routing in `cli.py`, `pyproject.toml` terminal extra; local REA evidence records and terminal checks; implementation report. No push/publication.
+
+## 257. docs: document guided integration scope and verified evidence
+
+Commit lookup: `git log --oneline --grep="docs: document guided integration scope and verified evidence"`.
+
+**Intent and changes:** Add the project-integration user guide, implementation report and approved design/plan; link the new workflow from CLI documentation, current status and README. Describe both integration modes, actual automatic edits, callback/resource contracts, supported CMake/F401/FreeRTOS scope, overload tuning, plain/JSON behavior and exact undo. Keep automatic Teensy/PlatformIO and full MCU/health instrumentation limitations explicit. Correct README's obsolete statement that all portable SDK work is future.
+
+**Evidence and trade-offs:** Final generated F401 capture SHA-256 `089863c72c1791b0ff483a33c689fa7818c362b304626c6880c15fa211367148` decoded 48,460 events/6,208 frames in 12 seconds with no diagnostics/gaps/LOSS and current metadata. Capacity/service/baud changes are disclosed and are not a CPU optimization claim. Initial clock-gate failure and overloaded raw captures remain. One intermediate budget-four ELF/map/flash log was overwritten during local fixture reuse; its raw capture/report remain, and no exact binary provenance is invented. The normal reference ELF was restored. REA parsing limitations and original UI branding are documented.
+
+**Verification and preservation:** 491 Python passed/9 skipped, bridge 79 passed, host-debug configure/build/CTest 61/61, legacy 11/11. New ignored checks: discovery 15, local pytest 45, transaction 23 passed/one privilege skip; native real-frame flow, ordinary Arm toolchain and enhanced/stdlib terminal smokes passed. Final planner/native checks passed after review fixes, with the rebuilt F401 ELF matching the captured binary. Repository checks: 394 original paths, 262 immutable files, 102 active links, 11 native source lists. Graphify refreshed to 2,088 nodes/4,284 edges; whitespace checks passed.
+
+**Archive:** `build/guided-integration-evidence-20261114.zip`, 378 members; ZIP CRC and all member SHA-256 checks passed. Archive SHA-256 `5c4cf7b56add5ab76d33aaffdaad62822bda8f7abc91abdfb8620664802734fd`; source checkpoint `94d992a`. Proprietary extracted reference modules are omitted; local REA evidence/digests retained. Report/ledger remain outside the archive to avoid self-reference. No new tests/evidence or personal files staged; existing tracked tests unchanged. No push/publication.
+
+**References:** `docs/guides/project-integration.md`; `docs/reports/guided-integration-2026-11-14.md`; approved guided-integration design/plan; local evidence receipt and board-state JSON.
