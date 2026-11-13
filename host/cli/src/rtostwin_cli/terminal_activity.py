@@ -3,7 +3,7 @@ import os
 import shutil
 import threading
 import time
-from .terminal_mascot import ACCENT_RGB
+from .terminal_graphics import ACCENT_RGB
 
 
 class Activity:

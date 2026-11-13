@@ -1,0 +1,52 @@
+// Build-time only: rasterize the editable SVG with an installed Chromium.
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+const chrome=process.argv[2];
+if(!chrome)throw new Error('Usage: node tools/render_terminal_logo.mjs PATH_TO_CHROMIUM');
+const assets=path.join(root,'host/cli/src/rtostwin_cli/assets');
+const svg=await fs.readFile(path.join(assets,'ring-logo.svg'),'utf8');
+const profile=await fs.mkdtemp(path.join(os.tmpdir(),'rtostwin-logo-'));
+const child=spawn(chrome,['--headless','--no-first-run','--disable-extensions',
+  '--disable-background-networking','--remote-debugging-port=0',`--user-data-dir=${profile}`],
+  {stdio:'ignore',windowsHide:true});
+let ws;
+try {
+  let lines;
+  for(let n=0;n<150;n++){
+    try{lines=(await fs.readFile(path.join(profile,'DevToolsActivePort'),'utf8')).trim().split('\n');break}catch{}
+    await new Promise(r=>setTimeout(r,100));
+  }
+  if(!lines)throw new Error('Chromium debugging endpoint did not become ready');
+  ws=new WebSocket(`ws://127.0.0.1:${lines[0]}${lines[1]}`);
+  await new Promise((resolve,reject)=>{ws.onopen=resolve;ws.onerror=reject});
+  let id=0;const pending=new Map();
+  ws.onmessage=event=>{const value=JSON.parse(event.data);if(pending.has(value.id)){
+    const entry=pending.get(value.id);pending.delete(value.id);clearTimeout(entry.timer);
+    value.error?entry.reject(new Error(JSON.stringify(value.error))):entry.resolve(value.result);
+  }};
+  const call=(method,params={},sessionId)=>new Promise((resolve,reject)=>{
+    const key=++id;const timer=setTimeout(()=>{pending.delete(key);reject(new Error(`Timeout: ${method}`))},10000);
+    pending.set(key,{resolve,reject,timer});ws.send(JSON.stringify({id:key,method,params,...(sessionId?{sessionId}:{})}));
+  });
+  const {targetId}=await call('Target.createTarget',{url:'about:blank'});
+  const {sessionId}=await call('Target.attachToTarget',{targetId,flatten:true});
+  const page=(method,params={})=>call(method,params,sessionId);
+  await page('Emulation.setDeviceMetricsOverride',{width:72,height:72,deviceScaleFactor:2,mobile:false});
+  await page('Emulation.setDefaultBackgroundColorOverride',{color:{r:0,g:0,b:0,a:0}});
+  await page('Runtime.evaluate',{expression:`document.body.style.cssText='margin:0;background:transparent;overflow:hidden';document.body.innerHTML=${JSON.stringify(svg)};const mark=document.querySelector('svg');mark.style.cssText='display:block;width:72px;height:72px;transform-origin:50% 50%';`});
+  for(let angle=-6;angle<=6;angle++){
+    await page('Runtime.evaluate',{expression:`document.querySelector('svg').style.transform='rotate(${angle}deg)';`});
+    const {data}=await page('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,clip:{x:0,y:0,width:72,height:72,scale:1}});
+    await fs.writeFile(path.join(assets,`logo-${angle+6}.png`),Buffer.from(data,'base64'));
+  }
+  await call('Browser.close');
+  process.stdout.write('Rendered 13 transparent 144px PNG poses for a 72px terminal logo.\n');
+} finally {
+  ws?.close();
+  if(child.exitCode===null)child.kill();
+}

@@ -3,7 +3,7 @@
 The presentation extras are optional. Importing this module performs no terminal
 initialization, project inspection, network access, or filesystem writes.
 """
-from contextlib import contextmanager, redirect_stderr, redirect_stdout
+from contextlib import ExitStack, contextmanager, redirect_stderr, redirect_stdout
 import io
 import json
 import os
@@ -62,48 +62,38 @@ def _fit(text, width, *, ascii_only=False):
     return result + suffix + ' ' * max(0, width - _cells(result + suffix))
 
 
-def render_welcome(project: Path | None = None, width=88, plain=False, *, color=False, mascot=None, max_logo_rows=None) -> str:
-    """Compact reference-style header; preserve the user's terminal background."""
+def render_welcome(project: Path | None = None, width=88, plain=False, *, color=False, logo_geometry=None) -> str:
+    """Compact text header; images have a reserved, genuinely graphical slot."""
     from .config import SDK_VERSION
-    from .terminal_mascot import OrbitMascot, ACCENT
     width = max(4, int(width))
-    directory = str(project if project is not None else Path.cwd())
-    mascot = mascot or OrbitMascot(motion=False).frame(plain=plain)
-    labels = (f'RTOSTwin  v{SDK_VERSION}', 'Embedded runtime diagnostics', directory)
-    icon_width = max(_cells(row) for row in mascot)
-    gap = icon_width + 2
-    details = [''] * len(mascot)
-    start = max(0, (len(mascot) - len(labels)) // 2)
-    details[start:start + len(labels)] = labels
-    if (width < (40 if plain else OrbitMascot.min_columns) or
-            max_logo_rows is not None and len(mascot) > max_logo_rows):
-        return '\n'.join(_fit(detail, width, ascii_only=plain).rstrip() for detail in labels)
-    rows = []
-    for icon, detail in zip(mascot, details):
-        left = _fit(icon, gap, ascii_only=plain)
-        right = _fit(detail, width - gap - 2, ascii_only=plain).rstrip()
+    labels = (f'RTOSTwin  v{SDK_VERSION}', 'Embedded runtime diagnostics',
+              str(project if project is not None else Path.cwd()))
+    columns, rows = logo_geometry or (0, 3)
+    if width < columns + 28:
+        columns, rows = 0, 3
+    lines = []
+    for index in range(max(3, rows)):
+        label = labels[index] if index < 3 else ''
+        left = ' ' * (columns + 4) if columns else '  '
+        right = _fit(label, max(1, width-len(left)), ascii_only=plain).rstrip()
+        value = left + right
         if color and not plain and 'NO_COLOR' not in os.environ:
-            shade = 'bold #d6d6d0' if detail == labels[0] else '#808080'
             try:
                 from rich.console import Console
                 from rich.text import Text
             except ImportError:
                 pass
             else:
-                out = io.StringIO()
-                line = Text('  ')
-                line.append(left, ACCENT)
-                if detail == labels[0]:
+                target = io.StringIO();line = Text(left)
+                if index == 0 and '  ' in right:
                     name, version = right.split('  ', 1)
-                    line.append(name + ' ', shade)
-                    line.append(version, '#808080')
+                    line.append(name + ' ', 'bold #d6d6d0');line.append(version, '#808080')
                 else:
-                    line.append(right, shade)
-                Console(file=out, width=width, force_terminal=True, color_system='truecolor', highlight=False).print(line, soft_wrap=True)
-                rows.append(out.getvalue().rstrip('\n'))
-                continue
-        rows.append(('  ' + left + right).rstrip())
-    return '\n'.join(rows)
+                    line.append(right, '#808080')
+                Console(file=target, width=width, force_terminal=True, color_system='truecolor', highlight=False).print(line, soft_wrap=True)
+                value = target.getvalue().rstrip('\n')
+        lines.append(value)
+    return '\n'.join(lines)
 
 
 def split_command(line):
@@ -386,12 +376,12 @@ def make_completer():
     return CommandCompleter()
 
 
-def _enhanced_prompt(workspace, *, welcome=False):
-    """Return an optional editing prompt; history lives only in this session."""
+def _enhanced_prompt(workspace, *, welcome=False, graphics=None, input_obj=None, pending=()):
+    """Editing/history and an optional owned PNG placement, never text pixels."""
     try:
         from prompt_toolkit import PromptSession
         from prompt_toolkit.history import InMemoryHistory
-        from prompt_toolkit.filters import Always
+        from prompt_toolkit.filters import Always, Condition
         from prompt_toolkit.output import ColorDepth
         from prompt_toolkit.output.defaults import create_output
         from prompt_toolkit.styles import Style
@@ -400,111 +390,104 @@ def _enhanced_prompt(workspace, *, welcome=False):
         from prompt_toolkit.application import get_app
         from prompt_toolkit.layout import HSplit, Window, ConditionalContainer
         from prompt_toolkit.layout.controls import FormattedTextControl
-        from prompt_toolkit.filters import Condition
     except ImportError:
         return None
-
-    styles = {'prompt': '#d6d6d0', 'rule': '#777777',
-              'bottom-toolbar': 'noreverse bg:default #808080',
-              'bottom-toolbar.text': 'noreverse bg:default #808080',
-              'placeholder': '#808080',
-              'completion-menu.completion': 'bg:#262626 #d6d6d0',
-              'completion-menu.completion.current': 'bg:#444444 #ffffff'}
-    if not workspace.color:
-        styles = {'bottom-toolbar':'noreverse', 'bottom-toolbar.text':'noreverse'}
-    from .terminal_mascot import OrbitMascot
-    motion = bool(welcome and not workspace.plain and 'NO_COLOR' not in os.environ
+    from .terminal_graphics import LogoMotion
+    motion = bool(graphics and not workspace.plain and 'NO_COLOR' not in os.environ
                   and os.environ.get('RTOSTWIN_NO_ANIMATION') != '1'
                   and os.environ.get('RTOSTWIN_NO_MOUSE') != '1'
                   and os.environ.get('TERM') != 'dumb')
-    mascot = OrbitMascot(motion=motion)
+    mascot = LogoMotion(graphics.columns if graphics else 0, graphics.rows if graphics else 0, enabled=motion)
+    styles = {'prompt':'#d6d6d0', 'rule':'#777777', 'placeholder':'#808080',
+              'bottom-toolbar':'noreverse bg:default #808080',
+              'bottom-toolbar.text':'noreverse bg:default #808080',
+              'completion-menu.completion':'bg:#262626 #d6d6d0',
+              'completion-menu.completion.current':'bg:#444444 #ffffff'}
+    if not workspace.color:
+        styles = {'bottom-toolbar':'noreverse','bottom-toolbar.text':'noreverse'}
     session = PromptSession(history=InMemoryHistory(), completer=make_completer(),
                             complete_while_typing=False, style=Style.from_dict(styles),
-                            show_frame=False, reserve_space_for_menu=3,
-                            mouse_support=motion,
+                            show_frame=False, reserve_space_for_menu=3, mouse_support=motion,
                             color_depth=ColorDepth.TRUE_COLOR if workspace.color else ColorDepth.DEPTH_1_BIT,
-                            output=create_output(stdout=workspace.output))
-    # Keep the edit row tight even when the renderer has spare viewport space.
-    # The existing height callback can still grow it while completion is open.
+                            input=input_obj, output=create_output(stdout=workspace.output))
     session.app.layout.current_window.dont_extend_height = Always()
-    first = True
-    animation = None
-
+    first=True;animation=None;image_failed=False
+    def visible_image():
+        size=shutil.get_terminal_size((88,24))
+        return bool(graphics and not image_failed and size.columns-1>=graphics.columns+28
+                    and size.lines>=max(3,graphics.rows)+6)
     async def animate(app):
         import asyncio
         while mascot.moving:
-            app.invalidate()
-            await asyncio.sleep(.1)
+            app.invalidate();await asyncio.sleep(.04)
         app.invalidate()
-
-    def react(x, y):
+    def react(x,y):
         nonlocal animation
-        changed = mascot.point(x, y)
-        if changed:
-            app = get_app()
-            app.invalidate()
+        if mascot.point(x,y):
+            app=get_app();app.invalidate()
             if mascot.moving and (animation is None or animation.done()):
-                animation = app.create_background_task(animate(app))
-
+                animation=app.create_background_task(animate(app))
     def mouse(event):
-        if event.event_type != MouseEventType.MOUSE_MOVE:
-            return NotImplemented
-        width = shutil.get_terminal_size((88, 24)).columns - 1
-        tall = shutil.get_terminal_size((88, 24)).lines >= mascot.height + 6
-        react(event.position.x - 2 if width >= OrbitMascot.min_columns and tall else -1, event.position.y - 1)
+        if event.event_type!=MouseEventType.MOUSE_MOVE:return NotImplemented
+        react(event.position.x-2 if visible_image() else -1,event.position.y-1)
         return None
-
     def header():
-        width = max(4, shutil.get_terminal_size((88, 24)).columns - 1)
-        text = render_welcome(workspace.project, width=width,
-                              plain=workspace.plain, color=workspace.color,
-                              mascot=mascot.frame(),
-                              max_logo_rows=max(0, shutil.get_terminal_size((88, 24)).lines - 6))
-        fragments = [('', '\n', mouse)]
-        fragments.extend((style, value, mouse) for style, value, *_ in to_formatted_text(ANSI(text)))
-        fragments.append(('', '\n', mouse))
+        size=shutil.get_terminal_size((88,24));width=max(4,size.columns-1)
+        slot=(graphics.columns,graphics.rows) if visible_image() else None
+        text=render_welcome(workspace.project,width=width,plain=workspace.plain,
+                            color=workspace.color,logo_geometry=slot)
+        fragments=[('','\n',mouse)]
+        fragments.extend((style,value,mouse) for style,value,*_ in to_formatted_text(ANSI(text)))
+        fragments.append(('','\n',mouse))
         if first:
-            rows = min(shutil.get_terminal_size((88, 24)).lines, 200)
-            padding = max(0, rows - len(text.splitlines()) - 6)
-            fragments.append(('', (' ' * width + '\n') * padding, mouse))
+            height=max(3,graphics.rows) if slot else 3
+            fragments.append(('',(' '*width+'\n')*max(0,min(size.lines,200)-height-6),mouse))
         return fragments
-
-    # PromptSession's multiline prompt splitter discards fragment mouse
-    # callbacks. A real control retains them and gives correct local positions.
-    control = FormattedTextControl(header)
-    session.app.layout.container = HSplit([
-        ConditionalContainer(Window(control, dont_extend_height=True),
-                             filter=Condition(lambda: welcome and not session.app.is_done)),
-        session.app.layout.container])
-
+    control=FormattedTextControl(header)
+    window=Window(control,dont_extend_height=True)
+    show=Condition(lambda:welcome and not session.app.is_done)
+    session.app.layout.container=HSplit([ConditionalContainer(window,filter=show),session.app.layout.container])
+    def paint(app):
+        nonlocal image_failed
+        if not graphics:return
+        try:
+            if not show() or not visible_image() or not window.render_info:
+                graphics.clear(app.output);return
+            info=window.render_info
+            # The pinned renderer supplies layout offsets; rows_above_layout
+            # converts them to visible terminal coordinates, including scroll.
+            top=app.renderer.rows_above_layout+info._y_offset+1
+            graphics.paint(app.output,top,info._x_offset+2,mascot.index(),force=True)
+        except (OSError,ValueError):
+            image_failed=True;workspace.last_status='image logo unavailable';app.invalidate()
+    session.app.after_render += paint
     for other in session.app.layout.find_all_controls():
-        if other is control:
-            continue
-        original = other.mouse_handler
-        def leave(event, original=original):
-            if event.event_type == MouseEventType.MOUSE_MOVE:
-                react(-1, -1)
+        if other is control:continue
+        original=other.mouse_handler
+        def leave(event,original=original):
+            if event.event_type==MouseEventType.MOUSE_MOVE:react(-1,-1)
             return original(event)
-        other.mouse_handler = leave
-
+        other.mouse_handler=leave
+    queued=list(pending)
     def read(_prompt):
         nonlocal first
-        rule = '-' if workspace.plain else '─'
-        prefix = '> ' if workspace.plain else '❯ '
+        rule='-' if workspace.plain else '─';prefix='> ' if workspace.plain else '❯ '
         def message():
-            width = max(4, shutil.get_terminal_size((88, 24)).columns - 1)
-            return [('class:rule', rule * width + '\n'), ('class:prompt', prefix)]
+            width=max(4,shutil.get_terminal_size((88,24)).columns-1)
+            return [('class:rule',rule*width+'\n'),('class:prompt',prefix)]
         def toolbar():
-            width = max(4, shutil.get_terminal_size((88, 24)).columns - 1)
-            return [('class:rule', rule * width + '\n'),
-                    ('class:bottom-toolbar.text', _fit('  ' + workspace.footer(), width,
-                                                     ascii_only=workspace.plain))]
+            width=max(4,shutil.get_terminal_size((88,24)).columns-1)
+            return [('class:rule',rule*width+'\n'),('class:bottom-toolbar.text',_fit('  '+workspace.footer(),width,ascii_only=workspace.plain))]
+        def typeahead():
+            if queued:
+                session.app.key_processor.feed_multiple(queued);queued.clear()
+                session.app.key_processor.process_keys()
         try:
-            return session.prompt(message, bottom_toolbar=toolbar,
-                                  placeholder=[('class:placeholder', 'Try /scan or /integrate' if workspace.project else 'Select a project with /project PATH')])
+            return session.prompt(message,bottom_toolbar=toolbar,pre_run=typeahead,
+                placeholder=[('class:placeholder','Try /scan or /integrate' if workspace.project else 'Select a project with /project PATH')])
         finally:
-            first = False
-            mascot.reset()
+            first=False;mascot.reset()
+            if graphics:graphics.clear(session.app.output)
     return read
 
 
@@ -518,34 +501,56 @@ def run_workspace(project: Path | None = None, *, input_fn=None, output=None) ->
         return 2
     encoding = getattr(output, 'encoding', None) or 'ascii'
     try:
-        '▀▄█✳❯'.encode(encoding)
+        '✳❯'.encode(encoding)
         unicode_ok = True
     except (LookupError, UnicodeError):
         unicode_ok = False
     plain = injected or not unicode_ok or os.environ.get('TERM') == 'dumb'
     color = tty and not injected and not plain and 'NO_COLOR' not in os.environ
     workspace = Workspace(project, output=output, color=color, plain=plain)
-    size = shutil.get_terminal_size((88, 24))
-    width = max(4, size.columns - 1) if tty else 88
-    reader = input_fn or (None if plain else _enhanced_prompt(workspace, welcome=True))
-    if input_fn is not None or reader is None:
-        # No mouse-capable renderer: retain a static, printable header.
-        print('\n' + render_welcome(workspace.project, width=width, plain=plain, color=color), file=output)
-    if reader is None:
-        def reader(prompt):
-            print(prompt, file=output, end='', flush=True)
-            line = sys.stdin.readline()
-            if not line:
-                raise EOFError
-            return line.rstrip('\r\n')
-    while not workspace.exiting:
-        try:
-            line = reader('\nrtostwin > ')
-        except KeyboardInterrupt:
-            workspace.say('\nCancelled. Ready for another command.')
-            continue
-        except EOFError:
-            break
-        workspace.dispatch(line)
+    with ExitStack() as resources:
+        size = shutil.get_terminal_size((88, 24))
+        width = max(4, size.columns - 1) if tty else 88
+        terminal_input = None
+        graphics = None
+        pending = ()
+        if not injected and not plain:
+            try:
+                from prompt_toolkit.input.defaults import create_input
+                from prompt_toolkit.output.defaults import create_output
+            except ImportError:
+                pass
+            else:
+                terminal_input = create_input(stdin=sys.stdin)
+                resources.callback(terminal_input.close)
+                host = os.environ.get('TERM_PROGRAM', '')
+                requested = os.environ.get('RTOSTWIN_GRAPHICS', 'auto').lower()
+                if color and requested != 'off' and (host in ('vscode', 'kitty') or requested == 'kitty'):
+                    from .terminal_graphics import ImageLogo, probe_terminal
+                    result = probe_terminal(terminal_input, create_output(stdout=output))
+                    pending = result.pending
+                    if result.supported:
+                        graphics = ImageLogo(columns=result.columns, rows=result.rows)
+        reader = input_fn or (None if plain else _enhanced_prompt(
+            workspace, welcome=True, graphics=graphics, input_obj=terminal_input, pending=pending))
+        if input_fn is not None or reader is None:
+            # No mouse-capable renderer: retain a static, printable header.
+            print('\n' + render_welcome(workspace.project, width=width, plain=plain, color=color), file=output)
+        if reader is None:
+            def reader(prompt):
+                print(prompt, file=output, end='', flush=True)
+                line = sys.stdin.readline()
+                if not line:
+                    raise EOFError
+                return line.rstrip('\r\n')
+        while not workspace.exiting:
+            try:
+                line = reader('\nrtostwin > ')
+            except KeyboardInterrupt:
+                workspace.say('\nCancelled. Ready for another command.')
+                continue
+            except EOFError:
+                break
+            workspace.dispatch(line)
     workspace.say('\nWorkspace closed.')
     return 0

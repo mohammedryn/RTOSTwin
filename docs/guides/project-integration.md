@@ -13,14 +13,28 @@ python -m pip install -e ".[terminal,capture]"
 rtostwin
 ```
 
-The optional terminal extra provides a solid light-green segmented-ring logo, thin
-prompt rules, completion and session history. Hovering over the live logo turns
-its rings and nudges its centre toward the pointer; each reaction settles again.
-This needs a terminal that reports mouse movement, such as Windows Terminal.
-The mark uses a square 32×32 pixel raster drawn in 32 columns and 16 rows with
-full/half blocks, avoiding the earlier sparse dot pattern. Rounded stroke ends
-and separated arcs retain the ring shape. Narrow or very short terminals show
-the text header rather than clipping the logo.
+The optional terminal extra provides thin prompt rules, completion and session
+history. Supported image terminals also show a compact light-green ring logo,
+drawn from an editable SVG using transparent PNG poses. Hovering gently tilts
+the whole mark; the rings retain their shape. It targets approximately 72 pixels
+and preserves its aspect ratio using the terminal's reported cell dimensions.
+No image-support acknowledgement, narrow/short terminals or disabled color
+produce a compact text header.
+
+For VS Code 1.110 or later on Windows, enable these settings and open a **new**
+integrated terminal (GPU acceleration must remain `auto` or `on`):
+
+```json
+"terminal.integrated.enableImages": true,
+"terminal.integrated.windowsUseConptyDll": true
+```
+
+These requirements come from the [VS Code image support documentation](https://code.visualstudio.com/updates/v1_110).
+The runtime probes VS Code/Kitty before sending PNGs. `RTOSTWIN_GRAPHICS=off`
+disables graphics; `RTOSTWIN_GRAPHICS=kitty` requests the same capability probe
+in another compatible terminal. It never forces unsupported image output.
+Hover requires terminal mouse-move reporting. The assets are packaged with the
+CLI; Figma, a browser and network access are not runtime dependencies.
 Use Shift while selecting terminal text, or set `RTOSTWIN_NO_MOUSE=1` to retain
 native selection and disable logo mouse capture. A rotating asterisk and elapsed time accompany
 active scans, integration, builds, captures and reports. Motion pauses for input
