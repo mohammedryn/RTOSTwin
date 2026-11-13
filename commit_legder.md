@@ -3446,3 +3446,15 @@ Commit lookup: `git log --oneline --grep="fix(generator): defer DWT capability c
 **Validation:** Local regression under ignored `build/guided-integration-20261114/test_owned_clock_gate.py` failed before and passed after; with existing owned-generation checks,6 tests passed. Actual generated firmware then decoded12,127 events/12,103 frames in12 seconds, no CRC errors, frame/record gaps or device LOSS, plus one final truncation (metadata_current false). Raw SHA-256:8fa6a4398a105548f3b67cc206a51ceae22a7405b792cbd69b201cc90ddf8ae2. Exact failed/successful sources/ELFs/maps/captures remain local. The normal FreeRTOS reference was restored. Native checks and one physical capture do not prove all boards or cold-start conditions.
 
 **References:** `hardware/templates/owned/stm32f4/owned_init.c.tmpl`; `sdk/ports/cortex_m/clock_dwt.c`; local failed clock-gate ELF/debug output and generated-f401-clock-fixed capture. New tests are intentionally not tracked, per the user's2026-11-14 instruction; existing tracked tests are preserved. No push/publication.
+
+## 253. feat(cli): discover selected embedded project settings
+
+Commit lookup: `git log --oneline --grep="feat(cli): discover selected embedded project settings"`.
+
+**Intent and changes:** Add bounded local CMake/PlatformIO discovery with selected build/environment evidence for CPU, ABI, FPU, device and RTOS. Support explicitly selected out-of-tree compile databases; distinguish active sources from filename candidates. No scan-time script execution, dependency traversal or network access.
+
+**Rationale and limits:** Unknown and conflicting settings remain explicit instead of being filled by unrelated sources. RTOS absence does not establish bare metal. PlatformIO generated/interpolated configurations can remain incomplete; this module does not implement their source integration.
+
+**Validation:** Fifteen ignored local discovery cases passed, including real Windows junction rejection, source/env selection, conflicts, limits, inactive RTOS headers and external build metadata. Existing full Python 491/9 skipped, bridge 79, native CTest 61 and legacy 11 passed at the integrated source checkpoint. New regression scripts remain under ignored `build/guided-integration-20261114/`, per user instruction; existing tracked tests unchanged.
+
+**References:** `host/cli/src/rtostwin_cli/discovery.py`; local `discovery_checks.py` and final-scan JSON; guided integration design/plan. No push/publication.
