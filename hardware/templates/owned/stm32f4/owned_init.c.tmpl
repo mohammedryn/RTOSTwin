@@ -32,13 +32,14 @@ rtostwin_status_t rtostwin_generated_owned_init(void)
     uint32_t brr;
     if (!apb1_matches(RTOSTWIN_OWNED_UART_HZ) || RTOSTWIN_OWNED_BAUD == 0u ||
         RTOSTWIN_OWNED_BAUD > RTOSTWIN_OWNED_UART_HZ / 16u ||
-        (DWT->CTRL & DWT_CTRL_NOCYCCNT_Msk) != 0u ||
         (USART2->CR1 & USART_CR1_UE) != 0u ||
         (DMA1_Stream6->CR & DMA_SxCR_EN) != 0u)
         return RTOSTWIN_STATUS_NOT_READY;
 
     /* The caller configures the system clock and SystemCoreClock first.
      * Only explicitly granted GPIOA/DMA1/USART2, DWT and NVIC IRQs are touched. */
+    /* The clock port enables trace access before reading DWT capabilities.
+     * Do not probe DWT here while trace access can still be disabled. */
     if (rtostwin_dwt_clock_init(RTOSTWIN_OWNED_GUARD_GAP) != RTOSTWIN_STATUS_OK)
         return RTOSTWIN_STATUS_UNSUPPORTED;
 

@@ -3435,3 +3435,14 @@ Commit lookup: `git log --oneline --grep="docs: record F401 performance continua
 
 **References:** `docs/reports/f401-sdk-performance-continuation-2026-11-13.md`; continuation design/plan; exact source/disassembly and raw evidence under `build/hardware-session-20261113-next/`; `.cleanup-preservation-2026-11-13/sdk-performance-continuation-evidence-20261113.zip`; `final-evidence-receipt.json` and `final-board-state.json`. Final report/ledger stay outside the evidence ZIP to avoid self-referential hashes.
 
+## 252. fix(generator): defer DWT capability checks to the clock port
+
+Commit lookup: `git log --oneline --grep="fix(generator): defer DWT capability checks to the clock port"`.
+
+**Intent and changes:** Remove the F401 owned-initializer's early DWT capability read. The existing DWT clock port already enables trace access before checking capability and enable readback; the generator now delegates that operation to it.
+
+**Evidence and rationale:** A newly generated external F401 application linked but initially captured zero bytes. SWD showed initialization NOT_READY with peripherals still disabled; a debugger-influenced run could initialize. A native fake register accessor asserts if DWT is read before trace access, reproducing the ordering fault before the fix. This follows the same port contract established by the earlier857070e clock fix, without changing compiler flags or taking an application task.
+
+**Validation:** Local regression under ignored `build/guided-integration-20261114/test_owned_clock_gate.py` failed before and passed after; with existing owned-generation checks,6 tests passed. Actual generated firmware then decoded12,127 events/12,103 frames in12 seconds, no CRC errors, frame/record gaps or device LOSS, plus one final truncation (metadata_current false). Raw SHA-256:8fa6a4398a105548f3b67cc206a51ceae22a7405b792cbd69b201cc90ddf8ae2. Exact failed/successful sources/ELFs/maps/captures remain local. The normal FreeRTOS reference was restored. Native checks and one physical capture do not prove all boards or cold-start conditions.
+
+**References:** `hardware/templates/owned/stm32f4/owned_init.c.tmpl`; `sdk/ports/cortex_m/clock_dwt.c`; local failed clock-gate ELF/debug output and generated-f401-clock-fixed capture. New tests are intentionally not tracked, per the user's2026-11-14 instruction; existing tracked tests are preserved. No push/publication.
