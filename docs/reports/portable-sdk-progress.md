@@ -4,6 +4,20 @@
 
 Updated 2026-11-13. P0 cleanup passed before SDK work began. Focused local implementation commits continue on `feat/portable-sdk`; nothing has been pushed or published.
 
+Latest continuation: [new F401 performance evidence](f401-sdk-performance-continuation-2026-11-13.md)
+records three further SDK optimizations and a reproduced baseline. Nominal 1 ms
+section sums fell from 3.01675% to 2.82706% FreeRTOS and 2.76669% to 2.57944%
+bare metal; these remain partial accounting, and the under-1% target is unmet.
+The changes add 148 flash bytes and no static RAM; CRC uses eight more saved-register
+stack bytes, while the matched observed task extent remains 92/296 bytes.
+New startup/MSP snapshots touched 136/152 bytes. The mask probe observed 421 cycles
+(5.01 us), not a certified bound or proof of the 2 us goal. A normal 120-second
+FreeRTOS capture decoded 121,366 events with no diagnostics/gaps/device LOSS;
+bare-metal/overload boundary diagnostics are retained and investigated in the
+report. Python 570/9 skipped, native 61/61, legacy 11/11 and bridge 79/79 passed.
+Complete CPU/resource bounds, reset/capture handling and broader hardware gates
+remain open. The older updates below retain their historical scope.
+
 SDK optimization update: [the measurement report](f401-sdk-optimization-2026-11-13.md)
 records CRC/encoding/no-copy changes, 20 bytes of linked bookkeeping RAM savings,
 and the corrected direct-mode UART DMA underrun handling. Final nominal 1 ms

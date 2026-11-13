@@ -3411,7 +3411,7 @@ Commit: `85e88d7`.
 
 ## 250. test(protocol): respect steady-state fixture configuration
 
-Commit lookup: `git log --oneline --grep="test(protocol): respect steady-state fixture configuration"`.
+Commit: `266bf97`.
 
 **Intent and changes:** Derive the expected LOSS sequence from the configured record capacity. Register the two-event steady-state fixture only when application records, 128-byte frames and more than two ring slots satisfy its scenario; other configurations retain the general tests.
 
@@ -3420,4 +3420,18 @@ Commit lookup: `git log --oneline --grep="test(protocol): respect steady-state f
 **Validation:** Actual trace capacity32/frame128 failed at expected sequence18 (actual34) before the correction, then passed. Minimal host-debug passes61/61. Trace frame54 compiles/runs the real protocol regression and explicitly excludes the two-event fixture. Full Python passed570/9skipped at the final production-source checkpoint; all legacy11 and bridge79 checks passed. No empty CTest execution is counted as a pass.
 
 **References:** independent review of a8667bf..85e88d7; `tests/unit/test_metadata_steady.c`; `tests/unit/CMakeLists.txt`; local trace32 red/green and trace54 build/test logs under `build/hardware-session-20261113-next/`.
+
+## 251. docs: record F401 performance continuation and evidence
+
+Commit lookup: `git log --oneline --grep="docs: record F401 performance continuation and evidence"`.
+
+**Intent and changes:** Record the continued fixed-workload optimization, rejected CRC/store candidates, stage and overlap/calibration probes, exact image/stack/masking costs, normal/overload/reopen captures, independent review and still-open gates. Retain the short continuation design/plan and update the current progress notice without replacing historical reports.
+
+**Engineering rationale and trade-offs:** Three focused production changes lower inclusive 1 ms section sums from 3.01675% to 2.82706% FreeRTOS and 2.76669% to 2.57944% bare metal. They add 148 flash bytes, unchanged static RAM and eight CRC saved-register stack bytes. Matched task snapshots remain 92/296 bytes; new startup/MSP snapshots 136/152. Mask probe 421 cycles (5.01 us) does not establish 2 us. Overlap-aware raw bodies 2.73830%/2.75770% still omit boundaries and include instrumentation: total CPU and under 1% remain open. These measurements do not prove the target impossible.
+
+**Capture evidence and limitations:** Final normal FreeRTOS 120 s decoded 121,366 events without diagnostics/gaps/device LOSS. Bare metal 60 s and overload 10 s retain early CRC and ending truncation. Raw prefixes splice pre-reset high-sequence partial frames into low-sequence new streams; adapter/driver attribution is unresolved. Two no-reset reopen 10 s captures have no CRC/gaps/LOSS but ending truncations. The overload's target 94 rejected calls match cumulative LOSS 94 with no failed DMA frames/records. Failed evidence is retained, with no raw-byte filtering or decoder relaxation. Full disconnect/error/soak and broader-device gates remain open.
+
+**Validation and preservation:** Python 570 passed/9 skipped at final production source; legacy 11/11; bridge 79/79; host-debug configure/build/CTest 61/61; trace 32 and trace 54 targeted checks; repository 394 paths/262 immutable files/96 links/11 source lists; whitespace and final Graphify refresh passed. Independent review found no runtime defect; its test-capacity issue was reproduced/fixed in 266bf97. The new local archive has 816 entries; ZIP CRC and every member SHA-256 were verified, and the preceding archive hash is unchanged. New archive SHA-256: 585c89ba7a982286a017fbfd477b102ad6fdc875be5eae8b350b9440f159c26d. The board was restored after MSP experiments to the exact normal reference ELF fb4cee893d6ddbdb8c4c77d63d684288a1bf0cd0f7ed29fde41ca9845705bc6a, then observed in the reopen captures. No push, publication, branch/worktree cleanup or personal-file staging.
+
+**References:** `docs/reports/f401-sdk-performance-continuation-2026-11-13.md`; continuation design/plan; exact source/disassembly and raw evidence under `build/hardware-session-20261113-next/`; `.cleanup-preservation-2026-11-13/sdk-performance-continuation-evidence-20261113.zip`; `final-evidence-receipt.json` and `final-board-state.json`. Final report/ledger stay outside the evidence ZIP to avoid self-referential hashes.
 
