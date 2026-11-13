@@ -419,7 +419,7 @@ def _enhanced_prompt(workspace, *, welcome=False, graphics=None, input_obj=None,
     async def animate(app):
         import asyncio
         while mascot.moving:
-            app.invalidate();await asyncio.sleep(.04)
+            app.invalidate();await asyncio.sleep(.02)
         app.invalidate()
     def react(x,y):
         nonlocal animation
@@ -447,6 +447,18 @@ def _enhanced_prompt(workspace, *, welcome=False, graphics=None, input_obj=None,
     window=Window(control,dont_extend_height=True)
     show=Condition(lambda:welcome and not session.app.is_done)
     session.app.layout.container=HSplit([ConditionalContainer(window,filter=show),session.app.layout.container])
+    last_size=None
+    def prepare(app):
+        nonlocal last_size
+        if not graphics:return
+        size=app.output.get_size()
+        # xterm may free displayed data when a full screen clear/resize erases
+        # its tiles. Invalidate the owned cache before that repaint, not during
+        # ordinary animation frames. The renderer is pinned by the CLI extra.
+        if app.renderer._last_screen is None or (last_size is not None and size!=last_size):
+            graphics.clear(app.output)
+        last_size=size
+    session.app.before_render += prepare
     def paint(app):
         nonlocal image_failed
         if not graphics:return
@@ -457,6 +469,8 @@ def _enhanced_prompt(workspace, *, welcome=False, graphics=None, input_obj=None,
             # The pinned renderer supplies layout offsets; rows_above_layout
             # converts them to visible terminal coordinates, including scroll.
             top=app.renderer.rows_above_layout+info._y_offset+1
+            # Ctrl+L and screen redraws can erase terminal placements even when
+            # their coordinates are unchanged. Re-place cached data, not PNGs.
             graphics.paint(app.output,top,info._x_offset+2,mascot.index(),force=True)
         except (OSError,ValueError):
             image_failed=True;workspace.last_status='image logo unavailable';app.invalidate()
@@ -530,7 +544,8 @@ def run_workspace(project: Path | None = None, *, input_fn=None, output=None) ->
                     result = probe_terminal(terminal_input, create_output(stdout=output))
                     pending = result.pending
                     if result.supported:
-                        graphics = ImageLogo(columns=result.columns, rows=result.rows)
+                        graphics = ImageLogo(columns=result.columns, rows=result.rows,
+                                             overwrite_placements=host == 'vscode')
         reader = input_fn or (None if plain else _enhanced_prompt(
             workspace, welcome=True, graphics=graphics, input_obj=terminal_input, pending=pending))
         if input_fn is not None or reader is None:

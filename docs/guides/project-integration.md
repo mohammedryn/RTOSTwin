@@ -15,8 +15,11 @@ rtostwin
 
 The optional terminal extra provides thin prompt rules, completion and session
 history. Supported image terminals also show a compact light-green ring logo,
-drawn from an editable SVG using transparent PNG poses. Hovering gently tilts
-the whole mark; the rings retain their shape. It targets approximately 72 pixels
+drawn from the [Figma Orbit Mark](https://www.figma.com/design/aWuKuHk9ByLvYh1Z2PMwnQ?node-id=2-2)
+using the exported SVG and transparent PNG poses. Hovering turns the three
+rings independently while the centre stays fixed; leaving returns them to rest.
+The 0.7-second easing and ring angles follow the supplied Figma hover variant.
+It targets approximately 72 pixels
 and preserves its aspect ratio using the terminal's reported cell dimensions.
 No image-support acknowledgement, narrow/short terminals or disabled color
 produce a compact text header.

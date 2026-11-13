@@ -10,6 +10,8 @@ const chrome=process.argv[2];
 if(!chrome)throw new Error('Usage: node tools/render_terminal_logo.mjs PATH_TO_CHROMIUM');
 const assets=path.join(root,'host/cli/src/rtostwin_cli/assets');
 const svg=await fs.readFile(path.join(assets,'ring-logo.svg'),'utf8');
+const spec=JSON.parse(await fs.readFile(path.join(assets,'logo-motion.json'),'utf8'));
+if(spec.pose_count!==25 || spec.width!==264 || spec.height!==264)throw new Error('Unexpected logo specification');
 const profile=await fs.mkdtemp(path.join(os.tmpdir(),'rtostwin-logo-'));
 const child=spawn(chrome,['--headless','--no-first-run','--disable-extensions',
   '--disable-background-networking','--remote-debugging-port=0',`--user-data-dir=${profile}`],
@@ -38,14 +40,17 @@ try {
   const page=(method,params={})=>call(method,params,sessionId);
   await page('Emulation.setDeviceMetricsOverride',{width:72,height:72,deviceScaleFactor:2,mobile:false});
   await page('Emulation.setDefaultBackgroundColorOverride',{color:{r:0,g:0,b:0,a:0}});
-  await page('Runtime.evaluate',{expression:`document.body.style.cssText='margin:0;background:transparent;overflow:hidden';document.body.innerHTML=${JSON.stringify(svg)};const mark=document.querySelector('svg');mark.style.cssText='display:block;width:72px;height:72px;transform-origin:50% 50%';`});
-  for(let angle=-6;angle<=6;angle++){
-    await page('Runtime.evaluate',{expression:`document.querySelector('svg').style.transform='rotate(${angle}deg)';`});
+  // Keep the exported SVG's intrinsic size and every path unchanged. Scale its
+  // wrapper to the terminal slot, and rotate only the named Figma ring groups.
+  await page('Runtime.evaluate',{expression:`document.body.style.cssText='margin:0;background:transparent;overflow:hidden';document.body.innerHTML='<div id="slot"></div>';const slot=document.getElementById('slot');slot.innerHTML=${JSON.stringify(svg)};slot.style.cssText='width:264px;height:264px;transform:scale(${72/spec.width});transform-origin:0 0';`});
+  for(let pose=0;pose<spec.pose_count;pose++){
+    const transforms=spec.rings.map(ring=>({id:ring.id,angle:ring.rotation_degrees*pose/(spec.pose_count-1)}));
+    await page('Runtime.evaluate',{expression:`for(const ring of ${JSON.stringify(transforms)}){const node=document.getElementById(ring.id);if(!node)throw Error('Missing Figma ring '+ring.id);node.setAttribute('transform','rotate('+ring.angle+' ${spec.center[0]} ${spec.center[1]})');}`});
     const {data}=await page('Page.captureScreenshot',{format:'png',captureBeyondViewport:false,clip:{x:0,y:0,width:72,height:72,scale:1}});
-    await fs.writeFile(path.join(assets,`logo-${angle+6}.png`),Buffer.from(data,'base64'));
+    await fs.writeFile(path.join(assets,`logo-${pose}.png`),Buffer.from(data,'base64'));
   }
   await call('Browser.close');
-  process.stdout.write('Rendered 13 transparent 144px PNG poses for a 72px terminal logo.\n');
+  process.stdout.write('Rendered 25 transparent 144px PNG poses from the Figma SVG and hover specification.\n');
 } finally {
   ws?.close();
   if(child.exitCode===null)child.kill();

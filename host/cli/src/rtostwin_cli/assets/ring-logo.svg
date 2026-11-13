@@ -1,13 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="18 32 134 134" fill="none">
-  <g stroke="#a6e3a1" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M55 49 C82 33 119 43 134 71"/>
-    <path d="M37 72 C23 95 28 124 52 141"/>
-    <path d="M141 100 C139 130 117 152 86 153"/>
-    <path d="M46 105 C34 78 53 54 77 57 C86 56 94 58 100 61"/>
-    <path d="M120 79 C132 99 121 124 104 133"/>
-    <path d="M62 132 C72 139 84 140 94 138"/>
-    <path d="M63 103 C55 86 69 72 85 73 C93 72 100 76 105 81"/>
-    <path d="M79 120 C93 123 108 116 109 104"/>
-  </g>
-  <circle cx="85" cy="97" r="9" fill="#a6e3a1"/>
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="264" height="264" viewBox="0 0 264 264" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Orbit Mark">
+<g id="Outer ring">
+<path id="Arc 1" d="M73.7089 38.7147C86.7818 30.5459 101.426 25.2159 116.691 23.0705C131.956 20.9251 147.502 22.0122 162.32 26.2613C177.138 30.5103 190.898 37.8264 202.707 47.7351C214.515 57.6439 224.11 69.924 230.867 83.7792" stroke-width="12" stroke-linecap="round" stroke="#AAFF8F"/>
+<path id="Arc 2" d="M241.732 139.673C239.79 167.451 227.385 193.458 207.02 212.449C186.655 231.439 159.846 242 132 242" stroke-width="12" stroke-linecap="round" stroke="#AAFF8F"/>
+<path id="Arc 3" d="M67.3436 220.992C46.1543 205.597 31.1535 183.147 25.0393 157.679C18.925 132.211 22.0987 105.398 33.9893 82.061" stroke-width="12" stroke-linecap="round" stroke="#AAFF8F"/>
+</g>
+<g id="Middle ring">
+<path id="Arc 1_2" d="M54.0504 149.996C50.8381 136.082 51.4086 121.562 55.7026 107.944C59.9966 94.3247 67.8576 82.1034 78.4695 72.5484C89.0815 62.9934 102.058 56.4529 116.051 53.606C130.044 50.7591 144.544 51.7095 158.045 56.3585" stroke-width="12" stroke-linecap="round" stroke="#AAFF8F"/>
+<path id="Arc 2_2" d="M201.282 92C206.77 101.505 210.243 112.038 211.486 122.944C212.728 133.849 211.713 144.893 208.504 155.39" stroke-width="12" stroke-linecap="round" stroke="#AAFF8F"/>
+<path id="Arc 3_2" d="M144.515 211.015C124.036 214.259 103.098 209.425 86.1139 197.532" stroke-width="12" stroke-linecap="round" stroke="#AAFF8F"/>
+</g>
+<g id="Inner ring">
+<path id="Arc 1_3" d="M83.4852 144.096C80.7501 133.126 81.8135 121.553 86.5019 111.265C91.1903 100.978 99.227 92.5824 109.3 87.4497C119.374 82.317 130.89 80.7497 141.968 83.0037C153.047 85.2577 163.035 91.1999 170.302 99.8606" stroke-width="12" stroke-linecap="round" stroke="#AAFF8F"/>
+<path id="Arc 2_3" d="M180.063 145.782C176.574 157.949 168.601 168.34 157.752 174.858C146.903 181.377 133.985 183.539 121.604 180.907" stroke-width="12" stroke-linecap="round" stroke="#AAFF8F"/>
+</g>
+<circle id="Center dot" cx="132" cy="132" r="18" fill="#AAFF8F"/>
+</g>
 </svg>

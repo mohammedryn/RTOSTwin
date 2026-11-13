@@ -1,0 +1,20 @@
+{
+  "source": {
+    "file_key": "aWuKuHk9ByLvYh1Z2PMwnQ",
+    "demo_node": "2:2",
+    "idle_node": "2:3",
+    "hover_node": "2:16",
+    "url": "https://www.figma.com/design/aWuKuHk9ByLvYh1Z2PMwnQ?node-id=2-2"
+  },
+  "width": 264,
+  "height": 264,
+  "center": [132, 132],
+  "pose_count": 25,
+  "duration_seconds": 0.699999988079071,
+  "easing": [0.42, 0, 0.58, 1],
+  "rings": [
+    {"id": "Outer ring", "rotation_degrees": 92},
+    {"id": "Middle ring", "rotation_degrees": -116},
+    {"id": "Inner ring", "rotation_degrees": 74}
+  ]
+}

@@ -21,7 +21,7 @@ where = ["host/cli/src"]
 include = ["rtostwin_cli*"]
 
 [tool.setuptools.package-data]
-rtostwin_cli = ["assets/*.svg", "assets/*.png"]
+rtostwin_cli = ["assets/*.svg", "assets/*.png", "assets/*.json"]
 
 [tool.setuptools.data-files]
 "share/rtostwin/hardware/schema" = ["hardware/schema/rtostwin.schema.json", "hardware/schema/profile.schema.json"]
