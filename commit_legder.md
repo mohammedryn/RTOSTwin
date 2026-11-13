@@ -3470,3 +3470,15 @@ Commit lookup: `git log --oneline --grep="feat(cli): apply reversible applicatio
 **Validation:** Twenty-four ignored transaction checks ran: 23 passed, one Windows symlink-privilege skip. Actual junction, hardlink and NTFS short-name alias tests passed, with injected I/O/rollback, caller-mutation, new-file collision and lock-race regressions. Existing native application apply/build/decode/undo restored exact source/CMake bytes. No new tests tracked.
 
 **References:** `host/cli/src/rtostwin_cli/integration_transaction.py`; local `transaction_checks.py` and final-transaction log. No push/publication.
+
+## 255. feat(cli): integrate existing CMake firmware with guided setup
+
+Commit lookup: `git log --oneline --grep="feat(cli): integrate existing CMake firmware with guided setup"`.
+
+**Intent and changes:** Register scan/integrate commands; import unique build/entry/anchor facts in guided mode and retain explicit manual/flag modes. Generate application-local callbacks or reviewed F401 UART/DWT wiring and optional single-core FreeRTOS 11.1.0 scheduler hooks. Preview/apply/saved plans, exact build-root preflight and build-only verification remain separate from runtime proof. Existing project clocks, compiler flags, task periods and allocation stay application-owned.
+
+**Rationale and trade-offs:** Conservative source edits refuse conditional/spliced/wrapped startup and ambiguous service sites; existing hooks/drivers require composition. Initialize before tasks. New scheduler presets openly use 64 slots/512-byte frames/16 records per service, versus minimal 16/128/4, and expose overrides. This changes new integration presets, not SDK defaults or performance evidence. PlatformIO scan is useful but its automatic integration and Teensy-specific transport are not implemented. No universal support or CPU/resource certification is claimed.
+
+**Validation:** Independent review fixes cover conditional edits, CMake comments, exact build HOME, malformed saved plans, startup order and ordinary Arm toolchains missing SDK metadata. Local planner/source/command/scheduler checks passed; actual external native app compiled, emitted/decoded 30 events with no diagnostics/gaps/LOSS and undid byte-exactly. Actual pinned FreeRTOS F401 built under both existing SDK and independent Arm toolchains. Final generated F401 1 kHz workload at explicit 2 Mbaud/64/512/16 decoded 48,460 events in 12 seconds with no diagnostics/gaps/LOSS and current metadata. Earlier overloaded captures remain; no denominator/workload changes. Rebuilt ELF matches the captured image. The normal reference was restored. Existing 491 Python +79 bridge, 61 CTest and 11 legacy checks passed; new tests remain ignored.
+
+**References:** `integration.py`, `source_edits.py`, `project_commands.py`, CLI/configuration wiring; local plans, source checks, ordinary-toolchain log and generated-freertos-scheduler-2m-budget16 capture; guided integration report. No push/publication.

@@ -18,6 +18,8 @@ from .configure import (ConfigureError, ConfigureAnswers, collect_interactive_an
 def main(argv=None):
     parser = argparse.ArgumentParser(prog='rtostwin', description='Configure, build, capture and analyze RTOSTwin projects.')
     commands = parser.add_subparsers(dest='command', required=True)
+    from .project_commands import add_project_commands
+    add_project_commands(commands)
     for name in ('validate', 'doctor', 'build', 'generate'):
         command = commands.add_parser(name)
         command.add_argument('--config', type=Path, required=True)
@@ -31,6 +33,7 @@ def main(argv=None):
     configure = commands.add_parser('configure', help='Create a new project configuration')
     configure_mode = configure.add_mutually_exclusive_group(required=True)
     configure_mode.add_argument('--interactive', action='store_true', help='ask the configuration questions')
+    configure_mode.add_argument('--manual', action='store_true', help='advanced explicit hardware configuration')
     configure_mode.add_argument('--answers', type=Path, help='read bounded JSON answers without prompting')
     configure.add_argument('--output', type=Path, required=True, help='new TOML file')
     configure.add_argument('--replace', action='store_true', help='atomically replace an existing regular TOML file')
@@ -59,9 +62,12 @@ def main(argv=None):
         analysis.add_argument('--max-panics', type=int, default=64)
         analysis.add_argument('--max-frame-bytes', type=int, default=512)
     args = parser.parse_args(argv)
+    if args.command in ('scan','integrate'):
+        from .project_commands import run_project_command
+        return run_project_command(args)
     try:
         if args.command == 'configure':
-            answers = (collect_interactive_answers(args.output) if args.interactive else
+            answers = (collect_interactive_answers(args.output) if args.interactive or args.manual else
                        ConfigureAnswers(args.output, read_answers_json(args.answers)))
             config = configure_project(answers)
             write_configuration(config, args.output, replace=args.replace)

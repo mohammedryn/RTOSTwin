@@ -355,7 +355,7 @@ def collect_interactive_answers(path: Path, input_fn=input, output_fn=print) -> 
 
     output_fn('Create a new RTOSTwin project configuration. Application owns clocks and interrupts by default.')
     name = ask('Project name', 'RTOSTwin application')
-    source = ask('Project source directory', '.')
+    source = ask('RTOSTwin SDK source directory (not your application)', '.')
     target = ask('Target profile', choices=('stm32f401re', 'ti_mspm0g3507', 'custom'))
     profile = load_profile(target) if target in ('stm32f401re', 'ti_mspm0g3507') else None
     values = {'project_name': name, 'source': source, 'target_profile': target,
