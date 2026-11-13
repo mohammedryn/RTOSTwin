@@ -190,6 +190,15 @@ rtostwin_status_t rtostwin_set_build_identity(const uint8_t firmware_id[20], con
 static bool loss_snapshot(rtostwin_v2_loss_t *loss)
 {
     uint32_t saved=rtostwin_port_lock();
+    /* Preserve the selected head event in the shared workspace when no LOSS
+     * payload is needed. Compare and snapshot under the same lock. */
+    if(rtostwin_stats.recorder_dropped==s_loss_previous.dropped &&
+       rtostwin_stats.history_overwritten==s_loss_previous.overwritten &&
+       rtostwin_stats.transport_failed_frames==s_loss_previous.failed_frames &&
+       rtostwin_stats.transport_failed_records==s_loss_previous.failed_records) {
+        rtostwin_port_unlock(saved);
+        return false;
+    }
     loss->dropped=rtostwin_stats.recorder_dropped;
     loss->overwritten=rtostwin_stats.history_overwritten;
     loss->failed_frames=rtostwin_stats.transport_failed_frames;
@@ -197,8 +206,7 @@ static bool loss_snapshot(rtostwin_v2_loss_t *loss)
     loss->flags=rtostwin_recorder_last_sequence(&loss->last_sequence) ? 1u : 0u;
     if(loss->flags==0u) loss->last_sequence=0u;
     rtostwin_port_unlock(saved);
-    return loss->dropped!=s_loss_previous.dropped || loss->overwritten!=s_loss_previous.overwritten ||
-           loss->failed_frames!=s_loss_previous.failed_frames || loss->failed_records!=s_loss_previous.failed_records;
+    return true;
 }
 
 static uint16_t session_payload(uint8_t *out, size_t capacity, const rtostwin_clock_info_t *clock,
@@ -359,14 +367,20 @@ rtostwin_status_t rtostwin_protocol_prepare(uint16_t max_records, uint16_t *reco
     else {
         uint16_t limit=(uint16_t)((capacity-30u)/24u);
         if(limit>max_records) limit=max_records;
-        /* The initial peek selected the context; loss sampling reused the workspace.
-         * Re-read the same head and reject a changed or unavailable epoch. */
-        if(protocol_event_peek(0u,&workspace.event,&next_epoch)!=RTOSTWIN_STATUS_OK || next_epoch!=epoch
+        /* Normal producers only append; the service guard excludes another
+         * consumer/reset. Reuse the head unless LOSS overwrote its workspace.
+         * Flight retains its cursor/sequence validation on every frame. */
+#if RTOSTWIN_PROFILE != RTOSTWIN_PROFILE_FLIGHT
+        if(have_loss)
+#endif
+        {
+            if(protocol_event_peek(0u,&workspace.event,&next_epoch)!=RTOSTWIN_STATUS_OK || next_epoch!=epoch
 #if RTOSTWIN_PROFILE == RTOSTWIN_PROFILE_FLIGHT
            || workspace.event.sequence != head_sequence
 #endif
-        ) {
-            rtostwin_transfer_abort(); return RTOSTWIN_STATUS_NOT_READY;
+            ) {
+                rtostwin_transfer_abort(); return RTOSTWIN_STATUS_NOT_READY;
+            }
         }
         timestamp=workspace.event.timestamp;
         do {

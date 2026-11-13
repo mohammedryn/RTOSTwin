@@ -179,6 +179,12 @@ target_include_directories(rtostwin_preemption PRIVATE ${PROJECT_SOURCE_DIR}/sdk
 target_compile_options(rtostwin_preemption PRIVATE -Wall -Wextra -Werror -UNDEBUG)
 add_test(NAME rtostwin_preemption COMMAND rtostwin_preemption)
 
+add_executable(rtostwin_metadata_steady test_metadata_steady.c fakes/fake_port.c)
+target_link_libraries(rtostwin_metadata_steady PRIVATE RTOSTwin::rtostwin)
+target_include_directories(rtostwin_metadata_steady PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)
+target_compile_options(rtostwin_metadata_steady PRIVATE -Wall -Wextra -Werror -UNDEBUG)
+add_test(NAME rtostwin_metadata_steady COMMAND rtostwin_metadata_steady)
+
 add_executable(rtostwin_v2_protocol test_v2_protocol.c)
 target_link_libraries(rtostwin_v2_protocol PRIVATE RTOSTwin::rtostwin)
 target_include_directories(rtostwin_v2_protocol PRIVATE ${PROJECT_SOURCE_DIR}/sdk/src)

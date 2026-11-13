@@ -3373,3 +3373,15 @@ Commit lookup: `git log --oneline --grep="docs: record SDK optimization measurem
 
 **References:** `docs/reports/f401-sdk-optimization-2026-11-13.md`; `.cleanup-preservation-2026-11-13/sdk-optimization-final-evidence-20261113.zip`; local final verification logs. The hardware report remains the authority for the measurement limitations.
 
+## 247. perf(protocol): preserve the event workspace when loss is unchanged
+
+Commit lookup: `git log --oneline --grep="perf(protocol): preserve the event workspace when loss is unchanged"`.
+
+**Intent and changes:** Avoid constructing an unchanged LOSS snapshot over the selected ring-head event, then rereading the same head. Compare the four cumulative loss counters under the existing lock and leave the workspace intact when unchanged. Keep the reread for changed-loss event delivery and every flight export frame.
+
+**Engineering rationale and trade-offs:** Stage measurements showed repeated locked ring copies among frame-preparation costs. Ordinary producers append and the service guard excludes another consumer/reset, so the already copied head remains valid. This does not cache a dynamic provider or change capacity, wire bytes, delivery cadence, failure accounting or DMA ownership. Actual profiling images add eight flash bytes and use unchanged static RAM. The small gain does not meet the CPU goal.
+
+**Validation:** The new performance regression failed before the change and passed after, covering ISR append after head selection, exact sequence/arguments and growing drops after LOSS without starving events. Host-debug CTest passed 61/61; ten focused protocol/storage/health/flight Python checks passed; repository and whitespace checks passed; Graphify refreshed. Fresh same-workload nominal 1 ms section sums changed 3.01675%→2.95690% FreeRTOS and 2.76669%→2.70553% bare metal with zero record-call errors. These are inclusive sections, not certified total CPU. Further physical capture/resource checks remain part of the final checkpoint.
+
+**References:** `sdk/src/protocol/metadata.c`, `sdk/src/recording/ring.c`, `sdk/src/core/lifecycle.c`; `tests/unit/test_metadata_steady.c`; `docs/reports/f401-sdk-performance-continuation-2026-11-13.md`; exact baseline/steady-head ELFs/maps and raw counters under local `build/hardware-session-20261113-next/`.
+
