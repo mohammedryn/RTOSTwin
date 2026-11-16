@@ -48,7 +48,7 @@ python -m pip install -e ".[terminal,capture]"
 rtostwin
 ```
 
-The terminal extra adds completion, session history and the interactive workspace. The capture extra adds serial-port support. Ordinary CLI commands also work without the terminal extra.
+The terminal extra adds completion and session history to the interactive workspace. The capture extra adds serial-port support. Ordinary CLI commands also work without the terminal extra.
 
 ### 2. Integrate your project
 
