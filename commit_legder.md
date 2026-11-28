@@ -3580,3 +3580,13 @@ Commit lookup: `git log --oneline --grep="docs: rewrite the project README for c
 **Merge rationale:** User explicitly requested merging feat/portable-sdk into main locally. Main81f21d8 is a four-commit orphan clean-release history, with no common ancestor. Tree comparison found no main-only files;16 shared files differ and the feature branch contains the current reviewed implementations. Join histories using an explicit unrelated-history merge with feature-side conflict resolution, preserving both ancestries and the feature tree; then fast-forward main. Retain branches and personal/untracked files; do not push or publish. Post-merge tree identity plus native/bridge/preservation checks verify the result. References: README.md, project integration guide, portable SDK progress, build/readme-merge-20261116/tree-comparison.json.
 
 **Post-merge completion (2026-11-16):** Merge f88e1a9 preserves both unrelated ancestries; its tree exactly equals README checkpoint3407e38. Main was fast-forwarded and native configure/build/CTest61/61, bridge79 and repository checks passed again. Read-only review confirmed CLI examples/support/links; a follow-up documentation commit (lookup: `docs: clarify optional terminal enhancements`) clarifies that the terminal extra enhances an existing plain workspace. New tests/evidence and personal files were not staged. No remote push. Feature branch retained.
+
+## 264. docs: make the README a getting-started guide
+
+Commit lookup: `git log --oneline --grep="docs: make the README a getting-started guide"`.
+
+**Intent and changes:** Give first-time users a result before they need hardware. Document installation, a bundled offline report, integration preview and apply, firmware build and flash, serial capture, and report inspection. Describe supported board and project combinations, SDK profiles, development commands, and the license status of this checkout.
+
+**Rationale:** The native fault fixture gives users a reproducible introduction to the report command. The integration walkthrough uses a separate preview and apply so users can inspect the generated edits. The F401 capture and section timing are reported with their own workloads and limits.
+
+**Validation and references:** The CLI reported six validated frames and one retained panic from the bundled fixture. CLI help confirmed the integration options. Legacy suites passed 11/11, bridge tests passed 79/79, host-debug CTest passed 61/61, and repository and whitespace checks passed. References include the project integration and offline analysis guides and the F401 guided integration and performance reports.
